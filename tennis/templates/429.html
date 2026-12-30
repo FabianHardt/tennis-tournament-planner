@@ -1,0 +1,9 @@
+{% extends "layout.html" %}
+{% block title %}Zu viele Versuche{% endblock %}
+{% block buehne %}
+<h1>Kurze Pause</h1>
+<p class="buehne-unter">Das waren zu viele Versuche hintereinander. Bitte warten Sie etwas und versuchen Sie es dann erneut.</p>
+{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('main.index') }}" role="button">Zur Startseite</a></p>
+{% endblock %}

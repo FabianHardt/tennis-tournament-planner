@@ -1,0 +1,18 @@
+{% extends "layout.html" %}
+{% set kategorie_leiste = false %}
+{% block title %}Abmelden{% endblock %}
+{% block buehne %}<h1>Vom Turnier abmelden?</h1>{% endblock %}
+{% block content %}
+<div class="an">
+  <div class="an-fertig">
+    <p class="an-fertig-namen">{{ anmeldung.spieler|map(attribute='name')|join(' und ') }}</p>
+    <p>{{ anmeldung.division.name if anmeldung.division else 'Ohne Konkurrenz' }}</p>
+  </div>
+  <p>Das lässt sich in der Liste wieder rückgängig machen.</p>
+  <form method="post" class="schlicht">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit" class="danger an-gross">Ja, abmelden</button>
+  </form>
+  <a href="{{ url_for('anmeldungen.bearbeiten', aid=anmeldung.id) }}" role="button" class="secondary an-gross">Nein, angemeldet lassen</a>
+</div>
+{% endblock %}

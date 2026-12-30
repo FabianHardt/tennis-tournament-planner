@@ -1,0 +1,162 @@
+{% extends "layout.html" %}
+{# Die Startseite gilt über alle Kategorien hinweg – eine Kategorie-Auswahl
+   oben würde eine Rolle nahelegen, die sie hier nicht spielt. #}
+{% set kategorie_leiste = false %}
+{% block buehne %}
+<h1 class="turnier">{{ tournament_name }}</h1>
+{% if welcome_text %}<p class="buehne-unter">{{ welcome_text | safe }}</p>{% endif %}
+{% if status.tag_label %}
+<div class="turnier-stand">
+  <span><b>{{ status.tag_label }}</b>{% if status.tag_nummer %} · Tag {{ status.tag_nummer }} von {{ status.tag_gesamt }}{% endif %}</span>
+  <span>{{ status.gespielt }} von {{ status.gesamt }} Spielen gespielt</span>
+  <div class="turnier-balken"><div style="width: {{ status.prozent }}%;"></div></div>
+</div>
+{% endif %}
+{% endblock %}
+{% block content %}
+
+{% if verborgen %}
+<p class="alert alert-info">
+  {% if vorbei %}Das Turnier ist vorbei. Namen, Teams und Spiele sind für Besucher wieder verborgen, zwei Wochen nach Turnierende.
+  {% elif zeitraum %}Namen, Teams und Spiele sind für Besucher erst ab {{ zeitraum[0] | tag_label }} sichtbar, einen Tag vor Turnierbeginn.
+  {% else %}Besucher sehen noch keine Namen, Teams und Spiele. Dafür fehlt der {% if darf("konfiguration") %}<a href="{{ url_for('config.config') }}">Turnierbeginn in der Konfiguration</a>{% else %}Turnierbeginn in der Konfiguration{% endif %}.{% endif %}
+</p>
+{% endif %}
+{% if mein_naechstes %}
+  <div class="st-meins">
+    <div>
+      {% if mein_naechstes.jetzt_dran and (mein_naechstes.aufgerufen or not ca) %}Jetzt dran{% else %}Dein nächstes Spiel{% endif %}
+    </div>
+    <div class="st-wann">
+      {% if mein_naechstes.aufgerufen %}{{ 'Jetzt auf ' ~ mein_naechstes.court if mein_naechstes.court else 'Aufgerufen um ' ~ mein_naechstes.seit.strftime('%H:%M') ~ ' Uhr' }}
+      {% elif mein_naechstes.jetzt_dran and not ca %}seit {{ mein_naechstes.start_time.strftime('%H:%M') }} Uhr
+      {% elif mein_naechstes.start_time %}{{ mein_naechstes.start_time | wochentag }}, {{ mein_naechstes.start_time.strftime('%d.%m.') }} · {{ ca }}{{ mein_naechstes.start_time.strftime('%H:%M') }} Uhr
+      {% else %}Termin steht noch nicht fest{% endif %}
+    </div>
+    <div class="st-gegner">gegen {{ mein_naechstes.opponent }}</div>
+    <div>
+      {{ mein_naechstes.kategorie }} · {{ mein_naechstes.runde }}
+      {%- if mein_naechstes.court and not mein_naechstes.aufgerufen %} · {{ mein_naechstes.court }}{% endif %}
+    </div>
+    <div>
+      <a class="ziel" href="{{ url_for('schedule.my_schedule') }}">Alle meine Spiele</a> ·
+      <a class="ziel" href="{{ url_for('schedule.my_schedule', reset=1) }}">Ich bin jemand anderes</a>
+    </div>
+  </div>
+{% elif mein_spieler %}
+  <div class="st-meins">
+    <div class="st-gegner">
+      Hallo {{ mein_spieler.first_name or mein_spieler.name }} – für dich steht gerade kein weiteres Spiel an.
+    </div>
+    <div>
+      <a class="ziel" href="{{ url_for('schedule.my_schedule') }}">Meine Spiele ansehen</a> ·
+      <a class="ziel" href="{{ url_for('schedule.my_schedule', reset=1) }}">Ich bin jemand anderes</a>
+    </div>
+  </div>
+{% elif alle_spieler %}
+  {% include "_namenssuche.html" %}
+{% endif %}
+
+<div class="st-zwei-spalten">
+  <div>
+    <div class="section-box">
+      <div class="section-title">Heute</div>
+      {# Wird alle 60 s ausgetauscht; das umgebende Kästchen bleibt stehen,
+         damit die Seite beim Aktualisieren nicht springt. #}
+      <div id="startseite-heute">
+        {% include "_startseite_heute.html" %}
+      </div>
+    </div>
+  </div>
+
+  <div>
+    {% include "_termine.html" %}
+
+    {% if heute.spieltage %}
+      <div class="section-box">
+        <div class="section-title">Spieltage</div>
+        {% for tag in heute.spieltage %}
+          <div class="st-termin {% if tag.vorbei %}vorbei{% endif %}">
+            <div class="st-wann2">{{ tag.datum.strftime('%d.%m.') }}</div>
+            <div>
+              {{ tag.label.split(',')[0] }}
+              <div class="muted">
+                {{ tag.gespielt }} von {{ tag.gesamt }} gespielt
+                {%- if tag.heute %} · heute{% endif %}
+              </div>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  </div>
+</div>
+
+{% if zahlen %}
+  <details class="section-box">
+    <summary class="st-klapptitel">Zahlen zum Turnier</summary>
+    <div class="st-zahlen">
+      {% for k in zahlen %}
+        <div class="st-zahl">
+          <div class="st-titel">{{ k.titel }}</div>
+          <div class="st-wert">{{ k.wert }}</div>
+          {% if k.untertitel %}<div class="st-unter">{{ k.untertitel }}</div>{% endif %}
+        </div>
+      {% endfor %}
+    </div>
+  </details>
+{% endif %}
+
+{% for group in discipline_groups %}
+  <h2>{{ group.discipline }}</h2>
+  <div class="kat-grid">
+    {% for div in group.divisions %}
+    <div class="kat-karte">
+      <div class="kat-kopf">
+        <span class="farbpunkt" style="--punkt: {{ div.color }};"></span>{{ div.name }}
+        {% if div.age_class %}<span class="kat-alter">{{ div.age_class }}</span>{% endif %}
+      </div>
+      {% if div.rr_total > 0 %}
+      <div class="kat-stand"><span>Gruppenphase</span><span>{{ div.rr_completed }} von {{ div.rr_total }}</span></div>
+      <div class="st-balken"><div style="width: {{ ((div.rr_completed / div.rr_total) * 100) | int }}%;"></div></div>
+      {% endif %}
+      {% if div.top3 %}
+      <ol>
+        {% for row in div.top3 %}
+        <li class="kat-top3-zeile">
+          <span class="kat-rang">{{ row.rank }}</span>
+          <span class="kat-top3-name">{{ row.name }}</span>
+          <span class="kat-top3-punkte">{{ row.points }} Punkte</span>
+        </li>
+        {% endfor %}
+      </ol>
+      {% endif %}
+      <form method="post" action="{{ url_for('divisions.division_select') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="next" value="{{ url_for(div.switch_endpoint) }}">
+        <button type="submit" name="division_id" value="{{ div.id }}" class="leise">Spielplan</button>
+      </form>
+    </div>
+    {% endfor %}
+  </div>
+{% endfor %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // Der Heute-Block hält sich selbst aktuell: alle 60 Sekunden nur diesen
+  // Ausschnitt nachladen, statt die Seite neu zu laden – sonst springt der Scroll.
+  (function () {
+    var ZIEL = document.getElementById('startseite-heute');
+    if (!ZIEL) return;
+    setInterval(function () {
+      // Im Hintergrundtab lohnt sich das Nachladen nicht.
+      if (document.visibilityState !== 'visible') return;
+      fetch('{{ url_for("main.startseite_heute") }}', { cache: 'no-store' })
+        .then(function (r) { return r.ok ? r.text() : null; })
+        .then(function (html) { if (html) ZIEL.innerHTML = html; })
+        .catch(function () { /* Netz weg: der alte Stand bleibt stehen */ });
+    }, 60000);
+  })();
+</script>
+{% endblock %}

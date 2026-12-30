@@ -1,0 +1,118 @@
+/* Die Anzeigetafel für Beamer und Fernseher. Farben kommen nur aus styles.css.
+   Alle Größen hängen an --e, einem Hundertstel der Breite einer 16:9-Fläche: So sieht die Tafel
+   auf jedem Schirm gleich aus, und was bei 1280x720 passt, passt überall. */
+
+.division-tab-strip, .atz-nur-grosser-schirm { display: none !important; }
+html.gross .container:has(#anzeigetafel-wrap) { zoom: 1; }
+
+#anzeigetafel-wrap { container-type: inline-size; position: relative; border: 1px solid var(--linie); background: var(--grund); }
+#atz-schirm {
+    --e: 1cqw;
+    --klein: calc(1.5 * var(--e));
+    display: flex;
+    flex-direction: column;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    color: var(--tinte);
+    font-size: var(--klein);
+    line-height: 1.25;
+}
+#atz-schirm p { margin: 0; }
+
+/* --- Kopf --- */
+#atz-kopf { display: flex; align-items: center; gap: calc(1.6 * var(--e)); padding: calc(0.6 * var(--e)) calc(2.4 * var(--e)); }
+#atz-kopf > img { display: block; width: auto; height: calc(6 * var(--e)); }
+.atz-turnier { flex: 1; min-width: 0; }
+.atz-turnier h1 { margin: 0; overflow: hidden; font-size: calc(2.4 * var(--e)); font-weight: 800; line-height: 1.2; text-overflow: ellipsis; white-space: nowrap; }
+#atz-stand { color: var(--tinte-leise); }
+#atz-uhr { font-family: var(--titel-schrift); font-size: calc(3.6 * var(--e)); font-weight: 700; font-variant-numeric: tabular-nums; }
+#atz-qr { display: flex; align-items: center; gap: calc(0.6 * var(--e)); text-align: right; }
+#atz-qr strong { display: block; }
+#atz-qr svg { display: block; width: calc(7.6 * var(--e)); height: auto; }
+#atz-progress { flex: none; height: calc(0.35 * var(--e)); background: var(--linie); }
+#atz-progress-bar { width: 0; height: 100%; background: var(--akzent); }
+
+#atz-schirm .durchsage { margin: 0; padding: calc(0.8 * var(--e)) calc(2.4 * var(--e)); border-radius: 0; text-align: center; }
+#atz-schirm .durchsage strong { display: none; }
+#atz-schirm .durchsage p { font-size: calc(2.2 * var(--e)); line-height: 1.2; }
+
+/* --- Folien --- */
+#atz-slides { flex: 1; position: relative; min-height: 0; background: var(--flaeche); }
+.atz-slide {
+    --name: calc(2.5 * var(--e) * var(--passend, 1));
+    --neben: calc(1.6 * var(--e) * var(--passend, 1));
+    --luecke: calc(1.4 * var(--e) * var(--passend, 1));
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    gap: calc(1 * var(--e));
+    padding: calc(1.2 * var(--e)) calc(2.4 * var(--e)) calc(1.6 * var(--e));
+    overflow: hidden;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.55s ease;
+}
+.atz-slide.active { opacity: 1; pointer-events: auto; }
+.atz-titel { display: flex; align-items: baseline; gap: calc(1.6 * var(--e)); font-size: calc(1.8 * var(--e)); }
+.atz-titel h2 { margin: 0; font-size: calc(2.8 * var(--e)); line-height: 1.2; }
+.atz-seite { margin-left: auto; color: var(--tinte-leise); }
+#atz-schirm .farbpunkt { width: 0.75em; height: 0.75em; }
+.atz-leer { margin: auto !important; font-size: calc(2.8 * var(--e)); }
+
+/* --- Spiele und Zahlen: zwei mal zwei Karten, bei höchstens zweien untereinander --- */
+.atz-raster { flex: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(auto, 1fr)); gap: var(--luecke); }
+.atz-raster.atz-breit { --name: calc(3.2 * var(--e) * var(--passend, 1)); --neben: calc(1.9 * var(--e) * var(--passend, 1)); grid-template-columns: minmax(0, 1fr); }
+.atz-raster .tafel { border-top-width: calc(0.35 * var(--e)); }
+.atz-raster .tafel-kopf { gap: 0 calc(1.2 * var(--e)); padding: calc(0.7 * var(--e)) calc(1.2 * var(--e)) calc(0.3 * var(--e)); font-size: var(--neben); }
+.atz-raster .tafel.finale .tafel-kopf b { font-size: inherit; }
+.atz-raster .tafel-status::before { width: 0.6em; height: 0.6em; margin-right: 0.4em; }
+.atz-status { color: var(--akzent-dunkel); font-weight: 700; }
+.finale .atz-status { color: inherit; }
+.atz-raster .tafel-zeile { flex: 1; min-height: 0; }
+.atz-raster .tafel-team, .atz-raster .tafel.platzhalter .tafel-team { padding: calc(0.4 * var(--e)) calc(1.2 * var(--e)); font-size: var(--name); line-height: 1.15; }
+.atz-raster .sieger .tafel-team { font-weight: 700; }
+.atz-raster .sieger .tafel-team::after { content: "\00a0✓"; }
+.atz-raster .satz { flex-basis: calc(4 * var(--e)); font-size: var(--name); }
+.atz-raster .satz.gewonnen { font-weight: 800; }
+.atz-raster .tafel-wort { padding-right: calc(1.2 * var(--e)); font-size: var(--neben); }
+
+.atz-zahl { display: flex; flex-direction: column; justify-content: center; gap: calc(0.6 * var(--e)); padding: calc(1 * var(--e)) calc(2 * var(--e)); border: 1px solid var(--linie); border-top: calc(0.35 * var(--e)) solid var(--akzent); background: var(--grund); font-size: calc(1.3 * var(--neben)); }
+.atz-zahl strong { font-family: var(--titel-schrift); font-size: calc(2 * var(--name)); font-weight: 800; line-height: 1.1; overflow-wrap: anywhere; }
+
+/* --- Sieger und Termine --- */
+.atz-liste { flex: 1; display: flex; flex-direction: column; gap: var(--luecke); margin: 0; padding: 0; list-style: none; font-size: var(--name); line-height: 1.2; }
+.atz-liste li { flex: 0 1 auto; display: flex; align-items: center; gap: calc(2 * var(--e)); min-height: calc(6 * var(--e)); margin: 0; padding: calc(0.8 * var(--e)) calc(2 * var(--e)); border: 1px solid var(--linie); background: var(--grund); }
+.atz-liste div { flex: 1; min-width: 0; overflow-wrap: break-word; }
+.atz-liste b { font-family: var(--titel-schrift); font-weight: 800; }
+.atz-liste small { display: block; font-size: var(--neben); font-weight: 400; }
+.atz-liste .atz-erster { flex-grow: 1; border: 0; background: var(--verlauf-tief); color: #fff; font-size: calc(1.4 * var(--name)); font-weight: 700; }
+
+/* --- Tabelle --- */
+#atz-slides .table-scroll-wrapper { margin: 0; overflow: visible; }
+.atz-table { border: 1px solid var(--linie); }
+.atz-table tbody tr:hover { background: none; }
+.atz-table thead th { padding: calc(0.7 * var(--e)) calc(1.2 * var(--e)); font-size: var(--neben); text-align: center; }
+.atz-table tbody td { padding: calc(0.9 * var(--e) * var(--passend, 1)) calc(1.2 * var(--e)); font-size: var(--name); line-height: 1.15; text-align: center; font-variant-numeric: tabular-nums; }
+.atz-table :is(th, td):nth-child(2) { width: 100%; text-align: left; }
+.atz-table .erster { background: var(--akzent-hell) !important; }
+.atz-table .erster td { font-weight: 700; }
+
+/* --- Bedienung --- */
+#atz-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 24px; border-top: 1px solid var(--linie); background: var(--grund); }
+#atz-controls select { width: auto; }
+#atz-counter { margin-left: auto; color: var(--tinte-leise); white-space: nowrap; }
+
+body.atz-fullscreen :is(.sticky-kopf, .fuss, .container > :not(#anzeigetafel-wrap)) { display: none !important; }
+body.atz-fullscreen .container { width: 100%; max-width: none; min-height: 0; padding: 0; }
+body.atz-fullscreen #anzeigetafel-wrap { border: 0; cursor: none; }
+body.atz-fullscreen #atz-schirm { --e: min(1vw, 1.7778vh); aspect-ratio: auto; height: 100vh; }
+body.atz-fullscreen #atz-controls { position: absolute; inset: auto 0 0; opacity: 0; pointer-events: none; transition: opacity 0.3s; }
+body.atz-fullscreen #anzeigetafel-wrap.atz-bedienen { cursor: auto; }
+body.atz-fullscreen :is(.atz-bedienen #atz-controls, #atz-controls:has(:focus-visible)) { opacity: 1; pointer-events: auto; }
+
+/* Am Handy steht statt der Tafel ein Hinweis mit den passenden Seiten. */
+@media (max-width: 768px) {
+    #anzeigetafel-wrap { display: none; }
+    .atz-nur-grosser-schirm { display: block !important; }
+}

@@ -1,0 +1,42 @@
+{% extends "layout.html" %}
+{% set kategorie_leiste = false %}
+{% block title %}Neues Turnier{% endblock %}
+{% block buehne %}<h1>Neues Turnier beginnen</h1>{% endblock %}
+{% block content %}
+{% if offen_gesamt %}
+<div class="hinweis" role="alert">
+  <strong>Es {{ 'ist noch ein Spiel' if offen_gesamt == 1 else 'sind noch ' ~ offen_gesamt ~ ' Spiele' }} ohne Ergebnis.</strong>
+  <ul>{% for kategorie, anzahl in offen %}<li>{{ kategorie }}: {{ anzahl }}</li>{% endfor %}</ul>
+  Nach dem Archivieren sind Ergebnisse nur noch als Korrektur möglich.
+</div>
+{% endif %}
+<div class="kasten">
+  <h2 class="section-title">Das passiert</h2>
+  <ul>
+    <li><strong>{{ aktuell_name }}</strong> kommt ins Archiv, mit allen Teams, Spielen und Ergebnissen (Kategorien: {{ kategorien }}, Teams: {{ teams }}, Spiele: {{ spiele }}). Es wird nichts gelöscht.</li>
+    <li>Das neue Turnier übernimmt Kategorien, Plätze, Spielzeiten, Willkommenstext und alle übrigen Einstellungen.</li>
+    <li>Neu einzutragen sind Anmeldefrist, Finaltermine, abweichende Spielzeiten einzelner Tage, das Ende der Gruppenphase und die Termine auf der Startseite.</li>
+    <li>Gespeicherte Spieler bleiben und lassen sich bei der Anmeldung wieder auswählen.</li>
+  </ul>
+</div>
+<div class="kasten">
+<form method="post" class="planung">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="bisher" value="{{ aktuell.id }}">
+  <div class="form-group">
+    <label for="name">Name des neuen Turniers</label>
+    <input type="text" id="name" name="name" maxlength="120" value="{{ request.form.name or '' }}" placeholder="z. B. Sommer-Cup 2027" required>
+  </div>
+  <div class="form-group">
+    <label for="beginn">Beginn</label>
+    <input type="date" id="beginn" name="beginn" value="{{ request.form.beginn or '' }}" required>
+  </div>
+  <div class="form-group">
+    <label for="ende">Ende</label>
+    <input type="date" id="ende" name="ende" value="{{ request.form.ende or '' }}" required>
+  </div>
+  <button type="submit">{{ aktuell_name }} archivieren und neu beginnen</button>
+</form>
+</div>
+<a href="{{ url_for('turniere.liste') }}" class="ziel">Abbrechen</a>
+{% endblock %}

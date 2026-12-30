@@ -1,0 +1,331 @@
+{% extends "layout.html" %}
+{% block buehne %}
+<h1>Konfiguration</h1>
+{% endblock %}
+{% block content %}
+<form method="post" id="configForm" class="einstellungen">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <fieldset>
+    <legend>Turnier</legend>
+    <div class="untereinander">
+      <label>
+        <span class="feld-name">Turniername</span>
+        <input type="text" name="tournament_name" value="{{ tournament_name }}" placeholder="z.B. Tennis Turnier 2026" />
+      </label>
+      <label>
+        <span class="feld-name">Willkommenstext</span>
+        <textarea name="welcome_text" placeholder="z.B. Willkommen zum Tennis Turnier! Viel Erfolg allen Teilnehmern.">{{ welcome_text }}</textarea>
+        <span class="muted">HTML-Tags sind erlaubt: &lt;br&gt;, &lt;b&gt;, &lt;i&gt;, &lt;a href=...&gt;, etc.</span>
+      </label>
+      <label>
+        <span class="feld-name">Termine auf der Startseite</span>
+        <textarea name="startseite_termine" placeholder="16.08. 18:00 | Siegerehrung &amp; Grillen">{{ startseite_termine }}</textarea>
+        <span class="muted">
+          Eine Zeile je Termin im Format <code>TT.MM. HH:MM | Text</code>. Die Uhrzeit darf
+          fehlen. Erscheint auf der Startseite und der Anzeigetafel; die Finaltermine der
+          Kategorien kommen automatisch dazu. Kein HTML.
+        </span>
+      </label>
+    </div>
+  </fieldset>
+  <fieldset>
+    <legend>Turnierzeitraum &amp; Spielzeiten</legend>
+    <input type="hidden" name="tournament_day_times" id="tournament_day_times_input" value="{{ tournament_day_times|tojson|forceescape }}">
+    <div class="felder">
+      <label>
+        <span class="feld-name">Turnierbeginn</span>
+        <input type="date" id="t_start" name="tournament_start_date" value="{{ tournament_start_date }}">
+        <small class="muted">Einen Tag vorher werden Namen, Teams und Spielplan für Besucher sichtbar.</small>
+      </label>
+      <label>
+        <span class="feld-name">Turnierende</span>
+        <input type="date" id="t_end" name="tournament_end_date" value="{{ tournament_end_date }}">
+        <small class="muted">Zwei Wochen danach werden sie wieder verborgen.</small>
+      </label>
+      <label>
+        <span class="feld-name">Standard Spielbeginn</span>
+        <input type="time" id="t_daily_start" name="tournament_daily_start_time" value="{{ tournament_daily_start_time }}">
+      </label>
+      <label>
+        <span class="feld-name">Standard Spielende</span>
+        <input type="time" id="t_daily_end" name="tournament_daily_end_time" value="{{ tournament_daily_end_time }}">
+      </label>
+      <label>
+        <span class="feld-name">Gruppenphase endet am</span>
+        <input type="date" id="t_group_end" name="tournament_group_phase_end" value="{{ tournament_group_phase_end }}">
+        <small class="muted">Optional. Danach werden nur noch Endrunde und Trostrunden geplant.</small>
+      </label>
+      <label>
+        <span class="feld-name">Standard-Spieldauer (Min.)</span>
+        <input type="number" id="t_duration" name="tournament_match_duration" min="10" max="240" step="5" value="{{ tournament_match_duration }}">
+      </label>
+      <label>
+        <span class="feld-name">Pause je KO-Runde (Min.)</span>
+        <input type="number" id="t_ko_pause" name="tournament_ko_pause" min="0" max="600" step="5" value="{{ tournament_ko_pause }}">
+        <small class="muted">Gilt auch unter „Plätze“: So lange wird niemand nach einem Spiel wieder vorgeschlagen.</small>
+      </label>
+    </div>
+    <div id="plaetze">
+      <input type="hidden" name="tournament_courts" id="t_courts" value="{{ tournament_courts }}">
+      <label>
+        <span class="feld-name">Anzahl Plätze</span>
+        <input type="number" id="t_courts_anzahl" min="0" max="30" value="{{ turnier_plaetze|length }}">
+      </label>
+      <div id="t_courts_namen" role="group" aria-label="Namen der Plätze"></div>
+      <small class="muted">Gilt für alle Zeitpläne: Gruppenphase, Endrunde, Schweizer System und Freizeit. Umbenennen ändert bereits vergebene Termine nicht.</small>
+    </div>
+    <div id="dayTimesContainer" style="display: none;">
+      <p>Spielzeiten je Tag:</p>
+        <table class="tageszeiten">
+          <thead>
+            <tr>
+              <th>Tag</th>
+              <th>Beginn</th>
+              <th>Ende</th>
+            </tr>
+          </thead>
+          <tbody id="dayTimesBody"></tbody>
+        </table>
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Aktive Turniermodi &amp; Ansichten</legend>
+    <div class="haken">
+      <label>
+        <input type="checkbox" name="ko_enabled" {% if ko_enabled %}checked{% endif %}>
+        KO-Modus aktivieren
+      </label>
+      <label>
+        <input type="checkbox" name="roundrobin_enabled" {% if roundrobin_enabled %}checked{% endif %}>
+        Jeder-gegen-Jeden-Modus aktivieren
+      </label>
+      <label>
+        <input type="checkbox" name="swiss_enabled" {% if swiss_enabled %}checked{% endif %}>
+        Schweizer System aktivieren
+      </label>
+      <label>
+        <input type="checkbox" name="freizeit_enabled" {% if freizeit_enabled %}checked{% endif %}>
+        Freizeitmodus aktivieren
+      </label>
+      <label>
+        <input type="checkbox" name="self_registration_enabled" {% if self_registration_enabled %}checked{% endif %}>
+        Selbst-Registrierung für Spieler erlauben
+      </label>
+      <label>
+        <input type="checkbox" name="draws_allowed" {% if draws_allowed %}checked{% endif %}>
+        Unentschieden erlauben
+      </label>
+      <label>
+        <input type="checkbox" name="multiple_categories_allowed" {% if multiple_categories_allowed %}checked{% endif %}>
+        Spieler dürfen in mehreren Kategorien antreten
+      </label>
+    </div>
+    <div class="felder">
+      <label>
+        <span class="feld-name">Plätze für Teilnehmer</span>
+        <select name="court_visibility">
+          {% for wert, text in (('immer', 'Immer'), ('aufruf', 'Erst beim Aufruf'), ('nie', 'Nie')) %}
+          <option value="{{ wert }}"{% if wert == court_visibility %} selected{% endif %}>{{ text }}</option>
+          {% endfor %}
+        </select>
+        <small class="muted">Gilt für Besucher ohne Login und für die Anzeigetafel.</small>
+      </label>
+      <label>
+        <span class="feld-name">Anmeldefrist</span>
+        <input type="datetime-local" name="registration_deadline" value="{{ registration_deadline }}">
+        <small class="muted">Gilt für alle Anmeldewege. Danach kann nur noch die Turnierleitung anmelden, nach einer Rückfrage. Leer lassen für keine Frist.</small>
+      </label>
+    </div>
+    <p>
+      Bei „Erst beim Aufruf“ sehen Teilnehmer nur die ungefähre Uhrzeit, bis das Spiel unter
+      <a href="{{ url_for('platzvergabe.plaetze') }}">Plätze</a> aufgerufen wird. Dann steht dort zum Beispiel
+      „Jetzt auf Platz 3“. Bei „Nie“ steht nirgends ein Platz. Wer angemeldet ist, sieht außer auf der
+      Anzeigetafel immer alle Plätze.
+    </p>
+    <p>
+      Ist „Unentschieden erlauben“ aus, lässt sich ein Ergebnis ohne Sieger nicht speichern,
+      zum Beispiel 6:6 in einem Satz oder 1:1 nach Sätzen. Das gilt für alle Spielmodi.
+    </p>
+    <p>
+      Ist „Spieler dürfen in mehreren Kategorien antreten“ aus, lässt sich niemand in eine zweite Kategorie
+      aufnehmen. Wer schon in mehreren gemeldet ist, bleibt es und wird beim Speichern genannt.
+    </p>
+  </fieldset>
+  <fieldset>
+    <legend>Altersbeschränkung</legend>
+    <label>
+      Mindestalter für Spieler:
+      <input type="number" name="minimum_age" min="0" max="100" value="{{ minimum_age }}" style="width: 5em;" />
+      <span>Jahre (0 = keine Beschränkung)</span>
+    </label>
+  </fieldset>
+
+  <div class="zwei-spalten">
+    <fieldset>
+      <legend>Schweizer Modell</legend>
+      <label>
+        Maximale Runden:
+        <input type="number" name="swiss_rounds" min="1" max="20" value="{{ swiss_rounds }}" style="width: 4em;">
+      </label>
+      <p>Kann auch mitten im laufenden Turnier erhöht werden, ohne bereits eingetragene Ergebnisse zurückzusetzen.</p>
+      <div class="aktionen">
+        <input type="hidden" name="reset_swiss" id="reset_swiss" value="0">
+        <button class="danger" type="button" onclick="document.getElementById('reset_swiss').value='1'; this.form.submit();">Schweizer Modell zurücksetzen</button>
+        <span>Alle Ergebnisse im Schweizer System werden gelöscht!</span>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>Freizeitmodus</legend>
+      <label>
+        Maximale Runden:
+        <input type="number" name="freizeit_rounds" min="1" max="20" value="{{ freizeit_rounds }}" style="width: 4em;">
+      </label>
+      <p>
+        Der Modus (Doppel / Mixed) wird automatisch aus der Disziplin der aktiven Division übernommen.
+      </p>
+      <div class="aktionen">
+        <input type="hidden" name="reset_freizeit" id="reset_freizeit" value="0">
+        <button class="danger" type="button" onclick="document.getElementById('reset_freizeit').value='1'; this.form.submit();">Freizeitmodus zurücksetzen</button>
+        <span>Alle Ergebnisse im Freizeitmodus werden gelöscht!</span>
+      </div>
+    </fieldset>
+  </div>
+  <div class="speicherleiste">
+    <button type="submit">Speichern</button>
+  </div>
+</form>
+
+<script>
+(function() {
+  const liste = {{ turnier_plaetze|tojson }};
+  const anzahl = document.getElementById('t_courts_anzahl');
+  const felder = document.getElementById('t_courts_namen');
+  const wert = document.getElementById('t_courts');
+  const eingaben = () => [...felder.querySelectorAll('input')];
+  const schluessel = t => t.trim().replace(/\s+/g, ' ').toLowerCase();
+
+  function uebernehmen() {
+    const gesehen = new Set();
+    eingaben().forEach(e => {
+      if (e.value.includes(',')) e.value = e.value.replace(/,/g, ' ');
+      const k = schluessel(e.value);
+      e.setCustomValidity(!k ? 'Bitte einen Namen eintragen.'
+                             : gesehen.has(k) ? 'Dieser Name kommt doppelt vor.' : '');
+      gesehen.add(k);
+    });
+    wert.value = eingaben().map(e => e.value.trim()).join(', ');
+  }
+
+  function freierName() {
+    const belegt = new Set(eingaben().map(e => schluessel(e.value)));
+    let n = eingaben().length + 1;
+    while (belegt.has('platz ' + n)) n++;
+    return 'Platz ' + n;
+  }
+
+  function hinzufuegen(name) {
+    const e = document.createElement('input');
+    e.type = 'text';
+    e.maxLength = 40;
+    e.value = name;
+    e.setAttribute('aria-label', 'Name Platz ' + (eingaben().length + 1));
+    e.addEventListener('input', uebernehmen);
+    felder.appendChild(e);
+  }
+
+  liste.forEach(hinzufuegen);
+  anzahl.addEventListener('input', () => {
+    if (anzahl.value === '') return;
+    const ziel = Math.min(30, Math.max(0, parseInt(anzahl.value, 10) || 0));
+    while (eingaben().length > ziel) felder.lastElementChild.remove();
+    while (eingaben().length < ziel) hinzufuegen(freierName());
+    uebernehmen();
+  });
+})();
+
+const DAY_NAMES = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+
+function getDateRange(start, end) {
+  const dates = [];
+  let d = new Date(start + 'T00:00:00');
+  const e = new Date(end + 'T00:00:00');
+  while (d <= e) {
+    const yyyy = d.getFullYear();
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    const dd = String(d.getDate()).padStart(2, '0');
+    dates.push(`${yyyy}-${mm}-${dd}`);
+    d.setDate(d.getDate() + 1);
+  }
+  return dates;
+}
+
+function buildDayTable() {
+  const start = document.getElementById('t_start').value;
+  const end   = document.getElementById('t_end').value;
+  const defStart = document.getElementById('t_daily_start').value || '09:00';
+  const defEnd   = document.getElementById('t_daily_end').value   || '18:00';
+  const tbody    = document.getElementById('dayTimesBody');
+  const container = document.getElementById('dayTimesContainer');
+
+  if (!start || !end || start > end) { container.style.display = 'none'; return; }
+
+  // Preserve existing user edits
+  const existing = {};
+  tbody.querySelectorAll('tr[data-date]').forEach(tr => {
+    const s = tr.querySelector('.day-start')?.value;
+    const e = tr.querySelector('.day-end')?.value;
+    if (s || e) existing[tr.dataset.date] = { start: s, end: e };
+  });
+
+  tbody.innerHTML = '';
+  getDateRange(start, end).forEach(d => {
+    const prev = existing[d];
+    const s = prev ? prev.start : defStart;
+    const e = prev ? prev.end   : defEnd;
+    const dayName = DAY_NAMES[new Date(d + 'T00:00:00').getDay()];
+    const displayDate = d.split('-').reverse().join('.');
+    const tr = document.createElement('tr');
+    tr.dataset.date = d;
+    tr.innerHTML = `
+      <td class="nowrap">${dayName} ${displayDate.slice(0, 6)}<span class="nur-ab-tablet">${displayDate.slice(6)}</span></td>
+      <td><input type="time" class="day-start" value="${s}" aria-label="Beginn ${dayName} ${displayDate}"></td>
+      <td><input type="time" class="day-end" value="${e}" aria-label="Ende ${dayName} ${displayDate}"></td>
+    `;
+    tbody.appendChild(tr);
+  });
+  container.style.display = 'block';
+}
+
+['t_start', 't_end', 't_daily_start', 't_daily_end'].forEach(id => {
+  document.getElementById(id)?.addEventListener('change', buildDayTable);
+});
+
+document.getElementById('configForm').addEventListener('submit', function() {
+  const rows = [];
+  document.querySelectorAll('#dayTimesBody tr[data-date]').forEach(tr => {
+    rows.push({
+      date:  tr.dataset.date,
+      start: tr.querySelector('.day-start')?.value || '',
+      end:   tr.querySelector('.day-end')?.value   || '',
+    });
+  });
+  document.getElementById('tournament_day_times_input').value = JSON.stringify(rows);
+});
+
+// On page load: build table, then apply saved per-day overrides
+(function() {
+  const saved = {{ tournament_day_times|tojson }};
+  buildDayTable();
+  if (saved.length) {
+    saved.forEach(item => {
+      const tr = document.querySelector(`#dayTimesBody tr[data-date="${item.date}"]`);
+      if (tr) {
+        tr.querySelector('.day-start').value = item.start;
+        tr.querySelector('.day-end').value   = item.end;
+      }
+    });
+  }
+})();
+</script>
+{% endblock %}

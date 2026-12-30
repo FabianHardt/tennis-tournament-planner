@@ -1,0 +1,78 @@
+{% extends "layout.html" %}
+{% block buehne %}
+<h1>Verfügbarkeiten</h1>
+<p class="buehne-unter">Wer nur zu bestimmten Zeiten spielen kann, z.&nbsp;B. „Freitag erst ab 19:00“. Der Spielplan nimmt beim Erstellen der Uhrzeiten Rücksicht darauf.</p>
+{% endblock %}
+{% block content %}
+{% if unpassende %}
+<div class="hinweis" role="alert">
+  <p><strong>{{ 'Dieses Spiel passt' if unpassende|length == 1 else 'Diese Spiele passen' }} nicht zu den Einschränkungen.</strong>
+  Bitte im <a class="ziel" href="{{ url_for('schedule.schedule') }}">Spielplan</a> oder unter
+  <a class="ziel" href="{{ url_for('ko.ko_view') }}">Endrunde</a> verlegen oder kampflos werten.</p>
+  <ul>{% for spiel in unpassende %}<li>{{ spiel }}</li>{% endfor %}</ul>
+</div>
+{% endif %}
+
+{% if darf("teilnehmer") %}
+<div class="kasten">
+  <h2 class="section-title">Neue Einschränkung</h2>
+  <form method="post" action="{{ url_for('players.availability_add') }}" class="planung">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="form-group">
+      <label for="v_player_id">Spieler</label>
+      <select id="v_player_id" name="player_id" required>
+        <option value="">– wählen –</option>
+        {% for p in all_players %}
+        <option value="{{ p.id }}">{{ p.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-group">
+      <label for="v_date">Datum</label>
+      <input type="date" id="v_date" name="date" required>
+    </div>
+    <div class="form-group">
+      <label for="v_available_from">Verfügbar ab</label>
+      <input type="time" id="v_available_from" name="available_from">
+    </div>
+    <div class="form-group">
+      <label for="v_available_until">Verfügbar bis</label>
+      <input type="time" id="v_available_until" name="available_until">
+    </div>
+    <button type="submit">Speichern</button>
+  </form>
+  <p class="muted">Mindestens eines der Felder „ab“/„bis“ ist Pflicht. Nur „ab“ gesetzt heißt „ab dieser Uhrzeit den ganzen restlichen Tag verfügbar“, nur „bis“ heißt „bis zu dieser Uhrzeit verfügbar“.</p>
+</div>
+{% else %}
+<p class="muted">Nur die Turnierleitung kann Einschränkungen anlegen/löschen.</p>
+{% endif %}
+
+<table class="karten-tabelle">
+  <thead>
+    <tr><th>Spieler</th><th>Datum</th><th>Verfügbar ab</th><th>Verfügbar bis</th><th>Aktion</th></tr>
+  </thead>
+  <tbody>
+    {% for c in constraints %}
+    <tr>
+      <td>{{ c.player.name }}</td>
+      <td>{{ c.date.strftime('%d.%m.%Y') }}</td>
+      <td>{{ c.available_from.strftime('%H:%M') if c.available_from else '–' }}</td>
+      <td>{{ 'kann den ganzen Tag nicht' if c.ganztags else c.available_until.strftime('%H:%M') if c.available_until else '–' }}</td>
+      <td>
+        {% if darf("teilnehmer") %}
+        <form method="post" action="{{ url_for('players.availability_delete', aid=c.id) }}" onsubmit="return confirm('Einschränkung löschen?');">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="danger" type="submit">Löschen</button>
+        </form>
+        {% else %}
+        <span class="muted">nur Admin</span>
+        {% endif %}
+      </td>
+    </tr>
+    {% else %}
+    <tr><td colspan="5" class="muted">Noch keine Einschränkungen hinterlegt.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+{% endblock %}

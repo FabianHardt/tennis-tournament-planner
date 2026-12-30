@@ -1,0 +1,115 @@
+{% extends "layout.html" %}
+{% from "_partie.html" import ansicht with context %}
+{% block buehne %}
+<h1>Spielplan</h1>
+{% if active_division %}<p class="buehne-unter">{{ active_division.name }}{% if active_division.discipline and active_division.discipline != active_division.name %} · {{ active_division.discipline }}{% endif %}</p>{% endif %}
+{{ ansicht('zeit') }}
+{% endblock %}
+{% block content %}
+{% from "_partie.html" import tafel_zeilen, ergebnis_link with context %}
+{% from "_termin.html" import termin_link %}
+{% from "_plaetze.html" import plaetze_info, platz_auswahl %}
+
+{% macro spiel(m) %}
+{% set hier = url_for('schedule.schedule') ~ '#spiel-' ~ m.id %}
+{% set laeuft = m.auf_platz(jetzt) or (not plaetze_vergeben and not m.is_completed and m.start_time and m.start_time <= jetzt and m.start_time.date() == jetzt.date()) %}
+<article class="tafel{% if laeuft %} laeuft{% elif m.is_completed %} fertig{% endif %}" id="spiel-{{ m.id }}">
+  <div class="tafel-kopf">
+    {% set platz = platzsicht.platz(m.court, m.aufgerufener_platz) %}
+    {% if platz %}<b>{{ platz }}</b>{% endif %}
+    {% if m.team1.group %}<span>{{ m.team1.group.name }}</span>{% endif %}
+    {% if laeuft %}<span class="tafel-status">läuft</span>{% endif %}
+  </div>
+  {{ tafel_zeilen(m) }}
+  {% if darf("ergebnisse") %}
+  <div class="tafel-aktionen">{{ ergebnis_link(m, hier) }}{% if darf("spielplan") and not m.is_completed %}{{ termin_link('spiel', m.id, hier) }}{% endif %}</div>
+  {% endif %}
+</article>
+{% endmacro %}
+
+{% if tage or ohne_termin %}
+<div class="tage" role="tablist" aria-label="Spieltage">
+  {% for t in tage %}
+  <button type="button" class="tag" role="tab" aria-controls="tag-{{ t.datum }}" aria-selected="{{ 'true' if t.aktiv else 'false' }}">
+    <span>{{ t.name }}</span><b>{{ t.datum.strftime('%d.%m.') }}</b>
+  </button>
+  {% endfor %}
+  {% if ohne_termin %}
+  <button type="button" class="tag" role="tab" aria-controls="tag-offen" aria-selected="{{ 'false' if tage else 'true' }}"><span>Noch ohne</span><b>Termin</b></button>
+  {% endif %}
+</div>
+{% for t in tage %}
+<section class="reiter-feld{% if t.aktiv %} active{% endif %}" id="tag-{{ t.datum }}" role="tabpanel">
+  <p class="tag-stand">{{ t.gespielt }} von {{ t.gesamt }} Spielen gespielt</p>
+  {% for uhrzeit, spiele in t.zeiten %}
+  <div class="spielzeit">
+    <h2 class="uhrzeit">{{ ca if spiele | rejectattr('is_completed') | list }}{{ uhrzeit }}<span class="nur-vorlesen"> Uhr</span></h2>
+    <div class="tafeln">{% for m in spiele %}{{ spiel(m) }}{% endfor %}</div>
+  </div>
+  {% endfor %}
+</section>
+{% endfor %}
+{% if ohne_termin %}
+<section class="reiter-feld{% if not tage %} active{% endif %}" id="tag-offen" role="tabpanel">
+  <div class="tafeln">{% for m in ohne_termin %}{{ spiel(m) }}{% endfor %}</div>
+</section>
+{% endif %}
+{% else %}
+<p class="muted">Noch kein Spielplan. Bitte Teams erstellen und dann „Spielplan erzeugen“.</p>
+{% endif %}
+
+{% if darf("spielplan") %}
+<div class="aktionen">
+    {% set loesch_warnung = "Das löscht alle " ~ spiele_gesamt ~ " Spiele dieser Kategorie, auch die Endrunde. " ~ (spiele_mit_ergebnis ~ " eingetragene Ergebnisse gehen verloren." if spiele_mit_ergebnis else "Ergebnisse sind noch keine eingetragen.") %}
+    <a href="{{ url_for('verschieben.formular') }}" role="button" class="secondary">Viele Spiele verschieben</a>
+    <form method="post" action="{{ url_for('schedule.schedule_generate') }}"{% if spiele_gesamt %} onsubmit='return confirm({{ ("Spielplan neu erzeugen?\n\n" ~ loesch_warnung) | tojson }});'{% endif %}>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit">Spielplan erzeugen (Jeder-gegen-Jeden)</button>
+    </form>
+    <form method="post" action="{{ url_for('schedule.schedule_reset') }}"{% if spiele_gesamt %} onsubmit='return confirm({{ ("Spielplan zurücksetzen?\n\n" ~ loesch_warnung) | tojson }});'{% endif %}>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit">Zurücksetzen</button>
+    </form>
+</div>
+{% endif %}
+
+{% from "_tournament_times_tooltip.html" import tournament_times_tooltip %}
+{% if darf("spielplan") %}
+<details class="section-box handy-zu" open data-handy-zu>
+  <summary class="section-title">Zeitplan erstellen{{ tournament_times_tooltip(tournament_day_times, tournament_start_date, tournament_end_date, tournament_daily_start_time, tournament_daily_end_time) }}</summary>
+  <form method="post" action="{{ url_for('schedule.schedule_plan') }}" class="planung">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="form-group">
+      <label for="start_date">Startdatum</label>
+      <input type="date" id="start_date" name="start_date" required value="{{ tournament_start_date }}" />
+    </div>
+    <div class="form-group">
+      <label for="start_time">Startzeit</label>
+      <input type="time" id="start_time" name="start_time" required value="{{ tournament_daily_start_time }}" />
+    </div>
+    <div class="form-group">
+      <label for="duration">Dauer (Min.)</label>
+      <input type="number" id="duration" name="duration" min="10" step="5" value="{{ tournament_match_duration }}" required />
+    </div>
+    <div class="form-group ganz">
+      {{ plaetze_info(turnier_plaetze) }}
+      {% if turnier_plaetze %}<br><small class="muted">Die Gruppen werden parallel auf diese Plätze verteilt.</small>{% endif %}
+    </div>
+    <div class="aktionen">
+      <button type="submit">Zeitplan setzen (nur diese Kategorie)</button>
+      <button type="submit" formaction="{{ url_for('schedule.schedule_plan_all') }}" onclick="return confirm('Spielplan für ALLE Kategorien neu auslosen und gemeinsam auf die Plätze verteilen?\n\nBereits eingetragene Ergebnisse gehen dabei verloren. Gruppen- und Teameinteilung bleiben unverändert.');">Alle Kategorien auslosen &amp; gemeinsam planen</button>
+    </div>
+    <small class="muted ganz">Der Gesamtlauf verteilt alle Kategorien gleichmäßig über dieselben Plätze, sodass sie etwa zeitgleich fertig werden.</small>
+  </form>
+  {# Eigenständiges Formular, NICHT im Planungsformular verschachtelt: HTML
+     erlaubt kein verschachteltes <form>, das schließende Tag würde sonst das
+     äußere Formular vorzeitig beenden. #}
+  <form method="post" action="{{ url_for('schedule.schedule_plan_clear') }}" class="planung">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit">Zeitplan entfernen</button>
+
+  </form>
+</details>
+{% endif %}
+
+{% endblock %}

@@ -1,0 +1,42 @@
+name: Handbuch
+
+on:
+  pull_request:
+    paths: &handbuch
+      - "docs/**"
+      - "docs_spieler/**"
+      - "overrides/**"
+      - "mkdocs*.yml"
+      - "requirements*.txt"
+      - "tennis/routes/handbuch.py"
+      - "tests/test_handbuch.py"
+      - ".github/workflows/handbuch.yml"
+  push:
+    branches: [main]
+    paths: *handbuch
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  bauen:
+    name: Bauen
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - run: pip install -r requirements-dev.txt
+      - run: zensical build --strict
+      - run: zensical build --strict -f mkdocs-spieler.yml
+      - run: pytest tests/test_handbuch.py -q

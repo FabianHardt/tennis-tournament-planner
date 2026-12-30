@@ -1,0 +1,148 @@
+name: Tests
+
+on:
+  workflow_call:
+  pull_request:
+    paths-ignore: &nur_handbuch
+      - "docs/**"
+      - "docs_spieler/**"
+      - "overrides/**"
+      - "mkdocs*.yml"
+  push:
+    branches: [main]
+    paths-ignore: *nur_handbuch
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  TZ: Europe/Berlin
+
+jobs:
+  sqlite:
+    name: SQLite
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - run: pip install -r requirements-dev.txt
+      - run: pytest -q -n 2 --dist loadgroup --disable-warnings
+
+  abdeckung:
+    name: Testabdeckung
+    if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      pull-requests: write
+    env:
+      COVERAGE_CORE: sysmon
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      # Erst ab 3.14 misst Coverage Verzweigungen ohne die Tests stark zu bremsen.
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - run: pip install -r requirements-dev.txt
+      - run: pytest -q -n 2 --dist loadgroup --disable-warnings --cov --cov-report=term --cov-report=json:abdeckung.json --cov-report=html
+      - name: Abdeckung von main merken
+        if: github.event_name == 'push'
+        uses: actions/cache/save@v6
+        with:
+          path: abdeckung.json
+          key: abdeckung-${{ github.sha }}
+
+      # Ein PR wird als Merge-Commit geprüft, HEAD^1 ist der Stand von main darin.
+      - id: basis
+        if: github.event_name == 'pull_request'
+        run: |
+          echo "sha=$(git rev-parse HEAD^1)" >> "$GITHUB_OUTPUT"
+          mv abdeckung.json abdeckung-neu.json
+      - id: gemerkt
+        if: github.event_name == 'pull_request'
+        uses: actions/cache/restore@v6
+        with:
+          path: abdeckung.json
+          key: abdeckung-${{ steps.basis.outputs.sha }}
+      - name: Abdeckung von main messen
+        if: github.event_name == 'pull_request' && steps.gemerkt.outputs.cache-hit != 'true'
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/basis" HEAD^1
+          cd "$RUNNER_TEMP/basis"
+          pytest -q -n 2 --dist loadgroup --disable-warnings --cov --cov-config="$GITHUB_WORKSPACE/.coveragerc" --cov-report=json:"$GITHUB_WORKSPACE/abdeckung.json"
+      - name: Nachgemessene Abdeckung von main merken
+        if: github.event_name == 'pull_request' && steps.gemerkt.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: abdeckung.json
+          key: abdeckung-${{ steps.basis.outputs.sha }}
+      - id: report
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v7
+        with:
+          name: testabdeckung-html
+          path: htmlcov/
+          include-hidden-files: false
+          retention-days: 14
+      - id: vergleich
+        name: Abdeckung mit main vergleichen
+        if: github.event_name == 'pull_request'
+        run: python scripts/abdeckung_vergleichen.py abdeckung.json abdeckung-neu.json > abdeckung.md
+      - name: Abdeckung am PR kommentieren
+        if: ${{ !cancelled() && (steps.vergleich.outcome == 'success' || steps.vergleich.outcome == 'failure') }}
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          REPORT: ${{ steps.report.outputs.artifact-url }}
+        run: |
+          printf '\n[HTML-Report herunterladen](%s) (ZIP, 14 Tage verfügbar, `index.html` öffnen)\n' "$REPORT" >> abdeckung.md
+          gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --edit-last --create-if-none --body-file abdeckung.md
+
+  browser:
+    name: Browser
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - run: pip install -r requirements-dev.txt
+      - id: playwright
+        run: |
+          echo "version=$(python -c 'from importlib.metadata import version; print(version("playwright"))')" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+      - run: playwright install --with-deps --only-shell chromium
+      - run: pytest tests/browser -m browser -q -n 2 --disable-warnings --screenshot only-on-failure
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: browser-screenshots
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 3

@@ -1,0 +1,45 @@
+{# Ergebniseingabe für alle Spielmodi. Teamnamen kommen vom Aufrufer, weil jeder Modus sie anders bildet. #}
+{% macro ergebnisart_optionen(match, name1, name2) -%}
+{% set rt = match.result_type or 'normal' %}
+{% for wert, text in [
+  ('normal', 'Normal'),
+  ('walkover_team1', 'Sieg durch W.O. — ' ~ name1),
+  ('walkover_team2', 'Sieg durch W.O. — ' ~ name2),
+  ('retirement_team1', 'Sieg durch Aufgabe — ' ~ name1),
+  ('retirement_team2', 'Sieg durch Aufgabe — ' ~ name2),
+] %}
+<option value="{{ wert }}" {% if rt == wert %}selected{% endif %}>{{ text }}</option>
+{% endfor %}
+{%- endmacro %}
+
+{# `muster` ist der Feldname, den die jeweilige Route erwartet. #}
+{% macro satz_zellen(match, name1, name2, muster='satz{satz}score{seite}_{id}') -%}
+{% for satz in (1, 2, 3) %}
+<td class="e-satz satz-{{ satz }}" data-label="Satz {{ satz }}">
+  <div class="satz-paar">
+    {% for seite, name in ((1, name1), (2, name2)) %}
+    {% set wert = match['satz%dscore%d' % (satz, seite)] %}
+    <input type="number" inputmode="numeric" class="satz-eingabe seite-{{ seite }}" name="{{ muster.format(satz=satz, seite=seite, id=match.id) }}" value="{{ wert if wert is not none else '' }}" min="0" max="99" placeholder="–" autocomplete="off" aria-label="Satz {{ satz }}, {{ name }}">
+    {% if seite == 1 %}<span>:</span>{% endif %}
+    {% endfor %}
+  </div>
+</td>
+{% endfor %}
+{%- endmacro %}
+
+{% macro typ_zelle(match, name1, name2) -%}
+<td class="e-typ" data-label="Typ">
+  <input type="hidden" name="stand_{{ match.id }}" value="{{ ergebnis_stand(match) }}">
+  <select name="result_type_{{ match.id }}" class="typ-wahl" aria-label="Ergebnistyp">
+    {{ ergebnisart_optionen(match, name1, name2) }}
+  </select>
+</td>
+{%- endmacro %}
+
+{% macro zeilen_klasse(match) -%}
+{% if match.is_completed %}gespielt{% endif %}{% if (match.result_type or 'normal') != 'normal' %} kampflos{% endif %}
+{%- endmacro %}
+
+{% macro ergebnis_skript() -%}
+<script src="{{ url_for('static', filename='ergebnis.js') }}" defer></script>
+{%- endmacro %}

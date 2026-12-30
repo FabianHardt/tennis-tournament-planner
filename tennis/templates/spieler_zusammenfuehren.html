@@ -1,0 +1,40 @@
+{% extends "layout.html" %}
+{% set kategorie_leiste = false %}
+{% block title %}Spieler zusammenführen{% endblock %}
+{% block buehne %}<h1>Spieler zusammenführen</h1>{% endblock %}
+{% block content %}
+<div class="an">
+  {% if hindernisse %}
+  <div class="hinweis" role="alert">
+    <strong>{{ a.name }} und {{ b.name }} lassen sich so nicht zusammenführen:</strong>
+    <ul>{% for satz in hindernisse %}<li>{{ satz }}</li>{% endfor %}</ul>
+  </div>
+  <a href="{{ url_for('anmeldungen.liste') }}" role="button" class="secondary an-gross">Zu den Anmeldungen</a>
+  {% else %}
+  {% if hinweise %}
+  <div class="hinweis" role="alert">
+    <strong>Danach bitte klären:</strong>
+    <ul>{% for satz in hinweise %}<li>{{ satz }}</li>{% endfor %}</ul>
+  </div>
+  {% endif %}
+  <form method="post" class="schlicht">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% for feld, bezeichnung, werte in angaben %}
+    {% if werte|length > 1 %}
+    <fieldset>
+      <legend>{{ bezeichnung }}: Was stimmt?</legend>
+      {% for pid, wert in werte %}
+      <label class="an-wahl"><input type="radio" name="{{ feld }}" value="{{ pid }}"{% if loop.first %} checked{% endif %}><span>{{ wert }}</span></label>
+      {% endfor %}
+    </fieldset>
+    {% else %}
+    <p>{{ bezeichnung }}: <strong>{{ werte[0][1] if werte else 'nicht angegeben' }}</strong></p>
+    {% endif %}
+    {% endfor %}
+    <p>Kategorien, Teams, Spiele, Anmeldungen und Verfügbarkeiten beider Einträge bleiben erhalten, auch in früheren Turnieren. Beim Startgeld gilt der höhere Betrag. Das lässt sich nicht rückgängig machen.</p>
+    <button type="submit" class="an-gross">Zusammenführen</button>
+  </form>
+  {% endif %}
+  <a href="{{ url_for('players.duplikate_liste') }}" role="button" class="secondary an-gross">Abbrechen</a>
+</div>
+{% endblock %}

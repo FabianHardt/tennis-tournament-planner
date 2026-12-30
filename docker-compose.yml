@@ -1,0 +1,39 @@
+services:
+  db:
+    image: postgres:15
+    container_name: tennis-db
+    environment:
+      POSTGRES_DB: tennis
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  app:
+    build: .
+    container_name: tennis-app
+    environment:
+      - DATABASE_URL=postgresql+psycopg://postgres:postgres@db:5432/tennis
+      - FLASK_DEBUG=true
+      - SECRET_KEY=dev-secret-change-in-production
+      - ADMIN_USERNAME=admin
+      - ADMIN_PASSWORD=admin123
+      - ADMIN_FORCE=true
+    volumes:
+      - ./instance:/app/instance
+    ports:
+      - "5000:5000"
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  postgres_data:

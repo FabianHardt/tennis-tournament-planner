@@ -1,0 +1,45 @@
+# Personenbezogene Daten – dürfen nie ins Image
+daten/
+*.csv
+*.xls*
+*.sql
+
+# Secrets
+.env
+.env.*
+**/.env
+**/.env.*
+
+# SQLite-Datenbanken
+**/*.db
+
+# Python
+**/__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# Zur Laufzeit nicht gebraucht (docs/, docs_spieler/ und overrides/ braucht der Handbuch-Bau)
+.git/
+.github/
+.gitignore
+.claude/
+.vscode/
+CLAUDE.md
+Makefile
+Dockerfile*
+docker-compose*.yml
+handbuch_build/
+.cache/
+requirements-dev.txt
+pytest.ini
+scripts/
+tests/
+deploy/*
+!deploy/docker-entrypoint.sh
+
+# Editor / macOS
+.DS_Store
+**/.DS_Store
+*.swp

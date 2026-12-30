@@ -1,0 +1,20 @@
+<form method="get" action="{{ url_for('schedule.my_schedule') }}" class="section-box namenssuche">
+  <div class="namen-eingabe" hidden>
+    <label for="mein_name" class="section-title">Wie heißt du?</label>
+    <input type="text" id="mein_name" class="namen-feld" autocomplete="off" autocapitalize="words"
+           spellcheck="false" placeholder="Namen eintippen">
+    <p class="namen-hinweis" role="status"></p>
+    <ul class="namen-treffer"></ul>
+  </div>
+  <details class="namen-liste" open>
+    <summary hidden>Name aus der Liste wählen</summary>
+    <select name="player_id" aria-label="Name aus der Liste">
+      <option value="">– bitte wählen –</option>
+      {% for p in alle_spieler %}
+        <option value="{{ p.id }}">{{ p.name }}{% if p.club_name %} ({{ p.club_name }}){% endif %}</option>
+      {% endfor %}
+    </select>
+    <button type="submit">Meine Spiele zeigen</button>
+  </details>
+</form>
+<script src="{{ url_for('static', filename='namenssuche.js') }}" defer></script>

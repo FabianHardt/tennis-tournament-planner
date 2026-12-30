@@ -1,0 +1,474 @@
+{% extends "layout.html" %}
+{% macro daten_zellen(p) %}
+<td{% if not p.gender %} class="nur-desktop"{% endif %}>{{ p.gender or '-' }}</td>
+{% for wert in (p.club_name, p.mobile_phone, p.get_age(jahr)) %}
+<td{% if not wert %} class="nur-desktop"{% endif %}>{{ wert or '-' }}</td>
+{% endfor %}
+{% endmacro %}
+
+{% macro bewerbe_zelle(p) %}
+<td class="bewerbe">
+  {% for part in p.participations|selectattr('status', 'eq', 'active') %}
+  <form method="post" action="{{ url_for('players.remove_participation', pid=p.id, div_id=part.division_id) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit" class="secondary bewerb" data-name="{{ part.division.name }}" title="Aus dieser Kategorie nehmen">{{ part.division.name }} ✕</button>
+  </form>
+  {% else %}
+  <span class="muted">–</span>
+  {% endfor %}
+</td>
+{% endmacro %}
+
+{# tojson maskiert Apostrophe; das umgebende Attribut braucht deshalb einfache Anführungszeichen. #}
+{% macro bearbeiten_aufruf(p) -%}
+openEditPlayer({{ p.id }}, {{ p.name|tojson }}, {{ (p.club_name or '')|tojson }}, {{ (p.mobile_phone or '')|tojson }}, {{ (p.birth_year or '')|string|tojson }}, {{ (p.gender or '')|tojson }}, {{ p.loeschwunsch|tojson }})
+{%- endmacro %}
+
+{% macro loeschen_form(p) %}
+<form method="post" action="{{ url_for('players.delete_player', pid=p.id) }}" onsubmit='return confirm({{ ('Spieler ' ~ p.name ~ ' wirklich löschen?')|tojson }});'>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <button type="submit" class="secondary"{% if p.id in mit_spielen %} disabled title="Es gibt schon Spiele"{% endif %}>Löschen</button>
+</form>
+{% endmacro %}
+
+{% macro aktionen_zelle(p) %}
+<td>
+  {% if darf("teilnehmer") %}
+  <div class="btn-group">
+    <button type="button" class="secondary" onclick='{{ bearbeiten_aufruf(p) }}'>Ändern</button>
+    <button type="button" class="secondary" onclick='openManageParticipations({{ p.id }}, {{ p.name|tojson }})'>Kategorien</button>
+    {{ loeschen_form(p) }}
+  </div>
+  {% else %}
+  <span class="muted">nur Admin</span>
+  {% endif %}
+</td>
+{% endmacro %}
+
+{% block buehne %}
+<h1>Spieler</h1>
+<p class="buehne-unter">Teilnehmer des Turniers verwalten</p>
+{% endblock %}
+{% block content %}
+
+<style>.division-tab-strip { display: none !important; }</style>
+
+{% if darf("teilnehmer") %}
+
+{% if mit_spielen %}
+<div class="hinweis gesperrt">
+  <h2 class="section-title">Es gibt schon Spiele</h2>
+  <p><strong>Löschen</strong> ist für alle gesperrt, die schon in einem Spielplan stehen – dafür zuerst den Spielplan der Kategorie zurücksetzen. <strong>Weiter möglich:</strong> Spielerdaten bearbeiten (z.&nbsp;B. Schreibfehler im Namen korrigieren), neue Spieler anlegen und auf der Teams-Seite die Aufstellung anpassen.</p>
+</div>
+{% endif %}
+
+<div class="section-box">
+  <h2 class="section-title">Neuer Spieler</h2>
+  <form method="post" class="planung">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="form-group">
+      <label for="player-first-name">Vorname</label>
+      <input type="text" id="player-first-name" name="first_name" maxlength="120" placeholder="z. B. Max" required />
+    </div>
+    <div class="form-group">
+      <label for="player-last-name">Nachname</label>
+      <input type="text" id="player-last-name" name="last_name" maxlength="120" placeholder="z. B. Mustermann" required />
+    </div>
+    <div class="form-group">
+      <label for="birth-year">Geburtsjahr</label>
+      <input type="text" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" title="Vierstellig, z. B. 1965" id="birth-year" name="birth_year" placeholder="z. B. 1965" />
+    </div>
+    <div class="form-group">
+      <label for="club-name">Verein</label>
+      <input type="text" id="club-name" name="club_name" maxlength="200" placeholder="z. B. TC Musterstadt" />
+    </div>
+    <div class="form-group">
+      <label for="mobile-phone">Handynummer</label>
+      <input type="tel" id="mobile-phone" name="mobile_phone" maxlength="50" placeholder="z. B. +41 79 123 45 67" />
+    </div>
+    <div class="form-group">
+      <label for="player-gender">Geschlecht</label>
+      <select id="player-gender" name="gender">
+        <option value="">– nicht angegeben –</option>
+        <option value="Mann">Mann</option>
+        <option value="Frau">Frau</option>
+      </select>
+    </div>
+    <button type="submit">Hinzufügen</button>
+  </form>
+  <p><a href="{{ url_for('players.duplikate_liste') }}" class="ziel">Doppelte Spieler prüfen</a></p>
+</div>
+{% else %}
+<div class="alert alert-info">
+  Nur die Turnierleitung kann Spieler anlegen/löschen.
+</div>
+{% endif %}
+
+{% if pool_players %}
+<details open class="section-box" id="sammelbecken-details">
+  <summary class="section-title">Sammelbecken ({{ pool_players|length }})</summary>
+  <p class="muted">Noch keiner Kategorie oder keinem Team zugeordnet</p>
+  <div class="inhalt">
+  <!-- Bulk action bar (hidden until checkboxes are ticked) -->
+  <div id="bulkBar" style="display: none;">
+    <span id="bulkCount">0 ausgewählt</span>
+    <form id="bulkForm" method="post" action="{{ url_for('players.bulk_add_participation') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <!-- hidden player_ids inserted by JS -->
+      <select name="division_id" id="bulkDivSelect" required>
+        <option value="">– Kategorie wählen –</option>
+        {% for d in all_divisions %}
+        <option value="{{ d.id }}">{{ d.name }}</option>
+        {% endfor %}
+      </select>
+      <button type="submit">Allen zuordnen</button>
+    </form>
+    <button type="button" class="secondary" onclick="clearPoolSelection()">Auswahl aufheben</button>
+  </div>
+  <table class="karten-tabelle spieler-tabelle">
+    <thead>
+      <tr>
+        {% if darf("teilnehmer") %}<th><input type="checkbox" id="poolSelectAll" title="Alle auswählen"></th>{% endif %}
+        <th>#</th><th>Name</th><th>Geschlecht</th><th>Verein</th><th>Handy</th><th>Alter</th><th>Bewerbe</th><th>Aktion</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for p in pool_players %}
+      <tr data-player-id="{{ p.id }}" class="pool-row{% if p.id in mismatch_info %} auffaellig{% endif %}">
+        {% if darf("teilnehmer") %}<td><input type="checkbox" class="pool-cb" value="{{ p.id }}"></td>{% endif %}
+        <td class="nur-desktop">{{ loop.index }}</td>
+        <td id="player-name-{{ p.id }}">
+          {{ p.name }}
+          {% if p.id in mismatch_info %}
+          <span class="merker">{{ mismatch_info[p.id] }}</span>
+          {% endif %}
+        </td>
+        {{ daten_zellen(p) }}
+        {{ bewerbe_zelle(p) }}
+        <td>
+          {% if darf("teilnehmer") %}
+          <div class="btn-group">
+          <form method="post" action="{{ url_for('players.add_participation', pid=p.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <select name="division_id">
+              <option value="">– Kategorie –</option>
+              {% for d in all_divisions %}
+              <option value="{{ d.id }}">{{ d.name }}</option>
+              {% endfor %}
+            </select>
+            <button type="submit">Zuordnen</button>
+          </form>
+          <button type="button" class="secondary" onclick='{{ bearbeiten_aufruf(p) }}'>Ändern</button>
+          {{ loeschen_form(p) }}
+          </div>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</details>
+{% endif %}
+
+{% for section in singles_sections %}
+<details open class="section-box">
+  <summary class="section-title">{{ section.discipline }} ({{ section.players|length }})</summary>
+  <div class="inhalt">
+  <table class="karten-tabelle spieler-tabelle">
+    <thead>
+      <tr>
+        <th>#</th><th>Name</th><th>Geschlecht</th><th>Verein</th><th>Handy</th><th>Alter</th><th>Bewerbe</th><th>Aktion</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for p in section.players %}
+      <tr data-player-id="{{ p.id }}">
+        <td class="nur-desktop">{{ loop.index }}</td>
+        <td id="player-name-{{ p.id }}">{{ p.name }}</td>
+        {{ daten_zellen(p) }}
+        {{ bewerbe_zelle(p) }}
+        {{ aktionen_zelle(p) }}
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</details>
+{% endfor %}
+
+{% if fruehere_spieler %}
+<details class="section-box" id="fruehere-spieler">
+  <summary class="section-title">Aus anderen Turnieren ({{ fruehere_spieler|length }})</summary>
+  <p class="muted">Bei diesem Turnier nicht dabei. Über „Kategorien“ lassen sie sich wieder aufnehmen, am einfachsten geht es unter „Anmeldungen“. Zwei Jahre nach der letzten Teilnahme erinnert die App daran, ihre Daten zu löschen. Dann bleibt nur der Nachname.</p>
+  <div class="inhalt">
+  <table class="karten-tabelle spieler-tabelle">
+    <thead>
+      <tr>
+        <th>#</th><th>Name</th><th>Geschlecht</th><th>Verein</th><th>Handy</th><th>Alter</th><th>Bewerbe</th><th>Aktion</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for p in fruehere_spieler %}
+      <tr data-player-id="{{ p.id }}">
+        <td class="nur-desktop">{{ loop.index }}</td>
+        <td id="player-name-{{ p.id }}">{{ p.name }}</td>
+        {{ daten_zellen(p) }}
+        {{ bewerbe_zelle(p) }}
+        <td>
+          <div class="btn-group">
+            {% if not p.nur_nachname %}
+            <button type="button" class="secondary" onclick='{{ bearbeiten_aufruf(p) }}'>Ändern</button>
+            <button type="button" class="secondary" onclick='openManageParticipations({{ p.id }}, {{ p.name|tojson }})'>Kategorien</button>
+            {% endif %}
+            {% if p.id in entfernbar %}
+            <form method="post" action="{{ url_for('players.entferne_daten', pid=p.id) }}" onsubmit='return confirm({{ ('Alle Daten von ' ~ p.name ~ ' endgültig löschen? In früheren Ergebnissen steht dann „Spieler entfernt“.')|tojson }});'>
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="secondary gefahr">Daten entfernen</button>
+            </form>
+            {% endif %}
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</details>
+{% endif %}
+
+<h2>Teams und ihre Spieler</h2>
+<table class="karten-tabelle spieler-tabelle">
+  <thead>
+    <tr>
+      <th>#</th>
+      <th>Name</th>
+      <th>Geschlecht</th>
+      <th>Verein</th>
+      <th>Handy</th>
+      <th>Alter</th>
+      <th>Bewerbe</th>
+      <th>Aktion</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% set ns = namespace(first_player_shown=false) %}
+    {% for item in grouped_data %}
+      {% if item.type == 'player' and not ns.first_player_shown %}
+        {% set ns.first_player_shown = true %}
+<tr class="team-zeile"><td colspan="8">Einzeln ohne Team</td></tr>
+      {% endif %}
+      {% if item.type == 'team' %}
+        <tr class="team-zeile"><td colspan="8">{{ item.team.name }}</td></tr>
+        {% for p in item.players %}
+        <tr data-player-id="{{ p.id }}">
+          <td class="nur-desktop"></td>
+          <td id="player-name-{{ p.id }}">{{ p.name }}</td>
+          {{ daten_zellen(p) }}
+          {{ bewerbe_zelle(p) }}
+          {{ aktionen_zelle(p) }}
+        </tr>
+        {% endfor %}
+      {% elif item.type == 'player' %}
+        {% set p = item.player %}
+        <tr data-player-id="{{ p.id }}" >
+          <td class="nur-desktop"></td>
+          <td id="player-name-{{ p.id }}">
+            {{ p.name }}
+            {% if item.needs_team %}<span class="merker">Kein Team</span>{% endif %}
+          </td>
+          {{ daten_zellen(p) }}
+          {{ bewerbe_zelle(p) }}
+          {{ aktionen_zelle(p) }}
+        </tr>
+      {% endif %}
+    {% endfor %}
+    {% if not grouped_data %}
+      <tr><td colspan="8" class="muted">Keine Spieler vorhanden.</td></tr>
+      {% endif %}
+  </tbody>
+</table>
+
+<!-- Modales Popup für Spieler bearbeiten -->
+<dialog id="editPlayerDialog">
+  <form method="post" id="editPlayerForm">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <h2 class="section-title">Spieler ändern</h2>
+    
+    <div class="dialog-content">
+      <div class="form-group">
+        <label for="editPlayerName">Spielername</label>
+        <input type="text" name="name" maxlength="241" id="editPlayerName" required />
+      </div>
+      <div class="form-group">
+        <label for="editPlayerClub">Verein</label>
+        <input type="text" name="club_name" maxlength="200" id="editPlayerClub" />
+      </div>
+      <div class="form-group">
+        <label for="editPlayerPhone">Handynummer</label>
+        <input type="tel" name="mobile_phone" maxlength="50" id="editPlayerPhone" />
+      </div>
+      <div class="form-group">
+        <label for="editPlayerBirthYear">Geburtsjahr</label>
+        <input type="text" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" title="Vierstellig, z. B. 1965" name="birth_year" id="editPlayerBirthYear" />
+      </div>
+      <div class="form-group">
+        <label for="editPlayerGender">Geschlecht</label>
+        <select name="gender" id="editPlayerGender">
+          <option value="">– nicht angegeben –</option>
+          <option value="Mann">Mann</option>
+          <option value="Frau">Frau</option>
+        </select>
+      </div>
+      <input type="hidden" name="loeschwunsch_gefragt" value="1">
+      <label class="an-haken"><input type="checkbox" name="loeschwunsch" value="1" id="editPlayerLoeschwunsch"> Daten nach dem Turnier löschen</label>
+    </div>
+    
+    <div class="dialog-knoepfe">
+      <button type="button" class="secondary" onclick="closeEditPlayer()">Abbrechen</button>
+      <button type="submit">Speichern</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="participationDialog">
+  <h2 class="section-title">Kategorien von <span id="participationPlayerName"></span></h2>
+  <p id="participationList"></p>
+  <form method="post" id="addParticipationForm">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="form-group">
+      <label for="disciplineSelect">Zu einer Kategorie hinzufügen</label>
+      <select id="disciplineSelect" name="division_id" required>
+        <option value="">– Kategorie wählen –</option>
+        {% for div in all_divisions %}
+        <option value="{{ div.id }}">{{ div.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="dialog-knoepfe">
+      <button type="button" class="secondary" onclick="closeManageParticipations()">Schließen</button>
+      <button type="submit">Hinzufügen</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+let currentParticipationPlayerId = null;
+
+function openManageParticipations(pid, playerName) {
+  const dialog = document.getElementById('participationDialog');
+  const addForm = document.getElementById('addParticipationForm');
+  const divisionSelect = document.getElementById('disciplineSelect');
+  
+  currentParticipationPlayerId = pid;
+  document.getElementById('participationPlayerName').textContent = playerName;
+  addForm.action = `/players/${pid}/participations`;
+  
+  const namen = [...document.querySelectorAll(`tr[data-player-id="${pid}"] .bewerb`)].map(b => b.dataset.name);
+  document.getElementById('participationList').textContent =
+    namen.length ? 'Gemeldet in: ' + [...new Set(namen)].join(', ') : 'Noch in keiner Kategorie gemeldet.';
+
+  // Reset form
+  divisionSelect.value = '';
+  
+  dialog.showModal();
+  divisionSelect.focus();
+}
+
+function closeManageParticipations() {
+  document.getElementById('participationDialog').close();
+}
+
+function openEditPlayer(pid, name, club, phone, birthYear, gender, loeschwunsch) {
+  const dialog = document.getElementById('editPlayerDialog');
+  const form = document.getElementById('editPlayerForm');
+  const input = document.getElementById('editPlayerName');
+  const clubInput = document.getElementById('editPlayerClub');
+  const phoneInput = document.getElementById('editPlayerPhone');
+  const birthYearInput = document.getElementById('editPlayerBirthYear');
+  const genderInput = document.getElementById('editPlayerGender');
+
+  input.value = name;
+  clubInput.value = club || '';
+  phoneInput.value = phone || '';
+  birthYearInput.value = birthYear || '';
+  genderInput.value = gender || '';
+  document.getElementById('editPlayerLoeschwunsch').checked = loeschwunsch;
+  form.action = `/players/edit/${pid}`;
+  dialog.showModal();
+  input.focus();
+}
+
+function closeEditPlayer() {
+  document.getElementById('editPlayerDialog').close();
+}
+
+// Dialog mit ESC schließen
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') {
+    closeEditPlayer();
+    closeManageParticipations();
+  }
+});
+
+// --- Sammelbecken Multiselect ---
+const bulkBar = document.getElementById('bulkBar');
+const bulkCount = document.getElementById('bulkCount');
+const bulkForm = document.getElementById('bulkForm');
+const poolSelectAll = document.getElementById('poolSelectAll');
+
+function getCheckedBoxes() {
+  return Array.from(document.querySelectorAll('.pool-cb:checked'));
+}
+
+function updateBulkBar() {
+  const checked = getCheckedBoxes();
+  if (!bulkBar) return;
+  if (checked.length > 0) {
+    bulkBar.style.display = 'flex';
+    bulkCount.textContent = checked.length + ' ausgewählt';
+  } else {
+    bulkBar.style.display = 'none';
+  }
+  if (poolSelectAll) {
+    const all = document.querySelectorAll('.pool-cb');
+    poolSelectAll.checked = all.length > 0 && checked.length === all.length;
+    poolSelectAll.indeterminate = checked.length > 0 && checked.length < all.length;
+  }
+}
+
+function clearPoolSelection() {
+  document.querySelectorAll('.pool-cb').forEach(cb => cb.checked = false);
+  if (poolSelectAll) { poolSelectAll.checked = false; poolSelectAll.indeterminate = false; }
+  updateBulkBar();
+}
+
+document.querySelectorAll('.pool-cb').forEach(cb => {
+  cb.addEventListener('change', updateBulkBar);
+});
+
+if (poolSelectAll) {
+  poolSelectAll.addEventListener('change', function() {
+    document.querySelectorAll('.pool-cb').forEach(cb => cb.checked = this.checked);
+    updateBulkBar();
+  });
+}
+
+if (bulkForm) {
+  bulkForm.addEventListener('submit', function(e) {
+    // Remove previously injected hidden inputs
+    this.querySelectorAll('input[name="player_ids"]').forEach(el => el.remove());
+    const checked = getCheckedBoxes();
+    if (checked.length === 0) { e.preventDefault(); return; }
+    checked.forEach(cb => {
+      const hidden = document.createElement('input');
+      hidden.type = 'hidden';
+      hidden.name = 'player_ids';
+      hidden.value = cb.value;
+      this.appendChild(hidden);
+    });
+  });
+}
+</script>
+
+{% endblock %}

@@ -1,0 +1,37 @@
+{% extends "layout.html" %}
+{% set kategorie_leiste = false %}
+{% block title %}Durchsage{% endblock %}
+{% block buehne %}
+<h1>Durchsage</h1>
+<p class="buehne-unter">Eine kurze Nachricht an alle, zum Beispiel bei Regen</p>
+{% endblock %}
+{% block content %}
+{% set laufend = durchsage() %}
+{% if laufend %}
+<h2>Gerade zu sehen</h2>
+{% include "_durchsage.html" %}
+<form method="post" action="{{ url_for('durchsage.beenden') }}" class="schlicht durchsage-ende">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <span>Bis {{ laufend.bis | tag_label }}, {{ laufend.bis.strftime('%H:%M') }} Uhr</span>
+  <button type="submit" class="danger">Jetzt beenden</button>
+</form>
+{% endif %}
+
+<div class="kasten">
+  <h2 class="section-title">{{ 'Durchsage ändern' if laufend else 'Neue Durchsage' }}</h2>
+  <form method="post" class="untereinander">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="form-group">
+      <label for="durchsage-text">Text (höchstens {{ laenge }} Zeichen)</label>
+      <textarea id="durchsage-text" name="text" rows="3" maxlength="{{ laenge }}" required placeholder="Regenpause, es geht um 15:30 Uhr weiter">{{ text }}</textarea>
+    </div>
+    <div class="form-group">
+      <label for="durchsage-bis">Zu sehen bis</label>
+      <input type="datetime-local" id="durchsage-bis" name="bis" value="{{ bis }}" required>
+    </div>
+    <button type="submit">{{ 'Änderung anzeigen' if laufend else 'Durchsage anzeigen' }}</button>
+  </form>
+  <p>Sie steht groß auf der Startseite, in „Mein Spielplan“ und auf der Anzeigetafel, auch auf Seiten, die schon offen sind.
+    Jeder kann sie lesen, auch ohne Anmeldung.</p>
+</div>
+{% endblock %}

@@ -1,0 +1,97 @@
+{% extends "layout.html" %}
+{% block buehne %}
+<h1>Gruppen</h1>
+<p class="buehne-unter">{{ groups|length }} {{ 'Gruppe' if groups|length == 1 else 'Gruppen' }}, {{ teams|length }} Teams in dieser Kategorie</p>
+{% endblock %}
+{% block content %}
+
+{% if darf("teilnehmer") %}
+<form method="post" action="{{ url_for('groups.groups') }}" class="zeilen-form">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="text" name="group_name" maxlength="120" placeholder="z.B. Gruppe A" aria-label="Name der neuen Gruppe" required>
+  <button type="submit">Gruppe anlegen</button>
+</form>
+{% endif %}
+
+{% if groups %}
+<table class="table-compact">
+  <thead>
+    <tr><th style="width: 3em;">#</th><th>Gruppe</th><th style="width: 6em;">Teams</th>{% if darf("teilnehmer") %}<th>Aktion</th>{% endif %}</tr>
+  </thead>
+  <tbody>
+    {% for g in groups %}
+    {% set anzahl = teams | selectattr('group_id', 'equalto', g.id) | list | length %}
+    <tr>
+      <td class="muted">{{ loop.index }}</td>
+      <td><strong>{{ g.name }}</strong></td>
+      <td>
+        {% if anzahl %}
+          {{ anzahl }}
+        {% else %}
+          <span class="muted">leer</span>
+        {% endif %}
+      </td>
+      {% if darf("teilnehmer") %}<td>
+        <form method="post" action="{{ url_for('groups.delete_group', gid=g.id) }}" onsubmit='return confirm({{ ("Gruppe „" ~ g.name ~ "“ löschen?")|tojson }});'>
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="secondary" type="submit">Löschen</button>
+        </form>
+      </td>{% endif %}
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="muted">Noch keine Gruppen angelegt.</p>
+{% endif %}
+
+<div class="titel-zeile">
+  <h2>Teams zuordnen</h2>
+  {% if darf("teilnehmer") %}
+  <form method="post" action="{{ url_for('groups.reset_group_assignments') }}" onsubmit="return confirm('Alle Gruppenzuordnungen wirklich zurücksetzen?');">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit" class="secondary">Zuordnung zurücksetzen</button>
+  </form>
+  {% endif %}
+</div>
+
+<table class="table-compact">
+  <thead>
+    <tr><th style="width: 3em;">#</th><th>Team</th><th class="gruppe-wahl">Gruppe</th></tr>
+  </thead>
+  <tbody>
+  {% for t in teams %}
+    <tr id="team-{{ t.id }}">
+      {% set spieler = [t.player1, t.player2, t.player3] | select | map(attribute='name') | join(' & ') %}
+      <td class="muted">{{ loop.index }}</td>
+      <td>
+        <strong>{{ tname(t) }}</strong>
+        {# Spielerzeile nur, wenn der Teamname nicht ohnehin daraus besteht #}
+        {% if spieler and spieler != tname(t) %}
+        <div class="muted">{{ spieler }}</div>
+        {% endif %}
+      </td>
+      <td>
+        {% if darf("teilnehmer") %}
+        <form method="post" action="{{ url_for('groups.assign_group') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="team_id" value="{{ t.id }}" />
+          <select name="group_id" onchange="this.form.submit();">
+            <option value="">– keine –</option>
+            {% for g in groups %}
+              <option value="{{ g.id }}" {% if t.group_id == g.id %}selected{% endif %}>{{ g.name }}</option>
+            {% endfor %}
+          </select>
+          <noscript><button type="submit" title="Zuweisen">Zuweisen</button></noscript>
+        </form>
+        {% else %}
+          {{ t.group.name if t.group else '–' }}
+        {% endif %}
+      </td>
+    </tr>
+    {% else %}
+    <tr><td colspan="3" class="muted">Noch keine Teams.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

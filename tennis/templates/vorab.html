@@ -1,0 +1,26 @@
+{% extends "layout.html" %}
+{% set kategorie_leiste = false %}
+{% block buehne %}
+<h1 class="turnier">{{ tournament_name }}</h1>
+{% if welcome_text %}<p class="buehne-unter">{{ welcome_text | safe }}</p>{% endif %}
+{% endblock %}
+{% block content %}
+<div class="section-box">
+  <div class="section-title">Teilnehmer und Spielplan</div>
+  <p>
+    {% if vorbei %}Das Turnier ist vorbei. Teilnehmer, Spielplan und Ergebnisse sind nicht mehr öffentlich.
+    {% elif zeitraum %}Teilnehmer, Gruppen und Spielplan stehen hier ab <b>{{ zeitraum[0] | tag_label }}</b>, einen Tag vor Turnierbeginn.
+    {% else %}Teilnehmer, Gruppen und Spielplan stehen hier einen Tag vor Turnierbeginn. Der Termin steht noch nicht fest.{% endif %}
+  </p>
+  {% if self_registration_enabled %}
+  <p><a href="{{ url_for('auth.register') }}" role="button">Team anmelden</a></p>
+  {% endif %}
+</div>
+{% if kategorien %}
+<div class="section-box">
+  <div class="section-title">Kategorien</div>
+  {% for k in kategorien %}<p><span class="farbpunkt" style="--punkt: {{ k.color or '#26c6da' }};"></span> {{ k.name }}</p>{% endfor %}
+</div>
+{% endif %}
+{% include "_termine.html" %}
+{% endblock %}

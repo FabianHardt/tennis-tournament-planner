@@ -1,0 +1,56 @@
+{% extends "layout.html" %}
+{% set kategorie_leiste = false %}
+{% block title %}Spiele verschieben{% endblock %}
+{% block buehne %}
+<h1>Spiele verschieben</h1>
+<p class="buehne-unter">Viele auf einmal, zum Beispiel nach einer Regenpause</p>
+{% endblock %}
+{% block content %}
+{% macro wahl(name, wert, text, an) %}<label class="vs-wahl"><input type="radio" name="{{ name }}" value="{{ wert }}"{% if an %} checked{% endif %} required> {{ text }}</label>{% endmacro %}
+{% if not tage %}
+<p class="hinweis">Ab heute ist kein offenes Spiel mit Termin geplant.</p>
+{% else %}
+{% set art = angaben.get('art') or 'um' %}
+{% set minuten = angaben.get('minuten') or '60' %}
+<form method="post" class="an vs-formular" action="{{ url_for('verschieben.vorschau') }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <h2>Welche Spiele?</h2>
+  <div class="termin-felder">
+    <label>Tag
+      <select name="tag" id="vs-tag">
+        {% for wert, text in tage %}<option value="{{ wert }}" data-erster="{{ erster.get(wert, '') }}"{% if wert == tag %} selected{% endif %}>{{ text }}</option>{% endfor %}
+      </select></label>
+    <label>Geplant ab <input type="time" name="ab" id="vs-ab" value="{{ ab }}" required></label>
+  </div>
+  <p>Verschoben werden alle offenen Spiele dieses Tages ab dieser Uhrzeit, in allen Kategorien. Vorgeschlagen ist das erste offene Spiel.</p>
+  <fieldset>
+    <legend>Plätze</legend>
+    {% for platz in plaetze %}
+    <label class="vs-wahl"><input type="checkbox" name="platz" value="{{ platz }}"{% if not gewaehlt or platz in gewaehlt %} checked{% endif %}> {{ platz }}</label>
+    {% endfor %}
+  </fieldset>
+
+  <h2>Wohin?</h2>
+  <fieldset>
+    <legend class="nur-vorlesen">Wohin?</legend>
+    {{ wahl('art', 'um', 'Um eine Zeitspanne nach hinten', art == 'um') }}
+    <div class="vs-angabe" data-art="um">
+      {% for m in ('30', '60', '90') %}{{ wahl('minuten', m, m ~ ' Minuten', minuten == m) }}{% endfor %}
+      <div class="vs-frei">{{ wahl('minuten', 'frei', 'Andere Zeit:', minuten == 'frei') }}
+        <input type="number" name="minuten_frei" id="vs-frei" min="1" max="{{ hoechstens }}" inputmode="numeric" aria-label="Andere Zeit in Minuten" value="{{ angaben.get('minuten_frei', '') }}"> Minuten</div>
+    </div>
+    {{ wahl('art', 'weiter', 'Neu ab einer Uhrzeit', art == 'weiter') }}
+    <div class="vs-angabe" data-art="weiter">
+      <label>Weiter geht es um <input type="time" name="weiter" value="{{ angaben.get('weiter', '') }}"></label>
+      <p>Das erste Spiel beginnt dann, alle anderen folgen im bisherigen Abstand.</p>
+    </div>
+    {{ wahl('art', 'tag', 'Auf die nächsten Tage', art == 'tag') }}
+    <div class="vs-angabe" data-art="tag"><p>Alle ausgewählten Spiele kommen auf freie Termine der folgenden Turniertage.</p></div>
+  </fieldset>
+  <label class="vs-wahl"><input type="checkbox" name="mit_finale"{% if 'mit_finale' in angaben %} checked{% endif %}> Auch Finals mit angekündigter Uhrzeit verschieben</label>
+  <p>Was an der neuen Uhrzeit nicht passt, bekommt den nächsten freien Termin. Du siehst zuerst alle Änderungen, gespeichert wird danach.</p>
+  <button type="submit" class="an-gross">Vorschau ansehen</button>
+</form>
+{% endif %}
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='verschieben.js') }}"></script>{% endblock %}

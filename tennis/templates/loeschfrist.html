@@ -1,0 +1,28 @@
+{% extends "layout.html" %}
+{% set kategorie_leiste = false %}
+{% block title %}Löschfrist{% endblock %}
+{% block buehne %}
+<h1>Daten löschen</h1>
+<p class="buehne-unter">Letzte Teilnahme vor mehr als zwei Jahren oder auf Wunsch</p>
+{% endblock %}
+{% block content %}
+{% if spieler %}
+<div class="kasten">
+  <p>Laut Datenschutzerklärung löschen wir persönliche Daten zwei Jahre nach der letzten Teilnahme, auf Wunsch schon nach dem Turnier. Bei {{ 'diesem Spieler' if spieler|length == 1 else 'diesen ' ~ spieler|length ~ ' Spielern' }} ist es so weit:</p>
+  <ul>
+    {% for p in spieler %}
+    <li>{{ p.name }}{% if p.club_name %}, {{ p.club_name }}{% endif %} ({{ 'auf eigenen Wunsch' if p.loeschwunsch else 'zuletzt dabei: ' ~ p.zuletzt_dabei.strftime('%d.%m.%Y') }})</li>
+    {% endfor %}
+  </ul>
+  <p>Gelöscht werden Vorname, Verein, Handynummer, Geburtsjahr, Geschlecht, Startgeld, Verfügbarkeiten und Bemerkungen. In früheren Ergebnissen bleibt nur der Nachname. Das lässt sich nicht rückgängig machen.</p>
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% for p in spieler %}<input type="hidden" name="spieler" value="{{ p.id }}">{% endfor %}
+    <button type="submit" class="danger">Jetzt löschen</button>
+  </form>
+</div>
+{% else %}
+<p>Zurzeit ist bei niemandem die Frist abgelaufen.</p>
+{% endif %}
+<a href="{{ url_for('main.index') }}" class="ziel">{{ 'Später erledigen' if spieler else 'Zur Startseite' }}</a>
+{% endblock %}

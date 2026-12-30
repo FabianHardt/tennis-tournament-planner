@@ -1,0 +1,106 @@
+# Produktions-Compose für Portainer.
+#
+# Unterschied zum lokalen `deploy/docker-compose.yml`: keine `build:`-Direktive,
+# das App-Image wird aus der Registry geladen. Variablen wie ${REGISTRY},
+# ${VERSION} und ${POSTGRES_PASSWORD} setzt Portainer beim Stack-Deploy über
+# das Env-Array — siehe scripts/deploy.sh und deploy/.env.deploy.example.
+#
+# Die App ist ein Flask-Monolith: sie liefert HTML direkt aus. Ein externer
+# Reverse Proxy (proxy-manager auf dem Portainer-Host) terminiert TLS und routet
+# die Domain auf ${HOST_PORT}. Postgres ist nur im Compose-Netzwerk erreichbar.
+
+x-app-env: &app-env
+  DATABASE_URL: postgresql+psycopg://tennis:${POSTGRES_PASSWORD:?bitte setzen}@postgres:5432/tennis
+  SECRET_KEY: ${SECRET_KEY:?bitte setzen}
+  FLASK_DEBUG: "false"
+  # Der Reverse Proxy davor; ohne die Angabe teilen sich alle Besucher eine IP.
+  TRUSTED_PROXIES: "1"
+  TZ: ${TZ:-Europe/Berlin}
+  # Admin-Account: wird beim Container-Start vom Entrypoint angelegt/aktualisiert.
+  ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
+  ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+  ADMIN_FORCE: ${ADMIN_FORCE:-0}
+  SICHERUNG_STATUS: /sicherung-status/stand.json
+  # Für Impressum und Datenschutzerklärung.
+  BETREIBER_NAME: ${BETREIBER_NAME:?bitte setzen}
+  BETREIBER_STRASSE: ${BETREIBER_STRASSE:?bitte setzen}
+  BETREIBER_ORT: ${BETREIBER_ORT:?bitte setzen}
+  BETREIBER_EMAIL: ${BETREIBER_EMAIL:?bitte setzen}
+  BETREIBER_TELEFON: ${BETREIBER_TELEFON:-}
+
+services:
+  postgres:
+    # Auf konkrete Patch-Version gepinnt — sonst zieht Portainer beim Deploy
+    # mit PullImage=true regelmäßig neue 16.x-Releases nach. Upgrades passieren
+    # so nur, wenn wir hier bewusst den Tag erhöhen.
+    image: postgres:16.13-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: tennis
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?bitte setzen}
+      POSTGRES_DB: tennis
+      TZ: ${TZ:-Europe/Berlin}
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tennis -d tennis"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  app:
+    image: ${REGISTRY:?bitte setzen}/tennis-tournament-planner:${VERSION:-latest}
+    restart: unless-stopped
+    environment:
+      <<: *app-env
+    ports:
+      - "${HOST_PORT:-8080}:5000"
+    volumes:
+      - sicherung_status:/sicherung-status:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+    # Der Image-Entrypoint bootstrappt DB + Admin und exect dann dieses Kommando.
+    command:
+      - gunicorn
+      - --bind=0.0.0.0:5000
+      - --workers=${GUNICORN_WORKERS:-3}
+      - --timeout=120
+      - app:app
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - python -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:5000/login',timeout=2).status==200 else 1)"
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 30s
+
+  # Sichert die Datenbank, siehe deploy/README.md. Als root, weil der Ordner auf der NAS nur
+  # root gehört; der Entrypoint des Images würde die Datenbank einrichten und entfällt hier.
+  sicherung:
+    image: ${REGISTRY:?bitte setzen}/tennis-tournament-planner:${VERSION:-latest}
+    restart: unless-stopped
+    user: root
+    init: true
+    environment:
+      <<: *app-env
+    volumes:
+      - sicherungen:/sicherungen
+      - sicherung_status:/sicherung-status
+    depends_on:
+      postgres:
+        condition: service_healthy
+    entrypoint: ["python", "-m", "tennis.sicherung"]
+    command: ["dienst"]
+
+volumes:
+  pg_data:
+  sicherung_status:
+  sicherungen:
+    driver: local
+    driver_opts:
+      type: nfs
+      # Ohne nolock scheitert das Einbinden auf dem Pi mit "input/output error".
+      o: addr=${SICHERUNG_NFS_SERVER:?bitte setzen},nfsvers=3,rw,nolock,soft,timeo=100,retrans=3
+      device: ":${SICHERUNG_NFS_PATH:?bitte setzen}"

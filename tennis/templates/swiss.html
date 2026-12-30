@@ -1,0 +1,149 @@
+{% extends "layout.html" %}
+{% block buehne %}
+<h1>Schweizer System</h1>
+<p class="buehne-unter">Runde {{ round_no }}{% if final_round %} (letzte Runde){% endif %}</p>
+{% endblock %}
+{% block content %}
+{% set zeige_plaetze = platzsicht.alle or platzsicht.stufe != 'nie' %}
+{% from "_termin.html" import termin_link %}
+{% from "_ergebnis.html" import satz_zellen, typ_zelle, zeilen_klasse, ergebnis_skript %}
+{{ ergebnis_skript() }}
+
+{% if freilos_hinweis and not final_round %}
+<p class="hinweis">{{ freilos_hinweis }}</p>
+{% endif %}
+
+{% if not final_round and darf("spielplan") %}
+<form method="post" class="schlicht">
+	<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+	{% set zeitplan_knopf = 'set_swiss_schedule' %}
+	{% include "_zeitplan_runde.html" %}
+</form>
+{% endif %}
+
+{% if kann_generieren %}
+<div class="section-box">
+	<p class="muted">
+		Für Runde {{ round_no }} gibt es noch keine Paarungen.
+	</p>
+	<form method="post" action="{{ url_for('swiss.swiss_generate') }}">
+		<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+		<input type="hidden" name="round" value="{{ round_no }}">
+		<button type="submit">Paarungen für Runde {{ round_no }} erzeugen</button>
+	</form>
+</div>
+{% endif %}
+
+{% if darf("ergebnisse") %}
+<form method="post" class="ergebnis-kasten">
+	<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+{% endif %}
+	<table class="swiss-round-table karten-tabelle{% if darf("ergebnisse") %} ergebnis-tabelle{% endif %}">
+		<thead>
+			<tr><th>#</th><th>Team 1</th><th>Team 2</th><th>Datum/Zeit</th>{% if zeige_plaetze %}<th>Platz</th>{% endif %}<th>Satz 1</th><th>Satz 2</th><th>Satz 3</th><th>Typ</th></tr>
+		</thead>
+		<tbody>
+			{% for m in matches %}
+				{% if not m.team2_id %}
+				<tr class="freilos">
+					<td>{{ loop.index }}</td>
+					<td>{{ tname(m.team1) }}</td>
+					<td colspan="{{ 7 if zeige_plaetze else 6 }}">Freilos — 2 Punkte automatisch vergeben</td>
+				</tr>
+				{% else %}
+				<tr class="{{ zeilen_klasse(m) }}">
+					<td class="nur-desktop">{{ loop.index }}</td>
+					<td class="e-team1">{{ tname(m.team1) }}</td>
+					<td class="e-team2">{{ tname(m.team2) }}</td>
+								<td class="e-zeit"><span class="termin-zeile">
+									{% if m.start_time %}
+										<span class="swiss-time-cell" data-mid="{{ m.id }}">{{ m.start_time.strftime('%d.%m.%Y') }} {{ ca if not m.is_completed }}{{ m.start_time.strftime('%H:%M') }}</span>
+									{% else %}
+										<span class="swiss-time-cell muted" data-mid="{{ m.id }}">noch offen</span>
+									{% endif %}
+									{% if darf("spielplan") and not m.is_completed %}
+										{{ termin_link('swiss', m.id, url_for('swiss.swiss', round=round_no), stift=true) }}
+									{% endif %}
+								</span></td>
+					{% if zeige_plaetze %}<td class="e-platz">{% set platz = platzsicht.platz(m.court, m.aufgerufener_platz) %}{% if platz %}{{ platz }}{% else %}<span class="muted">noch offen</span>{% endif %}</td>{% endif %}
+					{% if darf("ergebnisse") %}
+					{{ satz_zellen(m, tname(m.team1), tname(m.team2)) }}
+					{{ typ_zelle(m, tname(m.team1), tname(m.team2)) }}
+					{% else %}
+					{% for s1, s2 in ((m.satz1score1, m.satz1score2), (m.satz2score1, m.satz2score2), (m.satz3score1, m.satz3score2)) %}
+					<td>{% if s1 is not none and s2 is not none %}{{ s1 }}:{{ s2 }}{% else %}<span class="muted">-:-</span>{% endif %}</td>
+					{% endfor %}
+					<td>
+						{% set rt = m.result_type or 'normal' %}
+							{% if rt == 'walkover_team1' %}
+								<span>W.O. {{ tname(m.team1) }}</span>
+							{% elif rt == 'walkover_team2' %}
+								<span>W.O. {{ tname(m.team2) }}</span>
+							{% elif rt == 'retirement_team1' %}
+								<span>Aufgabe {{ tname(m.team1) }}</span>
+							{% elif rt == 'retirement_team2' %}
+								<span>Aufgabe {{ tname(m.team2) }}</span>
+							{% endif %}
+					</td>
+					{% endif %}
+				</tr>
+				{% endif %}
+			{% else %}
+				<tr><td colspan="{{ 9 if zeige_plaetze else 8 }}" class="muted">Keine Paarungen für diese Runde.</td></tr>
+			{% endfor %}
+		</tbody>
+	</table>
+
+	{% if not final_round %}
+		{% if darf("ergebnisse") %}
+		<div class="speicherleiste"><button type="submit">Ergebnisse speichern</button></div>
+		{% endif %}
+		<div class="runden-links">
+			{% if round_no < max_rounds and all_results_entered %}
+				<a href="{{ url_for('swiss.swiss', round=round_no+1) }}" class="secondary">Nächste Runde</a>
+			{% elif round_no < max_rounds and not all_results_entered %}
+				<span>Bitte alle Ergebnisse eintragen, um fortzufahren.</span>
+			{% endif %}
+			{% if round_no > 1 %}
+				<a href="{{ url_for('swiss.swiss', round=round_no-1) }}" class="secondary">Vorherige Runde</a>
+			{% endif %}
+		</div>
+		{% if darf("ergebnisse") %}
+		</form>
+		{% endif %}
+	{% else %}
+		<div class="hinweis">
+			Finaler Punktestand nach {{ max_rounds }} Runden
+		</div>
+		{% if darf("ergebnisse") %}
+		</form>
+		{% endif %}
+	{% endif %}
+
+
+<h2>Punktestand</h2>
+<table class="swiss-table rangliste">
+		<thead>
+				<tr><th>#</th><th>Team</th><th>Punkte</th><th title="Satzverhältnis">Sätze</th><th title="Spieleverhältnis">Spiele</th></tr>
+		</thead>
+		<tbody>
+				{% for z in tabelle %}
+				<tr>
+						<td>
+							{{ z.rank }}
+							{% set rc = rank_change.get(z.team.id, 0) %}
+							{% if rc > 0 %}
+								<span class="rank-arrow rank-up" title="{{ rc }} Platz{{ 'e' if rc != 1 }} aufgestiegen">▲{{ rc }}</span>
+							{% elif rc < 0 %}
+								<span class="rank-arrow rank-down" title="{{ -rc }} Platz{{ 'e' if -rc != 1 }} abgestiegen">▼{{ -rc }}</span>
+							{% endif %}
+						</td>
+						<td>{{ z.name }}</td>
+						<td>{{ z.points }}</td>
+						<td>{% if z.set_diff >= 0 %}+{% endif %}{{ z.set_diff }}</td>
+						<td>{% if z.game_diff >= 0 %}+{% endif %}{{ z.game_diff }}</td>
+				</tr>
+				{% endfor %}
+		</tbody>
+</table>
+{% endblock %}

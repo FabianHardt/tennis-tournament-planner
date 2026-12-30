@@ -1,0 +1,42 @@
+{% extends "layout.html" %}
+{% from "_aenderung.html" import eintrag %}
+{% set kategorie_leiste = false %}
+{% block title %}Änderungen{% endblock %}
+{% block buehne %}
+<h1>Änderungen</h1>
+<p class="buehne-unter">Wer wann was geändert hat, neueste zuerst</p>
+{% endblock %}
+{% block content %}
+{% macro zeile(e) %}<li>{{ eintrag(e, namen) }}{% if not objekt and e.art in spiele and e.aktion != 'geloescht' %}<a class="ziel" href="{{ url_for('aenderungen.liste', spiel=e.art ~ '-' ~ e.nr) }}">Alle Änderungen an diesem Spiel</a>{% endif %}</li>{% endmacro %}
+<div class="an">
+{% if objekt %}
+<p><strong>Nur Änderungen an einem Spiel.</strong> <a class="ziel" href="{{ url_for('aenderungen.liste') }}">Alle Änderungen zeigen</a></p>
+{% elif kategorien | length > 1 %}
+<form method="get" class="schlicht ae-filter">
+  <label for="ae-kategorie">Kategorie</label>
+  <select id="ae-kategorie" name="kategorie">
+    <option value="">Alle Kategorien</option>
+    {% for d in kategorien %}<option value="{{ d.id }}"{% if d.id == kategorie %} selected{% endif %}>{{ d.name }}</option>{% endfor %}
+  </select>
+  <button type="submit" class="secondary">Anzeigen</button>
+</form>
+{% endif %}
+{% for k in karten %}
+<section class="ae-vorgang">
+  <h2>{% if k.vorgang.nimmt_zurueck %}Rückgängig: {% endif %}{{ k.titel }}</h2>
+  <p>{{ k.vorgang.am | tag_label }}, {{ k.vorgang.am.strftime('%H:%M') }} Uhr · {{ namen.konto(k.vorgang) }}</p>
+  {% if k.vorgang.zurueckgenommen %}<p><strong>Wurde zurückgenommen.</strong></p>{% endif %}
+  <ul class="vs-liste">{% for e in k.eintraege[:3] %}{{ zeile(e) }}{% endfor %}</ul>
+  {% if k.eintraege | length > 3 %}
+  <details><summary>{{ k.eintraege | length - 3 }} weitere anzeigen</summary>
+    <ul class="vs-liste">{% for e in k.eintraege[3:] %}{{ zeile(e) }}{% endfor %}</ul></details>
+  {% endif %}
+  {% if k.vorgang.eintraege | length > k.eintraege | length %}<p>Im selben Schritt noch {{ k.vorgang.eintraege | length - k.eintraege | length }} mehr geändert.</p>{% endif %}
+  {% if k.zurueck %}<a href="{{ url_for('aenderungen.zuruecknehmen', kennung=k.vorgang.kennung) }}" role="button" class="secondary">Rückgängig machen …</a>{% endif %}
+</section>
+{% else %}
+<p class="hinweis">Noch keine Änderungen.</p>
+{% endfor %}
+{% if aeltere %}<a href="{{ url_for('aenderungen.liste', vor=aeltere, kategorie=kategorie, spiel=(objekt | join('-')) if objekt else none) }}" role="button" class="secondary an-gross">Ältere anzeigen</a>{% endif %}
+</div>
+{% endblock %}

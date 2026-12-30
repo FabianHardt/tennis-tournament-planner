@@ -1,0 +1,23 @@
+# Handbuch für Spieler, ohne Login lesbar. Aussehen und Erweiterungen stehen in mkdocs.yml.
+INHERIT: mkdocs.yml
+
+site_name: Handbuch für Spieler
+site_description: Spielzeiten finden, Tabellen lesen und Team anmelden
+docs_dir: docs_spieler
+site_dir: handbuch_build/spieler
+
+extra_css:
+  - stylesheets/extra.css
+  - stylesheets/spieler.css
+
+exclude_docs: ""
+
+nav:
+  - Start: index.md
+  - Mein Spielplan: mein-spielplan.md
+  - Startseite: startseite.md
+  - Spielplan & Tabellen: spielplan.md
+  - Ergebnisse verstehen: ergebnisse-verstehen.md
+  - Team anmelden: team-anmelden.md
+  - Wann Namen sichtbar sind: namen.md
+  - Große Schrift: grosse-schrift.md

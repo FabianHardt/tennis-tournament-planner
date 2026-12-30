@@ -1,0 +1,31 @@
+{% extends "layout.html" %}
+{% set kategorie_leiste = false %}
+{% block title %}Gespeichert{% endblock %}
+{% block buehne %}<h1>Gespeichert</h1>{% endblock %}
+{% block content %}
+<div class="an">
+  <div class="an-fertig">
+    <p>{{ 'Angemeldet ist' if anmeldung.spieler|length == 1 else 'Angemeldet sind' }}</p>
+    <p class="an-fertig-namen">{{ anmeldung.spieler|map(attribute='name')|join(' und ') }}</p>
+    <p>{{ anmeldung.division.name if anmeldung.division else 'Ohne Konkurrenz' }}</p>
+  </div>
+  {% if offen %}
+  <h2>Das fehlt noch</h2>
+  <ul class="an-offene-punkte">{% for punkt in offen %}<li>{{ punkt }}</li>{% endfor %}</ul>
+  <p>Das lässt sich später nachtragen.</p>
+  {% endif %}
+  {% if unpassende %}
+  <div class="hinweis" role="alert">
+    <p><strong>Zu diesen Zeiten ist schon ein Spiel geplant.</strong> Bitte der Turnierleitung Bescheid geben.</p>
+    <ul>{% for spiel in unpassende %}<li>{{ spiel }}</li>{% endfor %}</ul>
+  </div>
+  {% endif %}
+  <a href="{{ url_for('anmeldungen.liste') }}" role="button" class="an-gross">Zur Liste der Anmeldungen</a>
+  {% if not abgelaufen or darf("anmeldungen_pruefen") %}
+  <a href="{{ url_for('anmeldungen.neu') }}" role="button" class="secondary an-gross">Noch eine Anmeldung</a>
+  {% endif %}
+</div>
+{% endblock %}
+{% block scripts %}
+{% if entwurf %}<script>try { localStorage.removeItem('anmeldung-' + {{ entwurf|tojson }}); } catch (e) { /* Speicher gesperrt */ }</script>{% endif %}
+{% endblock %}

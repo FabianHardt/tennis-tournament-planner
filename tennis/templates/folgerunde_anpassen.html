@@ -1,0 +1,46 @@
+{% extends "layout.html" %}
+{% set kategorie_leiste = false %}
+{% block title %}Nächste Runde anpassen{% endblock %}
+{% block buehne %}
+<h1>{{ 'Das geht so nicht' if k.gesperrt else 'Nächste Runde anpassen?' }}</h1>
+<p class="buehne-unter">Noch ist nichts gespeichert</p>
+{% endblock %}
+{% block content %}
+{% macro wann(m) %}{% if m.start_time %}<span>{{ wann_und_wo(m.start_time, m.court) }}</span>{% endif %}{% endmacro %}
+<div class="an">
+  {% if erneut and not k.gesperrt %}
+  <div class="hinweis" role="alert">Der Plan hat sich inzwischen geändert. Bitte noch einmal prüfen.</div>
+  {% endif %}
+  <p>Mit dem neuen Ergebnis passt die schon angelegte nächste Runde nicht mehr:</p>
+  <ul class="vs-liste">{% for m, alt, neu in k.sieger %}<li><strong>{{ bezeichnung(m) }}</strong>
+    <span>Sieger: {{ alt.name if alt else 'noch offen' }} <span aria-hidden="true">→</span><span class="nur-vorlesen">geändert in</span> <b>{{ neu.name if neu else 'noch offen' }}</b></span></li>{% endfor %}</ul>
+  {% if k.gesperrt %}
+  <div class="hinweis" role="alert"><strong>Die nächste Runde lässt sich nicht mehr anpassen:</strong>
+    <ul>{% for satz in k.gesperrt %}<li>{{ satz }}</li>{% endfor %}</ul></div>
+  <p>Trage das Ergebnis danach noch einmal ein.</p>
+  {% else %}
+  {% if k.paarungen %}
+  <p>Die App setzt die richtigen Teams ein, Uhrzeit und Platz bleiben:</p>
+  <ul class="vs-liste">{% for m, seiten in k.paarungen.items() %}<li><strong>{{ wo(m) }}</strong>
+    <span>{{ paarung((m.team1, m.team2)) }} <span aria-hidden="true">→</span><span class="nur-vorlesen">geändert in</span> <b>{{ paarung(seiten) }}</b></span>{{ wann(m) }}</li>{% endfor %}</ul>
+  {% endif %}
+  {% if k.entfaellt %}
+  <p>Diese Spiele entfallen, ihre Termine bleiben reserviert. Stehen alle Sieger fest, legt die App sie neu an:</p>
+  <ul class="vs-liste">{% for m in k.entfaellt %}<li><strong>{{ wo(m) }}</strong><span>{{ paarung((m.team1, m.team2)) }}</span>{{ wann(m) }}</li>{% endfor %}</ul>
+  {% endif %}
+  {% if k.warnungen or k.unklar %}
+  <div class="hinweis" role="alert"><strong>Bitte beachten:</strong>
+    <ul>{% for satz in k.warnungen + k.unklar %}<li>{{ satz }}</li>{% endfor %}</ul>
+    {% if k.warnungen %}<p>{{ 'Ändere danach den Termin.' if darf('spielplan') else 'Bitte die Turnierleitung, danach den Termin zu ändern.' }}</p>{% endif %}</div>
+  {% endif %}
+  <form method="post" class="schlicht">
+    {% for name, wert in felder %}<input type="hidden" name="{{ name }}" value="{{ wert }}">
+    {% endfor %}
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="bestaetigt" value="{{ k.kennung }}">
+    <button type="submit" class="an-gross">Ergebnis speichern{% if k.paarungen or k.entfaellt %} und anpassen{% endif %}</button>
+  </form>
+  {% endif %}
+  <a href="{{ zurueck }}" role="button" class="secondary an-gross">{{ 'Zurück' if k.gesperrt else 'Abbrechen' }}</a>
+</div>
+{% endblock %}

@@ -1,0 +1,80 @@
+{% extends "layout.html" %}
+{% block buehne %}
+<h1>Freizeit</h1>
+<p class="buehne-unter">Runde {{ round_no }}</p>
+{% endblock %}
+{% block content %}
+{% from "_termin.html" import termin_link %}
+{% from "_ergebnis.html" import satz_zellen, typ_zelle, zeilen_klasse, ergebnis_skript %}
+{{ ergebnis_skript() }}
+<form method="post" class="ergebnis-kasten">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% if darf("spielplan") %}
+    {% set zeitplan_knopf = 'set_freizeit_schedule' %}
+    {% include "_zeitplan_runde.html" %}
+    <div class="aktionen">
+        <label for="num_parallel">Anzahl paralleler Spiele:</label>
+        <input type="number" id="num_parallel" name="num_parallel" min="1" value="{{ num_parallel|default(2) }}" style="width: 4em;">
+        <button type="submit" name="draw_teams" value="1">Teams für diese Runde auslosen</button>
+    </div>
+    {% endif %}
+    <table class="karten-tabelle ergebnis-tabelle">
+        <thead>
+            <tr><th>#</th><th>Team 1</th><th>Team 2</th><th>Datum/Zeit</th><th>Platz</th><th>Satz 1</th><th>Satz 2</th><th>Satz 3</th><th>Typ</th></tr>
+        </thead>
+        <tbody>
+            {% for m in matches %}
+                {% set name1 = m.team1_player1.name ~ ' & ' ~ m.team1_player2.name %}
+                {% set name2 = m.team2_player1.name ~ ' & ' ~ m.team2_player2.name %}
+                <tr class="{{ zeilen_klasse(m) }}">
+                    <td class="nur-desktop">{{ loop.index }}</td>
+                    <td class="e-team1">{{ name1 }}</td>
+                    <td class="e-team2">{{ name2 }}</td>
+                    <td class="e-zeit"><span class="termin-zeile">
+                        {% if m.start_time %}
+                            <span class="swiss-time-cell" data-mid="{{ m.id }}">{{ m.start_time.strftime('%d.%m.%Y %H:%M') }}</span>
+                        {% else %}
+                            <span class="swiss-time-cell muted" data-mid="{{ m.id }}">noch offen</span>
+                        {% endif %}
+                        {% if darf("spielplan") and not m.is_completed %}{{ termin_link('freizeit', m.id, url_for('freizeit.freizeit', round=round_no), stift=true) }}{% endif %}
+                    </span></td>
+                    <td class="e-platz">{% if m.platz %}{{ m.platz }}{% else %}<span class="muted">noch offen</span>{% endif %}</td>
+                    {{ satz_zellen(m, name1, name2) }}
+                    {{ typ_zelle(m, name1, name2) }}
+                </tr>
+            {% else %}
+                <tr><td colspan="9" class="muted">Keine Paarungen für diese Runde.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    <div class="speicherleiste"><button type="submit" name="save_results" value="1">Ergebnisse speichern</button></div>
+    <div class="runden-links">
+        {% if round_no < max_rounds %}
+            <a href="{{ url_for('freizeit.freizeit', round=round_no+1) }}" class="secondary">Nächste Runde</a>
+        {% endif %}
+        {% if round_no > 1 %}
+            <a href="{{ url_for('freizeit.freizeit', round=round_no-1) }}" class="secondary">Vorherige Runde</a>
+        {% endif %}
+    </div>
+
+        {% if stats %}
+        <h2>Stand</h2>
+        <table class="rangliste">
+            <thead>
+                <tr><th>Platz</th><th>Spieler</th><th>Spiele</th><th>Siege</th><th>Punkte</th></tr>
+            </thead>
+            <tbody>
+                {% for s in stats %}
+                <tr>
+                    <td>{{ loop.index }}</td>
+                    <td>{{ s.player.name }}</td>
+                    <td>{{ s.games }}</td>
+                    <td>{{ s.wins }}</td>
+                    <td>{{ s.points }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% endif %}
+</form>
+{% endblock %}

@@ -1,0 +1,13 @@
+{% if termine %}
+  <div class="section-box">
+    <div class="section-title">Termine</div>
+    {% for t in termine %}
+      <div class="st-termin {% if t.vorbei %}vorbei{% endif %}">
+        <div class="st-wann2">
+          {{ t.datum }}{% if t.uhrzeit %}<br>{{ t.uhrzeit }} Uhr{% endif %}
+        </div>
+        <div>{{ t.text }}</div>
+      </div>
+    {% endfor %}
+  </div>
+{% endif %}

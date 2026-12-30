@@ -1,0 +1,30 @@
+{% extends "layout.html" %}
+{% set kategorie_leiste = false %}
+{% block title %}Änderung prüfen{% endblock %}
+{% block buehne %}<h1>{{ 'Trotzdem speichern?' if pruefung.warnungen else 'So speichern?' }}</h1>{% endblock %}
+{% block content %}
+<div class="an">
+  {% if inzwischen_geaendert %}
+  <div class="hinweis" role="alert">Der Plan hat sich inzwischen geändert. Bitte noch einmal prüfen.</div>
+  {% endif %}
+  {% for spiel, vorher, nachher in aenderungen %}
+  <h2>{{ spiel }}</h2>
+  <p>Bisher: {{ vorher }}<br><strong>Neu: {{ nachher }}</strong></p>
+  {% endfor %}
+  {% if pruefung.warnungen %}
+  <div class="hinweis" role="alert">
+    <strong>Das passt noch nicht:</strong>
+    <ul>{% for warnung in pruefung.warnungen %}<li>{{ warnung }}</li>{% endfor %}</ul>
+  </div>
+  {% endif %}
+  <p>Noch ist nichts gespeichert.</p>
+  <form method="post" action="{{ request.path }}" class="schlicht">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% for name, wert in felder %}<input type="hidden" name="{{ name }}" value="{{ wert }}">
+    {% endfor %}
+    <input type="hidden" name="bestaetigt" value="{{ pruefung.kennung }}">
+    <button type="submit" class="an-gross">{{ 'Trotzdem speichern' if pruefung.warnungen else 'Speichern' }}</button>
+  </form>
+  <a href="{{ zurueck }}" role="button" class="secondary an-gross">Abbrechen</a>
+</div>
+{% endblock %}

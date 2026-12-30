@@ -1,0 +1,20 @@
+{% from "_tournament_times_tooltip.html" import tournament_times_tooltip %}
+{% from "_plaetze.html" import plaetze_info %}
+<div class="kasten">
+  <details>
+    <summary><strong>Zeitplan für diese Runde erstellen</strong>{{ tournament_times_tooltip(tournament_day_times, tournament_start_date, tournament_end_date, tournament_daily_start_time, tournament_daily_end_time) }}</summary>
+    <div class="planung-felder">
+      <label>Startdatum
+        <input type="date" name="plan_start_date" value="{{ tournament_start_date }}" />
+      </label>
+      <label>Startzeit
+        <input type="time" name="plan_start_time" value="{{ tournament_daily_start_time }}" />
+      </label>
+      <label>Dauer (Min.)
+        <input type="number" name="plan_duration" min="10" step="5" value="60" />
+      </label>
+      {{ plaetze_info(turnier_plaetze) }}
+      <button type="submit" name="{{ zeitplan_knopf }}" value="1">Zeitplan setzen</button>
+    </div>
+  </details>
+</div>

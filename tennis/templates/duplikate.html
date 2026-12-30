@@ -1,0 +1,46 @@
+{% extends "layout.html" %}
+{% set kategorie_leiste = false %}
+{% block title %}Doppelte Spieler{% endblock %}
+{% block buehne %}
+<h1>Doppelte Spieler</h1>
+<p class="buehne-unter">Gleiche oder ähnliche Einträge prüfen</p>
+{% endblock %}
+
+{% macro eintrag(p) %}
+<li><strong>{{ p.name }}</strong><br>
+  {{ [p.club_name, 'Jahrgang ' ~ p.birth_year if p.birth_year, p.mobile_phone, p.gender]|select|join(', ') or 'Keine weiteren Angaben' }}<br>
+  {{ kategorien.get(p.id, [])|map(attribute='name')|sort|join(', ') or 'Hier in keiner Kategorie' }}</li>
+{% endmacro %}
+
+{% block content %}
+{% if offen %}
+<p>Die App führt nie von selbst zusammen. Bitte bei jedem Paar entscheiden, ob es dieselbe Person ist.</p>
+{% else %}
+<p>Zurzeit sind keine doppelten Spieler zu sehen.</p>
+{% endif %}
+{% for paar in offen %}
+<div class="kasten duplikat">
+  <h2>{{ paar.grund }}</h2>
+  <ul>{{ eintrag(paar.a) }}{{ eintrag(paar.b) }}</ul>
+  <div class="aktionen">
+    <a href="{{ url_for('players.zusammenfuehren', a=paar.a.id, b=paar.b.id) }}" role="button">Zusammenführen …</a>
+    <form method="post" action="{{ url_for('players.verschiedene_personen', a=paar.a.id, b=paar.b.id) }}" class="schlicht">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="secondary">Verschiedene Personen</button>
+    </form>
+  </div>
+</div>
+{% endfor %}
+{% if verschieden %}
+<details class="section-box">
+  <summary class="section-title">Als verschieden markiert ({{ verschieden|length }})</summary>
+  <div class="inhalt">
+  {% for paar in verschieden %}
+  <ul>{{ eintrag(paar.a) }}{{ eintrag(paar.b) }}</ul>
+  <p><a href="{{ url_for('players.zusammenfuehren', a=paar.a.id, b=paar.b.id) }}" class="ziel">Doch zusammenführen …</a></p>
+  {% endfor %}
+  </div>
+</details>
+{% endif %}
+<a href="{{ url_for('players.players') }}" class="ziel">Zur Spielerliste</a>
+{% endblock %}

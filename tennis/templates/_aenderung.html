@@ -1,0 +1,10 @@
+{% macro eintrag(e, namen, umgekehrt=false) %}
+<strong>{{ namen.name(e) }}</strong>
+{% for was, vorher, nachher in namen.zeilen(e) %}
+{% if vorher is not none and nachher is not none %}
+<span>{{ was }}: {{ nachher if umgekehrt else vorher }} <span aria-hidden="true">→</span><span class="nur-vorlesen">geändert in</span> <b>{{ vorher if umgekehrt else nachher }}</b></span>
+{% else %}
+<span>{{ was }}: {{ nachher if vorher is none else vorher }}</span>
+{% endif %}
+{% endfor %}
+{% endmacro %}

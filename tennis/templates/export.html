@@ -1,0 +1,57 @@
+{% extends "layout.html" %}
+{% block buehne %}
+<h1>Export</h1>
+<p class="buehne-unter">Alles, was das Turnier verlässt: zum Ausdrucken, Aushängen oder Weitergeben.</p>
+{% endblock %}
+{% block content %}
+<style>.division-tab-strip { display: none !important; }</style>
+
+{% set exporte = [
+  {
+    'titel': 'Aushang „Wann spiele ich?“',
+    'text': 'Ein A4-Blatt fürs Vereinsheim mit großem QR-Code zu „Mein Spielplan“. Der Code führt zu der Adresse, unter der diese Seite gerade geöffnet ist – also auf der echten Turnierseite ausdrucken.',
+    'url': url_for('export_images.aushang_pdf'),
+    'button': 'PDF öffnen',
+    'neuer_tab': true,
+  },
+  {
+    'titel': 'Ablaufplan',
+    'text': 'Alle Spiele aller Kategorien chronologisch nach Tag und Anspielzeit – mit Kästchen zum Abhaken, wenn die Paarung auf dem Platz ist, und Platz für Ergebnisse, solange kein Rechner in der Nähe ist.',
+    'url': url_for('schedule.spielleiterplan_pdf'),
+    'button': 'PDF öffnen',
+    'neuer_tab': true,
+  },
+  {
+    'titel': 'Teilnehmerliste & Gebühren',
+    'text': 'Alle Teams und Spieler je Kategorie mit Beträgen und einer Spalte zum Abhaken der Zahlung – als Seite zum Bearbeiten und als PDF zum Ausdrucken.',
+    'url': url_for('schedule.participants_list'),
+    'button': 'Zur Teilnehmerliste',
+    'neuer_tab': false,
+  },
+  {
+    'titel': 'Gruppenphase teilen',
+    'text': 'Gruppen und Tabellen je Kategorie als Bild oder als fertigen WhatsApp-Text – zum Verschicken in die Teilnehmergruppe.',
+    'url': url_for('export_images.overview'),
+    'button': 'Zum Bilder-Export',
+    'neuer_tab': false,
+  },
+  {
+    'titel': 'Siegerehrung',
+    'text': 'Die Endplatzierungen je Kategorie als übersichtliche Liste – zum Vorlesen bei der Siegerehrung. Dort auch als PDF, mit einem Blatt je Kategorie.',
+    'url': url_for('export_images.siegerehrung'),
+    'button': 'Zu den Endergebnissen',
+    'neuer_tab': false,
+  }
+] %}
+
+{% for e in exporte %}
+  <div class="section-box">
+    <h2 class="section-title">{{ e.titel }}</h2>
+    <p class="muted">{{ e.text }}</p>
+    <a href="{{ e.url }}" role="button" class="secondary" {% if e.neuer_tab %}target="_blank"{% endif %}>
+      {{ e.button }}
+    </a>
+  </div>
+{% endfor %}
+
+{% endblock %}

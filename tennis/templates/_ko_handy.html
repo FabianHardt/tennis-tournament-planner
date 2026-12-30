@@ -1,0 +1,17 @@
+{% from "_ko_karte.html" import ko_karte with context %}
+<div class="ko-mobile-view">
+  <div class="ko-reiter" role="tablist" aria-label="Runden der Endrunde">
+    {% for r in ko_reiter %}
+    <button type="button" class="ko-tab" role="tab" aria-controls="ko-runde-{{ loop.index }}" aria-selected="{{ 'true' if r.aktuell else 'false' }}">{{ r.titel }}</button>
+    {% endfor %}
+  </div>
+  {% for r in ko_reiter %}
+  <div class="reiter-feld ko-tab-panel{% if r.aktuell %} active{% endif %}" id="ko-runde-{{ loop.index }}" role="tabpanel">
+    {% for s in r.haupt %}{{ ko_karte(s) }}{% endfor %}
+    {% if r.neben %}
+    <h2 class="ko-neben">Platzierungsspiele</h2>
+    {% for s in r.neben %}{{ ko_karte(s) }}{% endfor %}
+    {% endif %}
+  </div>
+  {% endfor %}
+</div>

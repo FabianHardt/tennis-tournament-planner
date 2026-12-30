@@ -1,0 +1,98 @@
+# Build-/Local-Compose für die Deploy-Pipeline.
+#
+# `scripts/deploy.sh` baut hiermit das App-Image (`docker compose -f
+# deploy/docker-compose.yml build app`) und pusht es anschließend in die
+# Registry. Man kann den Stack damit auch lokal laufen lassen:
+#
+#   cd deploy && POSTGRES_PASSWORD=pw SECRET_KEY=secret docker compose up --build
+#
+# Für die reine lokale Entwicklung ohne Registry gibt es zusätzlich die
+# `docker-compose.yml` im Projektstamm (Postgres auf Port 5432 exponiert).
+
+x-app-env: &app-env
+  DATABASE_URL: postgresql+psycopg://tennis:${POSTGRES_PASSWORD:?bitte setzen}@postgres:5432/tennis
+  SECRET_KEY: ${SECRET_KEY:?bitte setzen}
+  FLASK_DEBUG: "false"
+  TZ: ${TZ:-Europe/Berlin}
+  ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
+  ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+  ADMIN_FORCE: ${ADMIN_FORCE:-0}
+  SICHERUNG_STATUS: /sicherung-status/stand.json
+  # Für Impressum und Datenschutzerklärung.
+  BETREIBER_NAME: ${BETREIBER_NAME:-}
+  BETREIBER_STRASSE: ${BETREIBER_STRASSE:-}
+  BETREIBER_ORT: ${BETREIBER_ORT:-}
+  BETREIBER_EMAIL: ${BETREIBER_EMAIL:-}
+  BETREIBER_TELEFON: ${BETREIBER_TELEFON:-}
+
+services:
+  postgres:
+    image: postgres:16.13-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: tennis
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?bitte setzen}
+      POSTGRES_DB: tennis
+      TZ: ${TZ:-Europe/Berlin}
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tennis -d tennis"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  app:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+      args:
+        VERSION: ${VERSION:-entwicklung}
+    image: tennis-tournament-planner:latest
+    restart: unless-stopped
+    environment:
+      <<: *app-env
+    ports:
+      - "${HOST_PORT:-8080}:5000"
+    volumes:
+      - sicherung_status:/sicherung-status:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command:
+      - gunicorn
+      - --bind=0.0.0.0:5000
+      - --workers=${GUNICORN_WORKERS:-3}
+      - --timeout=120
+      - app:app
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - python -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:5000/login',timeout=2).status==200 else 1)"
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 30s
+
+  # Sichert die Datenbank, siehe deploy/README.md. Als root, weil der Ordner auf der NAS nur
+  # root gehört; der Entrypoint des Images würde die Datenbank einrichten und entfällt hier.
+  sicherung:
+    image: tennis-tournament-planner:latest
+    restart: unless-stopped
+    user: root
+    init: true
+    environment:
+      <<: *app-env
+    volumes:
+      - sicherungen:/sicherungen
+      - sicherung_status:/sicherung-status
+    depends_on:
+      postgres:
+        condition: service_healthy
+    entrypoint: ["python", "-m", "tennis.sicherung"]
+    command: ["dienst"]
+
+volumes:
+  pg_data:
+  sicherung_status:
+  sicherungen:

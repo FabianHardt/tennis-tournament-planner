@@ -1,0 +1,90 @@
+{% extends "layout.html" %}
+{% set kategorie_leiste = false %}
+{% block title %}Plätze{% endblock %}
+{% block buehne %}<h1>Plätze</h1><p class="buehne-unter">Was läuft und welches Spiel als Nächstes passt</p>{% endblock %}
+{% block content %}
+{% macro partie(z) %}
+<p class="pv-teams">{{ z.team1 }} <span class="muted">gegen</span> {{ z.team2 }}</p>
+<p class="pv-info"><span class="farbpunkt" style="--punkt: {{ z.division.color if z.division else '#1bb4ba' }};"></span>{{ z.division.name if z.division }} · {{ z.label }}
+  {%- if z.start_time %} · geplant {% if z.start_time.date() != jetzt.date() %}{{ z.start_time.strftime('%d.%m.') }} {% endif %}{{ z.start_time.strftime('%H:%M') }} Uhr{% if z.match.court %}, {{ z.match.court }}{% endif %}{% endif %}</p>
+{% endmacro %}
+{% macro knopf(ziel, wert, text, klasse='', platz=none) %}
+<form method="post" action="{{ url_for(ziel) }}" class="schlicht">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="spiel" value="{{ wert }}">
+  {% if platz %}<input type="hidden" name="platz" value="{{ platz }}">{% endif %}
+  <button type="submit"{% if klasse %} class="{{ klasse }}"{% endif %}>{{ text }}</button>
+</form>
+{% endmacro %}
+
+{% if darf("spielplan") %}<p><a class="ziel" href="{{ url_for('verschieben.formular') }}">Viele Spiele verschieben</a></p>{% endif %}
+{% if darf("durchsage") %}<p><a class="ziel" href="{{ url_for('durchsage.bearbeiten') }}">Durchsage an alle machen</a></p>{% endif %}
+<div id="platz-stand">
+  {% if not karten %}
+  <p class="hinweis">{{ keine_plaetze }}{% if darf("konfiguration") %} <a class="ziel" href="{{ url_for('config.config') }}#plaetze">Zur Konfiguration</a>{% endif %}</p>
+  {% endif %}
+  <div class="pv-karten">
+  {% for k in karten %}
+    <section class="pv-karte{% if k.spiel %} belegt{% endif %}" data-platz="{{ k.platz }}">
+      {% if k.spiel %}
+      {% set m = k.spiel.match %}
+      <h2>{{ k.platz }} <span>{% if m.begonnen_am %}läuft seit {{ m.begonnen_am.strftime('%H:%M') }} Uhr{% else %}aufgerufen um {{ m.aufgerufen_am.strftime('%H:%M') }} Uhr{% endif %} · {{ k.minuten }} Min.</span></h2>
+      {{ partie(k.spiel) }}
+      <div class="pv-knoepfe">
+        {% if not m.begonnen_am %}{{ knopf('platzvergabe.beginn', k.spiel.wert, 'Spiel hat begonnen') }}{% endif %}
+        {% if k.spiel.wert.startswith('spiel-') %}
+        <a href="{{ k.ergebnis }}" role="button"{% if not m.begonnen_am %} class="secondary"{% endif %}>Ergebnis eintragen</a>
+        {% else %}
+        <form method="post" action="{{ url_for('divisions.division_select') }}" class="schlicht">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="division_id" value="{{ m.division_id }}">
+          <input type="hidden" name="next" value="{{ k.ergebnis }}">
+          <button type="submit"{% if not m.begonnen_am %} class="secondary"{% endif %}>Ergebnis eintragen</button>
+        </form>
+        {% endif %}
+        {{ knopf('platzvergabe.zuruecknehmen', k.spiel.wert, 'Aufruf zurücknehmen', 'secondary') }}
+      </div>
+      {% else %}
+      <h2>{{ k.platz }} <span>frei</span></h2>
+      {% if k.vorschlag %}
+      <p class="pv-info">Vorschlag:</p>
+      {{ partie(k.vorschlag) }}
+      {% else %}
+      <p class="pv-info">Für heute gibt es gerade kein passendes Spiel.</p>
+      {% endif %}
+      <div class="pv-knoepfe">
+        {% if k.vorschlag %}{{ knopf('platzvergabe.aufrufen', k.vorschlag.wert, 'Aufrufen', platz=k.platz) }}{% endif %}
+        <a href="{{ url_for('platzvergabe.auswahl', platz=k.platz) }}" role="button" class="secondary">{{ 'Anderes Spiel' if k.vorschlag else 'Spiel auswählen' }}</a>
+      </div>
+      {% endif %}
+    </section>
+  {% endfor %}
+  </div>
+
+  {% if danach %}
+  <h2>Danach geplant</h2>
+  <ul class="pv-danach">
+    {% for z in danach %}
+    <li>{{ partie(z) }}
+      {% for satz in ([z.hindernis] if z.hindernis else []) + z.hinweise %}<p class="pv-grund">{{ satz }}</p>{% endfor %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% if weitere %}<p>… und {{ weitere }} {{ 'weiteres Spiel' if weitere == 1 else 'weitere Spiele' }} heute.</p>{% endif %}
+  {% endif %}
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+setInterval(function () {
+  if (document.visibilityState !== 'visible') return;
+  fetch(location.pathname, { cache: 'no-store' })
+    .then(function (r) { return r.ok && !r.redirected ? r.text() : null; })
+    .then(function (html) {
+      var neu = html && new DOMParser().parseFromString(html, 'text/html').getElementById('platz-stand');
+      if (neu) document.getElementById('platz-stand').replaceWith(neu);
+    })
+    .catch(function () { /* Netz weg: der alte Stand bleibt stehen */ });
+}, 30000);
+</script>
+{% endblock %}

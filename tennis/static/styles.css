@@ -1,0 +1,1806 @@
+@font-face {
+    font-family: Montserrat;
+    src: url("fonts/montserrat.woff2") format("woff2");
+    font-weight: 100 900;
+    font-display: swap;
+}
+
+/* ===== Gestaltung: Farben und Schrift, angelehnt an tc-wiehltal.de ===== */
+:root {
+    --tinte: #233452;
+    --tinte-leise: #4f5d75;
+    --grund: #ffffff;
+    --flaeche: #f3f6f8;
+    --linie: #d8dfe6;
+    --linie-feld: #7b8a9c;
+    /* Das Vereinstürkis hat auf Weiß nur 2,5:1 – für Text und Knöpfe gilt der dunkle Ton. */
+    --akzent: #1bb4ba;
+    --akzent-dunkel: #006b73;
+    --akzent-hell: #e4f4f5;
+    --verlauf: linear-gradient(100deg, #18a0c4, #1bb4ba 45%, #63b27d);
+    /* Der Vereinsverlauf, so weit abgedunkelt, dass weiße Schrift darauf 4,5:1 erreicht. */
+    --verlauf-tief: linear-gradient(100deg, #0a5f8a, #00747b 48%, #2c7550);
+    --gut: #1c6844;
+    --gut-hell: #e7f3ec;
+    --warnung: #7a4300;
+    --warnung-hell: #fdf3e1;
+    --fehler: #a8201a;
+    --fehler-hell: #fbeceb;
+    --titel-schrift: Montserrat, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --ecke: 3px;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html, body { height: 100%; }
+
+body {
+    font-size: 16px;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    background: var(--grund);
+    min-height: 100vh;
+    line-height: 1.5;
+    color: var(--tinte);
+    padding-top: env(safe-area-inset-top);
+}
+
+.container {
+    width: 90%;
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 28px 0 48px;
+    min-height: calc(100vh - 190px);
+}
+
+section { padding: 0; }
+
+.nur-vorlesen {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+/* ===== Kopf ===== */
+/* Navbar und Kategorieleiste kleben gemeinsam, statt jede für sich an top:0 –
+   sonst verschwindet die Leiste beim Scrollen hinter der Navbar. */
+.sticky-kopf {
+    position: sticky;
+    top: 0;
+    z-index: 1200;
+    background: var(--grund);
+    border-bottom: 1px solid var(--linie);
+}
+
+.nav-container {
+    width: 90%;
+    max-width: 1240px;
+    margin: 0 auto;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px 24px;
+    padding: 12px 0;
+}
+
+.nav-brand-section { display: flex; align-items: center; min-width: 0; }
+
+.nav-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 16px;
+    min-width: 0;
+    color: var(--tinte);
+    font-family: var(--titel-schrift);
+    font-size: 20px;
+    font-weight: 700;
+    text-decoration: none;
+}
+.nav-brand img { display: block; height: 52px; width: auto; }
+.nav-brand-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.nav-menu {
+    display: flex;
+    flex-wrap: wrap;
+    list-style: none;
+    align-items: center;
+    justify-content: flex-end;
+    flex: 1;
+}
+.nav-menu li { display: flex; align-items: center; }
+.nav-menu .nav-trenner { border-left: 1px solid var(--linie); margin-left: 8px; padding-left: 8px; }
+.nav-menu form { margin: 0; padding: 0; border: 0; background: none; }
+
+.nav-menu a, .nav-menu button.logout-btn, .nav-gruppe > summary {
+    display: inline-flex !important;
+    align-items: center;
+    padding: 10px 12px !important;
+    background: none !important;
+    color: var(--tinte) !important;
+    font-family: var(--titel-schrift);
+    font-size: 16px !important;
+    font-weight: 500 !important;
+    text-decoration: none !important;
+    white-space: nowrap;
+}
+.nav-menu a:hover, .nav-menu button.logout-btn:hover, .nav-gruppe > summary:hover { color: var(--akzent-dunkel) !important; }
+.nav-menu a[aria-current] { font-weight: 700 !important; box-shadow: inset 0 -3px var(--akzent) !important; }
+.nav-name { color: var(--tinte-leise); padding: 0 4px 0 8px; }
+
+.nav-gruppe { position: relative; }
+.nav-gruppe > summary { list-style: none; cursor: pointer; }
+.nav-gruppe > summary::-webkit-details-marker { display: none; }
+.nav-gruppe > summary::after { content: "▾"; margin-left: 6px; }
+.nav-gruppe > summary > span { overflow: hidden; text-overflow: ellipsis; }
+.nav-gruppe[data-aktuell] > summary { font-weight: 700 !important; box-shadow: inset 0 -3px var(--akzent); }
+.nav-gruppe ul { list-style: none; }
+@media (min-width: 769px) {
+    .nav-gruppe > summary > span { max-width: 110px; }
+    .nav-gruppe ul {
+        position: absolute;
+        z-index: 10;
+        top: 100%;
+        right: 0;
+        min-width: 200px;
+        padding: 6px 0;
+        background: var(--grund);
+        border: 1px solid var(--linie);
+        border-radius: var(--ecke);
+        box-shadow: 0 8px 24px rgb(35 52 82 / 18%);
+    }
+    .nav-gruppe ul :is(a, form, button.logout-btn) { width: 100%; justify-content: flex-start; }
+    .nav-gruppe ul :is(a, button.logout-btn) { padding: 10px 18px !important; }
+    .nav-gruppe ul a[aria-current] { box-shadow: inset 4px 0 var(--akzent) !important; }
+}
+/* Das Menü bleibt einzeilig: Wird es eng, bricht der Turniername um und kürzt sich erst dann. */
+@media (min-width: 1200px) {
+    .mit-gruppen { flex-wrap: nowrap; }
+    .mit-gruppen .nav-brand-section { flex: 1 1 0; }
+    .mit-gruppen .nav-brand img { flex-shrink: 0; }
+    .mit-gruppen .nav-brand-text.lang {
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        white-space: normal;
+        font-size: 16px;
+        line-height: 1.25;
+    }
+    .mit-gruppen .nav-menu { flex: none; flex-wrap: nowrap; }
+    .mit-gruppen .nav-menu > li > a, .mit-gruppen .nav-gruppe > summary { padding: 10px 9px !important; }
+}
+
+.burger {
+    display: none !important;
+    width: auto;
+    flex-shrink: 0;
+}
+
+/* ===== Kategorien ===== */
+.division-tab-strip { border-top: 1px solid var(--linie); }
+.division-tab-strip-inner {
+    width: 90%;
+    max-width: 1240px;
+    margin: 0 auto;
+    display: flex;
+    gap: 4px;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+.division-tab-strip-inner::-webkit-scrollbar { display: none; }
+.division-tab-praefix { align-self: center; padding-right: 8px; color: var(--tinte-leise); white-space: nowrap; }
+.division-tab-form { margin: 0; padding: 0; border: 0; background: none; }
+button.division-tab {
+    min-height: 48px;
+    padding: 0 14px !important;
+    background: none !important;
+    color: var(--tinte) !important;
+    border-radius: 0 !important;
+    font-weight: 500 !important;
+    white-space: nowrap;
+}
+button.division-tab:hover { color: var(--akzent-dunkel) !important; }
+button.division-tab.active { font-weight: 700 !important; box-shadow: inset 0 -4px var(--akzent) !important; }
+/* Die Kategoriefarbe wählt die Turnierleitung frei – nie als Grund hinter Schrift. */
+.farbpunkt {
+    display: inline-block;
+    flex-shrink: 0;
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: var(--punkt, var(--akzent));
+    box-shadow: inset 0 0 0 1px rgba(35, 52, 82, 0.35);
+}
+
+/* ===== Überschriften ===== */
+h1, h2, h3, h4 { color: var(--tinte); font-family: var(--titel-schrift); font-weight: 700; line-height: 1.25; }
+h1 { font-size: 34px; margin-bottom: 8px; }
+h2 { font-size: 24px; margin: 32px 0 16px; }
+h3 { font-size: 20px; margin-bottom: 14px; }
+h4 { font-size: 18px; font-weight: 600; margin-bottom: 12px; }
+
+/* ===== Kennzahlen ===== */
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+    gap: 20px;
+    margin-bottom: 30px;
+}
+.stat-card { display: flex; flex-direction: column; gap: 8px; padding: 20px 0; border-top: 2px solid var(--tinte); }
+.stat-icon { display: none; }
+.stat-content h3 { margin: 0; color: var(--tinte-leise); font-size: 16px; font-weight: 500; }
+.stat-number { color: var(--tinte); font-family: var(--titel-schrift); font-size: 36px; font-weight: 700; line-height: 1; }
+
+.badge {
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: var(--ecke);
+    background: var(--flaeche);
+    color: var(--tinte);
+    font-size: 16px;
+    font-weight: 600;
+}
+.badge-primary { background: var(--akzent-hell); color: var(--akzent-dunkel); }
+.badge-success { background: var(--gut-hell); color: var(--gut); }
+.badge-warning { background: var(--warnung-hell); color: var(--warnung); }
+.badge-danger { background: var(--fehler-hell); color: var(--fehler); }
+
+/* ===== Knöpfe ===== */
+button, a[role="button"] {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    padding: 10px 20px !important;
+    background: var(--akzent-dunkel) !important;
+    color: #fff !important;
+    border: 0 !important;
+    border-radius: var(--ecke) !important;
+    box-shadow: none !important;
+    font-family: inherit;
+    font-size: 16px !important;
+    font-weight: 600 !important;
+    text-decoration: none !important;
+    transform: none !important;
+    cursor: pointer !important;
+}
+button:hover, a[role="button"]:hover { background: var(--tinte) !important; }
+button.secondary, a[role="button"].secondary, button.leise, a[role="button"].leise {
+    background: var(--grund) !important;
+    color: var(--tinte) !important;
+    border: 1px solid var(--linie-feld) !important;
+}
+button.secondary:hover, a[role="button"].secondary:hover, button.leise:hover, a[role="button"].leise:hover { background: var(--flaeche) !important; }
+button.danger { background: var(--fehler) !important; }
+button.danger:hover { background: #7c1612 !important; }
+button.success { background: var(--gut) !important; }
+button:disabled { opacity: 0.5; cursor: not-allowed !important; }
+
+/* ===== Formulare ===== */
+form { margin-bottom: 30px; padding: 24px; border: 1px solid var(--linie); background: var(--grund); }
+.form-group { margin-bottom: 20px; }
+.form-group label { display: block; margin-bottom: 6px; color: var(--tinte); font-size: 16px; font-weight: 600; }
+.form-group input[type="text"],
+.form-group input[type="email"],
+.form-group input[type="password"],
+.form-group input[type="number"],
+.form-group input[type="date"],
+.form-group input[type="datetime-local"],
+.form-group select,
+.form-group textarea {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid var(--linie-feld);
+    border-radius: var(--ecke);
+    background-color: var(--grund);
+    color: var(--tinte);
+    font-family: inherit;
+    font-size: 16px;
+}
+.form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+    outline: none;
+    border-color: var(--akzent-dunkel);
+    box-shadow: 0 0 0 2px var(--akzent);
+}
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+@media (max-width: 768px) {
+    .form-row {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* ===== Tables ===== */
+table { width: 100%; margin-bottom: 20px; border-collapse: collapse; background: var(--grund); }
+table thead { border-bottom: 2px solid var(--tinte); }
+table thead th { padding: 12px; color: var(--tinte); font-size: 16px; font-weight: 600; text-align: left; }
+table tbody tr { border-bottom: 1px solid var(--linie); }
+
+table tbody tr:hover {
+    background: var(--flaeche);
+}
+
+table tbody td {
+    padding: 14px 16px;
+    font-size: 16px;
+    color: var(--tinte);
+}
+
+/* Breite Tabellen (viele Spalten) horizontal scrollbar statt abgeschnitten.
+   Der Wrapper wird per JS (static/table-scroll.js) automatisch um jede
+   <table> gelegt - thead/tbody bleiben eine einzige Tabelle, damit die
+   Spaltenbreiten zwischen Header und Body synchron bleiben (das war mit
+   `table { display:block }` + separatem thead/tbody nicht der Fall). */
+.table-scroll-wrapper {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    margin-bottom: 20px;
+}
+
+.table-scroll-wrapper table {
+    margin-bottom: 0;
+}
+
+/* Kompakte Tabellenvariante für Listen mit vielen Zeilen und kleinen
+   Inline-Bedienelementen (z.B. Gruppenzuordnung). */
+table.table-compact thead th {
+    padding: 10px 12px;
+}
+
+table.table-compact tbody td {
+    padding: 7px 12px;
+    font-size: 14px;
+}
+
+table.table-compact select,
+table.table-compact input[type="text"] {
+    padding: 5px 8px;
+    font-size: 13px;
+    border: 1px solid var(--linie-feld);
+    border-radius: var(--ecke);
+    margin: 0;
+}
+
+table.table-compact button {
+    padding: 5px 10px;
+    font-size: 13px;
+    border-radius: var(--ecke);
+    margin: 0;
+}
+
+table.table-compact form {
+    background: transparent;
+    padding: 0;
+    margin: 0;
+    box-shadow: none;
+}
+
+@media (max-width: 768px) {
+    .table-scroll-wrapper table {
+        width: auto;
+        min-width: 100%;
+    }
+
+    /* Früher stand hier `white-space: nowrap` für alle Zellen. Gemeint waren die
+       kurzen (Uhrzeiten, Satzergebnisse, Zahlen) – getroffen wurden aber genau die
+       langen: Teamnamen sind 26–60 Zeichen lang und konnten nie umbrechen. Das war
+       die Hauptursache dafür, dass die Tabellen am Handy zwei- bis fünfmal so breit
+       wie der Bildschirm waren. Jetzt umgekehrt: Umbruch ist der Normalfall, `nowrap`
+       wird gezielt gesetzt (siehe .nowrap, auch automatisch aus table-scroll.js). */
+    .table-scroll-wrapper th,
+    .table-scroll-wrapper td {
+        white-space: normal;
+        /* `anywhere` statt `break-word`: ein Doppelname mit Bindestrich gilt sonst
+           als ein Wort und bläht die Spalte trotzdem auf. */
+        overflow-wrap: anywhere;
+    }
+}
+
+/* Zellen, die nicht umbrechen dürfen, weil sie sonst unleserlich werden:
+   "14.08. 19:00" über zwei Zeilen liest niemand als Uhrzeit. */
+.nowrap { white-space: nowrap; }
+
+table tbody tr:last-child {
+    border-bottom: none;
+}
+
+/* ===== Alerts ===== */
+.alert {
+    padding: 16px 20px;
+    margin-bottom: 20px;
+    border-radius: var(--ecke);
+    border-left: 4px solid;
+    animation: slideDown 0.3s ease-out;
+}
+.alert.meldung { white-space: pre-line; overflow-wrap: anywhere; }
+
+@keyframes slideDown {
+    from {
+        transform: translateY(-20px);
+        opacity: 0;
+    }
+    to {
+        transform: translateY(0);
+        opacity: 1;
+    }
+}
+
+.alert-success {
+    background: var(--gut-hell);
+    color: var(--gut);
+    border-left-color: var(--gut);
+}
+
+.alert-danger {
+    background: var(--fehler-hell);
+    color: var(--fehler);
+    border-left-color: var(--fehler);
+}
+
+.alert-warning {
+    background: var(--warnung-hell);
+    color: var(--warnung);
+    border-left-color: var(--warnung);
+}
+
+.alert-info {
+    background: var(--akzent-hell);
+    color: var(--akzent-dunkel);
+    border-left-color: var(--akzent);
+}
+
+/* ===== Muted Text ===== */
+.muted {
+    /* #555 auf Weiß sind 7,5:1 – bewusst deutlich über den geforderten 4.5:1,
+       weil dieser Text oft Zusatzinformation trägt, die trotzdem gelesen wird. */
+    color: var(--tinte-leise) !important;
+    font-size: 16px;
+}
+
+/* ===== Responsive Grid ===== */
+@media (max-width: 968px) {
+    .stats-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (max-width: 768px) {
+    .burger { display: inline-flex !important; }
+    .nav-brand img { height: 40px; }
+    .nav-brand { gap: 10px; font-size: 18px; }
+    .nav-container { flex-wrap: nowrap; width: 100%; padding: 8px 14px; }
+    .nav-container.menu-open { flex-wrap: wrap; }
+    .nav-brand-section { flex: 1; }
+    .nav-menu { display: none; flex: 0 0 100%; order: 3; flex-direction: column; align-items: stretch; }
+    .nav-menu.open { display: flex; max-height: calc(100vh - 80px); overflow-y: auto; }
+    .nav-menu li { width: 100%; border-top: 1px solid var(--linie); }
+    .nav-menu .nav-trenner { margin-left: 0; padding-left: 0; border-left: 0; }
+    .nav-menu a, .nav-menu button.logout-btn, .nav-gruppe > summary { width: 100%; padding: 12px 4px !important; font-size: 18px !important; justify-content: flex-start; }
+    .nav-menu a[aria-current] { box-shadow: inset 4px 0 var(--akzent) !important; padding-left: 14px !important; }
+    .nav-name { display: none; }
+    .nav-gruppe { width: 100%; }
+    .nav-gruppe > summary::after { margin-left: auto; padding: 0 8px; }
+    .nav-gruppe[open] > summary::after { content: "▴"; }
+    .nav-gruppe[data-aktuell] > summary { box-shadow: none; }
+    .nav-gruppe ul { padding-left: 20px; }
+    .nav-menu form { width: 100%; }
+
+    .division-tab-strip-inner { width: 100%; padding: 0 4px; }
+    .division-tab-praefix { display: none; }
+    button.division-tab { padding: 0 12px !important; }
+    /* Die Scrollbar ist ausgeblendet; der auslaufende Rand zeigt, dass rechts etwas folgt. */
+    .division-tab-strip {
+        -webkit-mask-image: linear-gradient(to right, #000 94%, transparent 100%);
+        mask-image: linear-gradient(to right, #000 94%, transparent 100%);
+    }
+}
+
+@media (max-width: 600px) {
+    .stats-grid {
+        grid-template-columns: 1fr;
+    }
+
+    h1 {
+        font-size: 24px;
+    }
+
+    h2 {
+        font-size: 20px;
+    }
+
+    .container {
+        width: 100%;
+        padding: 12px;
+    }
+
+    button, a[role="button"] {
+        width: 100%;
+        justify-content: center;
+    }
+
+    /* Volle Breite ist für Formularknöpfe gemeint. In einer Tabellenzeile oder in
+       der Kategorieleiste sprengt sie dagegen die Zelle bzw. den Tab. */
+    table button,
+    table a[role="button"],
+    table input[type="submit"],
+    .division-tab-strip button,
+    .ko-tab {
+        width: auto;
+    }
+
+    .form-row {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* ===== Section Box ===== */
+.section-box { margin-bottom: 36px; padding: 18px 0 0; border: 0; border-top: 2px solid var(--tinte); background: var(--grund); }
+
+h2.section-title { margin-top: 0; }
+.section-title {
+    color: var(--tinte);
+    font-size: 20px;
+    font-weight: 700;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: var(--titel-schrift);
+}
+
+/* ===== Links ===== */
+a {
+    color: var(--akzent-dunkel);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+a:hover {
+    color: var(--tinte);
+    text-decoration: underline;
+}
+
+/* ===== Utility Classes ===== */
+.mt-20 {
+    margin-top: 20px;
+}
+
+.mb-20 {
+    margin-bottom: 20px;
+}
+
+.text-center {
+    text-align: center;
+}
+
+.text-right {
+    text-align: right;
+}
+
+.text-success {
+    color: var(--gut);
+    font-weight: 600;
+}
+
+.text-danger {
+    color: var(--fehler);
+    font-weight: 600;
+}
+
+.text-warning {
+    color: var(--warnung);
+    font-weight: 600;
+}
+
+.text-info {
+    color: var(--akzent-dunkel);
+    font-weight: 600;
+}
+
+/* ===== Flex Utilities ===== */
+.flex {
+    display: flex;
+}
+
+.flex-between {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.flex-gap {
+    gap: 16px;
+}
+
+.flex-wrap {
+    flex-wrap: wrap;
+}
+
+/* ===== Select/Dropdown Styling ===== */
+select {
+    appearance: none;
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    width: 100%;
+    padding: 12px 14px;
+    padding-right: 40px;
+    border: 1px solid var(--linie-feld);
+    border-radius: var(--ecke);
+    background-color: white;
+    color: var(--tinte);
+    font-size: 16px;
+    min-height: 48px;
+    font-family: inherit;
+    font-weight: 500;
+    cursor: pointer;
+    background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2300838f' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+    background-size: 20px;
+}
+
+select:hover {
+    border-color: var(--akzent);
+}
+
+select:focus {
+    outline: none;
+    border-color: var(--akzent);
+    background-color: var(--flaeche);
+}
+
+select:disabled {
+    background-color: #f5f5f5;
+    color: #999;
+    cursor: not-allowed;
+    opacity: 0.7;
+}
+
+select option {
+    padding: 10px;
+    background-color: white;
+    color: var(--tinte);
+    border-radius: 4px;
+}
+
+select option:hover {
+    background: var(--akzent-dunkel);
+    color: white;
+}
+
+select option:checked {
+    background: var(--akzent-dunkel);
+    color: white;
+}
+
+/* ===== Ergebniseingabe ===== */
+@keyframes meldung-weg { to { opacity: 0; visibility: hidden; } }
+
+.satz-eingabe {
+    width: 2.7em;
+    min-height: 40px;
+    padding: 6px 4px;
+    margin: 0;
+    border: 2px solid var(--linie-feld);
+    border-radius: var(--ecke);
+    font-family: inherit;
+    font-size: 16px;
+    font-weight: 700;
+    text-align: center;
+    color: var(--tinte);
+    background: white;
+    -moz-appearance: textfield;
+    appearance: textfield;
+}
+.satz-eingabe::-webkit-inner-spin-button,
+.satz-eingabe::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.satz-eingabe:focus {
+    outline: none;
+    border-color: var(--akzent-dunkel);
+}
+.kampflos .satz-eingabe { opacity: 0.4; pointer-events: none; }
+
+.satz-paar { display: flex; gap: 4px; justify-content: center; align-items: center; }
+.ergebnis-tabelle td { padding: 12px 8px; color: var(--tinte); }
+.ergebnis-tabelle .e-team1, .ergebnis-tabelle .e-team2 { font-weight: 600; }
+.ergebnis-tabelle .typ-wahl {
+    width: 100%;
+    min-width: 112px;
+    max-width: 260px;
+    margin: 0;
+    font-size: 16px;
+    text-overflow: ellipsis;
+}
+.speicherleiste { margin-top: 16px; display: flex; justify-content: flex-end; }
+.runden-links { margin-top: 16px; display: flex; flex-wrap: wrap; gap: 16px; }
+
+.spiel-formular { max-width: 500px; margin-top: 1rem; }
+.spiel-saetze { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.spiel-saetze th:nth-child(2) { width: 26%; }
+.spiel-saetze td { text-align: center; padding: 10px 6px; }
+.spiel-saetze .satz-eingabe { width: 100%; max-width: 120px; min-height: 52px; font-size: 22px; }
+.spiel-knoepfe { margin-top: 1rem; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.spiel-knoepfe a { display: inline-flex; align-items: center; min-height: 48px; padding: 0 16px; }
+
+.termin-zeile { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+a.termin-stift {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 36px;
+    padding: 4px 11px;
+    border: 2px solid var(--akzent-dunkel);
+    border-radius: var(--ecke);
+    background: var(--grund);
+    color: var(--tinte);
+    text-decoration: none;
+}
+a.termin-stift:hover { background: var(--flaeche); }
+.an form button.termin-vorschlag { flex-direction: column; align-items: flex-start !important; gap: 2px; width: 100%; min-height: 56px; margin: 0 0 12px; text-align: left; white-space: normal; }
+.termin-vorschlag span { font-weight: 400; }
+.termin-felder { display: flex; flex-wrap: wrap; gap: 14px; }
+.termin-felder label { flex: 1 1 150px; min-width: 0; }
+.termin-felder.untereinander { flex-direction: column; margin-bottom: 16px; }
+.termin-felder.untereinander label { flex: none; }
+.termin-felder :is(input, select) { width: 100%; min-height: 48px; }
+
+@media (min-width: 769px) {
+    .gespielte-zeigen { display: none !important; }
+}
+
+.handy-zu > summary { cursor: pointer; }
+.handy-zu > summary::after { content: "▾"; margin-left: auto; padding-left: 12px; }
+.handy-zu:not([open]) > summary::after { content: "▸"; }
+
+[id^="spiel-"], [id^="zeile-"] { scroll-margin-top: 220px; }
+[id^="spiel-"]:target, [id^="zeile-"]:target { outline: 3px solid var(--akzent-dunkel); outline-offset: -1px; }
+
+@media (max-width: 768px) {
+    /* Unter 16px zoomt iOS beim Antippen in die Seite hinein. */
+    input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]), select, textarea {
+        font-size: max(16px, 1em) !important;
+        min-height: 48px;
+    }
+
+    .satz-eingabe { scroll-margin: 160px 0 90px; }
+    input[type="checkbox"] { width: 24px; height: 24px; flex-shrink: 0; }
+    .plaetze-info a { display: inline-block; padding: 12px 0; }
+    .runden-links a { display: inline-flex; align-items: center; min-height: 48px; }
+
+    .spiel-formular { padding: 14px !important; }
+    .ergebnis-kasten { padding: 12px 8px !important; }
+    .handy-zu:not([open]) { padding: 14px !important; }
+    .handy-zu:not([open]) > summary { margin: 0; }
+
+    .rangliste th, .rangliste td {
+        padding: 8px 5px !important;
+        font-size: 16px !important;
+    }
+    .rangliste th { overflow-wrap: normal; letter-spacing: 0; }
+    .rangliste td { overflow-wrap: break-word; hyphens: auto; }
+    label:has(> input[type="checkbox"]) { display: flex; align-items: center; gap: 10px; min-height: 48px; }
+
+    /* Nach dem Speichern springt die Seite zum Spiel; die Meldung oben wäre sonst nicht zu sehen. */
+    [id^="spiel-"] { scroll-margin-top: 240px; }
+    body:has([id^="spiel-"]:target) .alert {
+        position: sticky;
+        top: 145px;
+        z-index: 50;
+        animation: meldung-weg 0.5s 8s forwards;
+    }
+
+    /* Anzeigetafel: links die Teams untereinander, rechts je Satz eine Spalte. Zellen und
+       Satzpaare lösen sich dafür auf (`display: contents`), ihre Felder werden Rasterfelder. */
+    .karten-tabelle.ergebnis-tabelle tbody tr {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) repeat(3, 52px);
+        gap: 0 6px;
+        align-items: center;
+        padding: 12px;
+        overflow: visible;
+    }
+    .ergebnis-tabelle.nur-offene tr.gespielt { display: none !important; }
+    .karten-tabelle.ergebnis-tabelle td {
+        display: block;
+        grid-column: 1 / -1;
+        padding: 0;
+        border: 0;
+    }
+    .ergebnis-tabelle td.e-runde { grid-row: 1; font-weight: 700; color: var(--akzent-dunkel); }
+    .ergebnis-tabelle td.e-zeit { grid-row: 2; }
+    .ergebnis-tabelle td.e-platz { grid-row: 3; }
+    .karten-tabelle.ergebnis-tabelle td.e-team1 { grid-area: 5 / 1; }
+    .karten-tabelle.ergebnis-tabelle td.e-team2 { grid-area: 6 / 1; }
+    .karten-tabelle.ergebnis-tabelle td.e-team1, .karten-tabelle.ergebnis-tabelle td.e-team2 {
+        padding: 8px 0;
+        overflow-wrap: break-word;
+        hyphens: auto;
+        line-height: 1.3;
+    }
+    .karten-tabelle.ergebnis-tabelle td.e-team2 { border-top: 2px solid var(--linie); }
+    .ergebnis-tabelle td.e-typ { grid-row: 7; margin-top: 10px; }
+    .ergebnis-tabelle td.e-status { display: none !important; }
+    .ergebnis-tabelle td::before { display: none; }
+    .ergebnis-tabelle td.e-platz::before {
+        display: inline;
+        content: attr(data-label) ": ";
+    }
+    .karten-tabelle.ergebnis-tabelle td.e-satz, .ergebnis-tabelle .satz-paar { display: contents; }
+    .satz-paar > span { display: none; }
+    .ergebnis-tabelle td.e-satz::before { display: block; grid-row: 4; text-align: center; margin-top: 6px; white-space: nowrap; }
+    .ergebnis-tabelle .satz-eingabe {
+        width: 100%;
+        height: 52px;
+        margin: 4px 0;
+        font-size: 20px !important;
+    }
+    .ergebnis-tabelle .seite-1 { grid-row: 5; }
+    .ergebnis-tabelle .seite-2 { grid-row: 6; }
+    .ergebnis-tabelle .satz-1::before, .ergebnis-tabelle .satz-1 .satz-eingabe { grid-column: 2; }
+    .ergebnis-tabelle .satz-2::before, .ergebnis-tabelle .satz-2 .satz-eingabe { grid-column: 3; }
+    .ergebnis-tabelle .satz-3::before, .ergebnis-tabelle .satz-3 .satz-eingabe { grid-column: 4; }
+    .ergebnis-tabelle .typ-wahl { max-width: none; }
+
+    /* Bei großer Schrift bliebe neben drei Satzspalten kein Platz für die Namen. */
+    html.gross .karten-tabelle.ergebnis-tabelle tbody tr { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    html.gross .karten-tabelle.ergebnis-tabelle td.e-team1 { grid-area: 4 / 1 / 5 / -1; }
+    html.gross .ergebnis-tabelle td.e-satz::before { grid-row: 5; }
+    html.gross .ergebnis-tabelle .seite-1 { grid-row: 6; }
+    html.gross .karten-tabelle.ergebnis-tabelle td.e-team2 { grid-area: 7 / 1 / 8 / -1; margin-top: 8px; }
+    html.gross .ergebnis-tabelle .seite-2 { grid-row: 8; }
+    html.gross .ergebnis-tabelle td.e-typ { grid-row: 9; }
+    html.gross .ergebnis-tabelle .satz-1::before, html.gross .ergebnis-tabelle .satz-1 .satz-eingabe { grid-column: 1; }
+    html.gross .ergebnis-tabelle .satz-2::before, html.gross .ergebnis-tabelle .satz-2 .satz-eingabe { grid-column: 2; }
+    html.gross .ergebnis-tabelle .satz-3::before, html.gross .ergebnis-tabelle .satz-3 .satz-eingabe { grid-column: 3; }
+
+    .speicherleiste {
+        position: sticky;
+        bottom: 0;
+        z-index: 5;
+        padding: 10px 0 calc(10px + env(safe-area-inset-bottom));
+    }
+    .speicherleiste button { width: 100%; min-height: 52px; font-size: 18px; }
+    button.gespielte-zeigen { width: 100%; margin: 0 0 12px; }
+    button.gespielte-zeigen {
+        background: white !important;
+        color: var(--tinte) !important;
+        border: 2px solid var(--akzent-dunkel) !important;
+    }
+
+    a.termin-stift { min-width: 48px; min-height: 48px; }
+
+    .termin-tabelle td { flex-wrap: wrap; }
+    .termin-tabelle td input[type="date"], .termin-tabelle td input[type="time"] { flex: 1 1 100px; min-width: 0; width: auto !important; }
+    .termin-tabelle td select { flex: 1; width: auto !important; }
+}
+
+/* Von Haus aus wird ein fieldset nie schmaler als sein Inhalt und schiebt die Seite auf. */
+fieldset { min-width: 0; }
+
+.tageszeiten { border-collapse: collapse; }
+.tageszeiten td { padding: 4px 8px; }
+.tageszeiten input {
+    width: 100%;
+    padding: 4px 6px;
+    border: 1px solid var(--linie);
+    border-radius: var(--ecke);
+    font-size: 16px;
+}
+@media (max-width: 768px) {
+    .tageszeiten th { padding: 10px 4px !important; }
+    .tageszeiten td { padding: 4px; }
+}
+
+/* Safari am iPhone zählt bei diesen Feldern Rand und Innenabstand zur Breite dazu,
+   sie ragen dann aus dem Kasten. Die Abfrage trifft nur iOS. */
+@supports (-webkit-touch-callout: none) {
+    input[type="date"], input[type="time"], input[type="datetime-local"] {
+        -webkit-appearance: none;
+        appearance: none;
+        min-width: min(4.5em, 100%);
+        max-width: 100%;
+        min-height: 48px;
+        padding: 8px;
+        border: 1px solid var(--linie-feld);
+        border-radius: var(--ecke);
+        background-color: white;
+        color: var(--tinte);
+    }
+    input[type="date"] { min-width: min(8em, 100%); }
+    input::-webkit-date-and-time-value { text-align: left; }
+}
+
+/* ===== Small Select Variants ===== */
+select[style*="width:8em"] {
+    width: 100% !important;
+    max-width: 140px;
+}
+
+/* ===== Form Group Select Styling ===== */
+.form-group select {
+    width: 100%;
+}
+
+/* ===== Responsive Select ===== */
+@media (max-width: 600px) {
+    select {
+        padding: 10px 12px;
+        padding-right: 36px;
+        font-size: 16px;
+        background-size: 18px;
+    }
+}
+
+/* ===== Bedienbarkeit ===== */
+
+/* Sichtbarer Tastaturfokus. Ohne ihn ist die Seite mit der Tastatur nicht bedienbar,
+   weil nicht erkennbar ist, wo man gerade steht. `:focus-visible` statt `:focus`,
+   damit der Ring nicht bei jedem Mausklick aufblitzt. */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+summary:focus-visible,
+[tabindex]:focus-visible {
+    outline: 3px solid #ffb300;
+    outline-offset: 2px;
+    border-radius: 4px;
+}
+
+/* Trefferflächen: viele Spieler sind über 60 und tippen im Stehen, draußen, mit einer
+   Hand. 48 px trifft man auch dann noch. `.ziel` ist für Textlinks gedacht. */
+button,
+input[type="submit"],
+summary,
+.nav-menu a,
+.nav-brand,
+a[role="button"],
+a.ziel {
+    min-height: 48px;
+}
+a.ziel {
+    display: inline-flex;
+    align-items: center;
+}
+summary {
+    padding: 11px 0;
+}
+button,
+input[type="submit"] {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+@media (max-width: 768px) {
+    /* Fließtext darf am Handy größer werden – Tabellen konkurrieren dagegen um die
+       knappe Breite. Vorher standen hier 16px bei unverändertem Padding, wodurch die
+       Tabellen mobil *breiter* waren als am Desktop. */
+    body {
+        font-size: 18px;
+    }
+    table thead th,
+    table tbody td {
+        padding: 8px 10px;
+    }
+}
+
+/* ===== Kategorie-Karten (Startseite) ===== */
+
+/* `minmax(300px, …)` allein reisst auf schmalen Handys aus dem Raster aus: bei
+   360 px Geraetebreite bleiben nach Container und Innenabstand rund 300 px uebrig –
+   es passt auf den Pixel nicht mehr, und die Karte wird rechts abgeschnitten.
+   `min(300px, 100%)` laesst die Spalte auf die verfuegbare Breite schrumpfen. */
+.kat-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+    gap: 20px;
+}
+
+.kat-karte {
+    background: white;
+    border-radius: var(--ecke);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;          /* sonst wehrt sich der Inhalt gegen das Schrumpfen */
+}
+
+/* Teamnamen umbrechen statt abschneiden. Eine Paarung aus drei Namen passt auf einer
+   Kartenbreite nie in eine Zeile; mit Ellipse bliebe von "Kerstin Bergfeld & Saskia
+   Möller-Lindemann & Regina Dornbach" ein Wortanfang uebrig. */
+.kat-top3-zeile {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    padding: 4px 0;
+}
+
+.kat-top3-name {
+    flex: 1;
+    min-width: 0;
+    color: var(--tinte);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.kat-top3-punkte {
+    flex-shrink: 0;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+/* ===== Tabellen, die am Handy zu Karten werden ===== */
+
+/* Verallgemeinert aus der KO-Ergebnistabelle, die das einzige echte Mobil-Layout
+   der App war. Eine Tabelle mit `class="karten-tabelle"` wird unter 768px in
+   Karten aufgelöst: eine Karte je Zeile, in ihr eine Zeile je Spalte mit der
+   Spaltenüberschrift davor. Die Überschriften setzt table-scroll.js automatisch
+   aus dem <thead> als `data-label` — dadurch stimmen auch Spalten, die nur
+   bedingt gerendert werden ({% if zeige_plaetze %} und dergleichen).
+
+   Warum überhaupt Karten und nicht bloß Umbruch: erlaubt man in einer 9-spaltigen
+   Tabelle einfach Umbruch, bekommt jede Spalte ~35px und jedes Wort bricht auf
+   einen Buchstaben pro Zeile um — gemessen wurden daraus 10,5 Bildschirme Höhe. */
+@media (max-width: 768px) {
+    .karten-tabelle,
+    .karten-tabelle thead,
+    .karten-tabelle tbody,
+    .karten-tabelle tr,
+    .karten-tabelle td { display: block; }
+
+    .karten-tabelle { box-shadow: none; background: transparent; }
+    .karten-tabelle thead { display: none; }
+
+    .karten-tabelle tr {
+        background: white;
+        border-radius: var(--ecke);
+        margin-bottom: 12px;
+        border: 1px solid var(--linie);
+        overflow: hidden;
+    }
+
+    .karten-tabelle td {
+        display: flex;
+        align-items: baseline;
+        gap: 10px;
+        padding: 7px 10px;
+        /* Spaltenbreiten aus der Tabellenansicht (etwa `width: 58px` für die
+           Platzziffer) zwängen in der Karte den Inhalt zusammen – dort ist die
+           Zelle eine volle Zeile. */
+        width: auto;
+        min-width: 0;
+        border-bottom: 1px solid var(--linie);
+        text-align: left;
+        font-size: 17px;
+    }
+    .karten-tabelle td:last-child { border-bottom: none; }
+
+    .karten-tabelle td::before {
+        content: attr(data-label);
+        /* Feste Spalte statt min-width: "Entschieden durch" ist dreimal so lang
+           wie "Sp." – ohne feste Breite steht der Wert in jeder Zeile woanders.
+           96px fasst das längste Einzelwort ("Entschieden"); breiter nicht, weil
+           jeder Pixel hier dem Teamnamen fehlt. */
+        flex: 0 0 96px;
+        text-align: left;
+        font-size: 16px;
+        font-weight: 700;
+        color: var(--akzent-dunkel);
+        /* Die Zelle erbt `overflow-wrap: anywhere` – für den Wert richtig, für die
+           Beschriftung fatal: daraus wurde "Datum/Ze it" und "Entschie den durch".
+           Beschriftungen brechen nur an Wortgrenzen. */
+        overflow-wrap: normal;
+        word-break: keep-all;
+        hyphens: none;
+    }
+    /* Leere Beschriftung (z. B. reine Aktionsspalte) soll keinen Platz kosten. */
+    .karten-tabelle td[data-label=""]::before { display: none; }
+
+    .karten-tabelle td > select,
+    .karten-tabelle td > input[type="text"] { width: 100%; }
+
+    /* Zeilen ohne Inhalt (Platzhalter "Keine Daten") bleiben eine schlichte Zeile. */
+    .karten-tabelle td[colspan] { display: block; }
+    .karten-tabelle td[colspan]::before { display: none; }
+
+    .spieler-tabelle td { height: auto !important; flex-wrap: wrap; }
+    .spieler-tabelle td[id^="player-name"] { font-size: 18px; font-weight: 700; }
+    .spieler-tabelle td[id^="player-name"]::before { display: none; }
+}
+
+/* Spalten, die nur am großen Bildschirm Sinn ergeben (Match-IDs und dergleichen).
+   Ausblenden statt löschen: beim Support ist die Nummer nützlich. */
+@media (max-width: 768px) {
+    .nur-desktop { display: none !important; }
+}
+
+/* Am Handy zählt jeder Pixel: die Verschachtelung aus Gruppen-Block und
+   Runden-Block kostete zusammen rund 900px allein an Rahmenwerk. */
+@media (max-width: 768px) {
+    .container section { padding: 8px 10px !important; }
+    .container section article { padding: 6px 8px !important; margin-bottom: 10px !important; }
+}
+
+/* ===== Spielplan, grafische Ansicht ===== */
+
+/* Die Kreuztabelle ist am großen Bildschirm ihr Sinn: man sieht auf einen Blick,
+   welche Paarung noch aussteht. Am Handy ist sie mit vollen Doppelnamen in den
+   Spaltenköpfen fast fünfmal so breit wie der Schirm – dort tritt die Partienliste
+   an ihre Stelle, die dieselben Begegnungen ohne die gespiegelte Hälfte zeigt. */
+@media (min-width: 769px) {
+    .nur-handy { display: none !important; }
+}
+
+@media (max-width: 768px) {
+    .nur-ab-tablet, a[role="button"].nur-ab-tablet { display: none !important; }
+}
+
+.zeit-tag {
+    margin: 0 0 10px;
+    padding: 10px 12px;
+    border-radius: var(--ecke);
+    background: var(--tinte);
+    color: white;
+    font-size: 18px;
+}
+.gruppen-stand { width: 100%; margin-bottom: 12px; background: white; border-radius: var(--ecke); }
+.gruppen-stand th:not(:nth-child(2)), .gruppen-stand td:not(:nth-child(2)) { text-align: center; }
+
+.stand-hinweis { color: var(--tinte-leise); }
+
+.platzierungen ol {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.platzierungen h2 { margin: 0 0 16px; color: var(--tinte); font-size: 1.25rem; }
+.platzierungen li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+    border: 1px solid var(--linie);
+    border-bottom: 3px solid var(--linie);
+    border-radius: var(--ecke);
+    background: white;
+}
+.platzierungen .platz-1 { border-bottom-color: #ffd700; }
+.platzierungen .platz-2 { border-bottom-color: #c0c0c0; }
+.platzierungen .platz-3 { border-bottom-color: #cd7f32; }
+.platzierungen strong { color: var(--tinte); font-size: 1.05rem; overflow-wrap: anywhere; }
+.platzierungen p { margin: 12px 0 0; }
+.platz-nr { min-width: 36px; color: var(--tinte); font-size: 1.5rem; font-weight: 700; text-align: center; }
+.platz-info { color: var(--tinte-leise); }
+
+
+@media (max-width: 768px) {
+    h1 { font-size: 26px; }
+}
+
+/* ===== Große Schrift ===== */
+/* zoom statt font-size: viele Größen stehen als px in den Seiten und wüchsen sonst nicht mit. */
+html.gross .container,
+html.gross .buehne-inhalt,
+html.gross footer { zoom: 1.25; }
+html.gross .container { min-height: calc(80vh - 140px); }
+
+button.schrift-schalter {
+    float: right;
+    width: auto;
+    margin: 0 0 8px 16px;
+    padding: 8px 14px !important;
+    background: var(--grund) !important;
+    color: var(--tinte) !important;
+    border: 1px solid var(--linie-feld) !important;
+}
+button.schrift-schalter:hover { background: var(--flaeche) !important; }
+.alert { clear: both; }
+button.schrift-schalter[hidden] { display: none !important; }
+@media print { button.schrift-schalter { display: none !important; } }
+
+/* ===== Namenssuche ===== */
+.namen-feld, .namen-liste select {
+    width: 100%;
+    min-height: 56px;
+    margin: 0 0 12px;
+    padding: 12px;
+    border: 2px solid var(--akzent-dunkel);
+    border-radius: var(--ecke);
+    background: #fff;
+    font-size: 20px;
+}
+.namen-hinweis { margin: 0 0 8px; color: var(--tinte-leise); }
+.namen-treffer { list-style: none; margin: 0; padding: 0; }
+.namen-treffer a {
+    display: flex;
+    align-items: center;
+    min-height: 52px;
+    margin-bottom: 8px;
+    padding: 8px 14px;
+    background: var(--akzent-hell);
+    border-radius: var(--ecke);
+    color: var(--tinte);
+    font-size: 20px;
+    font-weight: 600;
+}
+.namen-liste summary { cursor: pointer; color: var(--akzent-dunkel); font-weight: 600; }
+
+.fuss { padding: 20px; border-top: 1px solid var(--linie); text-align: center; }
+.fuss a { margin: 0 12px; color: var(--tinte-leise); }
+.fuss .version { margin: 0 12px; color: var(--tinte-leise); }
+
+/* ===== Startseite ===== */
+.st-kopf { clear: both; margin-bottom: 32px; padding-top: 20px; border-top: 6px solid; border-image: var(--verlauf) 1; }
+.st-kopf h1 { margin: 0; }
+.st-status { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-top: 8px; font-weight: 600; }
+.st-balken { height: 6px; margin-top: 14px; background: var(--linie); }
+.st-balken > div { height: 100%; background: var(--akzent); }
+.st-kopf .muted { margin-top: 12px; }
+
+.st-zeile { display: flex; gap: 16px; align-items: baseline; padding: 12px 0; border-bottom: 1px solid var(--linie); }
+.st-laeuft { padding-left: 12px; border-left: 4px solid var(--akzent); background: var(--akzent-hell); }
+.st-zeit { flex: 0 0 88px; font-size: 1.2rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.st-score { flex-basis: 96px; font-size: 1.05rem; }
+.st-seit { font-size: 1rem; font-weight: 400; }
+.st-partie { flex: 1; min-width: 0; }
+.st-teams { font-size: 1.1rem; }
+.st-teams strong { font-weight: 400; }
+.st-teams strong.st-sieger { font-weight: 700; }
+.st-meta { margin-top: 3px; color: var(--tinte-leise); }
+.st-meta .farbpunkt { margin-right: 7px; }
+.st-abschnitt { margin: 24px 0 4px; }
+.st-abschnitt:first-child { margin-top: 0; }
+
+.st-meins { margin-bottom: 36px; padding: 22px 24px; background: var(--tinte); color: #fff; }
+.st-meins a { color: #fff; }
+.st-meins .st-wann { font-family: var(--titel-schrift); font-size: 1.7rem; font-weight: 700; line-height: 1.25; }
+.st-meins .st-gegner { margin: 6px 0; font-size: 1.2rem; }
+
+.st-klapptitel { cursor: pointer; font-family: var(--titel-schrift); font-size: 20px; font-weight: 700; }
+.st-zahlen { display: grid; gap: 20px 28px; grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr)); }
+.st-zahl { padding-top: 12px; border-top: 1px solid var(--linie); }
+.st-zahl .st-wert { font-size: 1.5rem; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
+.st-zahl .st-titel, .st-zahl .st-unter { color: var(--tinte-leise); }
+
+.st-termin { display: flex; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--linie); }
+.st-termin .st-wann2 { flex: 0 0 90px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.st-termin.vorbei, .st-termin.vorbei .st-wann2 { color: var(--tinte-leise); font-weight: 400; }
+
+.kat-karte { padding-top: 14px; border-top: 2px solid var(--tinte); }
+.kat-kopf { display: flex; align-items: center; gap: 10px; font-family: var(--titel-schrift); font-size: 1.2rem; font-weight: 700; }
+.kat-alter { color: var(--tinte-leise); font-size: 1rem; font-weight: 500; }
+.kat-stand { display: flex; justify-content: space-between; margin: 10px 0 6px; color: var(--tinte-leise); }
+.kat-karte ol { flex: 1; margin: 12px 0; list-style: none; }
+.kat-top3-zeile { border-bottom: 1px solid var(--linie); }
+.kat-rang { flex: 0 0 20px; font-weight: 700; }
+.kat-karte form { margin: 0; padding: 0; border: 0; }
+.kat-karte form button { width: 100%; }
+
+@media (min-width: 900px) {
+    .st-zwei-spalten { display: grid; grid-template-columns: 3fr 2fr; gap: 48px; align-items: start; }
+}
+@media (max-width: 600px) {
+    .st-zahlen { grid-template-columns: repeat(auto-fit, minmax(min(145px, 100%), 1fr)); }
+}
+
+/* ===== Spielplan ===== */
+.zeit-tag { margin: 24px 0 0; padding: 0 0 6px; border-bottom: 2px solid var(--tinte); background: none; color: var(--tinte); font-size: 20px; }
+@media (max-width: 768px) {
+}
+
+.platzierungen h2 { margin: 0 0 6px; font-size: 20px; }
+.platzierungen ol { gap: 0 32px; }
+.platzierungen li { padding: 10px 0; border: 0 !important; border-bottom: 1px solid var(--linie) !important; }
+.platz-nr { min-width: 28px; font-family: var(--titel-schrift); text-align: left; }
+.platz-1 .platz-nr, .platz-2 .platz-nr, .platz-3 .platz-nr { color: var(--akzent-dunkel); }
+
+.ko-karten { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr)); gap: 0 32px; }
+.st-laeuft .st-zeit { padding-left: 0; }
+
+/* ===== Bühne: Seitenkopf mit Platzlinien ===== */
+.sticky-kopf { border-bottom: 0; }
+.division-tab-strip { background: var(--grund); }
+.buehne { position: relative; overflow: hidden; background: var(--verlauf-tief); color: #fff; }
+.buehne::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    right: -4%;
+    width: 860px;
+    aspect-ratio: 2400 / 1500;
+    transform: translateY(-50%);
+    background: url("platzlinien.svg") center / contain no-repeat;
+}
+.buehne-inhalt { position: relative; width: 90%; max-width: 1240px; margin: 0 auto; padding: 32px 0; }
+.buehne h1 { margin: 0; color: #fff; font-size: 48px; font-weight: 800; letter-spacing: -0.01em; }
+.buehne h1.turnier { font-size: 64px; }
+.buehne-unter { margin-top: 4px; font-size: 18px; }
+.buehne button.schrift-schalter { background: transparent !important; color: #fff !important; border-color: #fff !important; }
+.buehne button.schrift-schalter:hover { background: #fff !important; color: var(--tinte) !important; }
+.turnier-stand { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 24px; max-width: 620px; margin-top: 40px; }
+.turnier-balken { flex: 0 0 100%; height: 6px; margin-top: 8px; background: rgba(0, 0, 0, 0.3); }
+.turnier-balken > div { height: 100%; background: #fff; }
+
+.umschalter { display: inline-flex; margin-top: 24px; border: 1px solid #fff; border-radius: var(--ecke); }
+.umschalter a { display: flex; align-items: center; min-height: 48px; padding: 0 24px; color: #fff; font-weight: 600; text-decoration: none; }
+.umschalter a[aria-current] { background: #fff; color: var(--tinte); }
+
+h2 { font-weight: 800; }
+.section-box { border-top: 3px solid; border-image: var(--verlauf) 1; }
+.reiter-feld { display: none; }
+.reiter-feld.active { display: block; }
+
+/* ===== Anzeigetafel: ein Spiel ===== */
+.tafel { display: flex; flex-direction: column; border: 1px solid var(--linie); border-top: 3px solid var(--tinte); background: var(--grund); }
+.tafel-kopf { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; padding: 7px 12px 3px; color: var(--tinte-leise); }
+.tafel-kopf b { color: var(--tinte); font-family: var(--titel-schrift); }
+.tafel-kopf > :last-child:not(:first-child) { margin-left: auto; }
+.tafel-status { color: #fff; font-weight: 700; }
+.tafel-status::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 7px; border-radius: 50%; background: #d9f24b; }
+.tafel-zeile { display: flex; align-items: stretch; min-height: 38px; border-top: 1px solid var(--linie); }
+.tafel-kopf + .tafel-zeile { border-top: 0; }
+.tafel-team { flex: 1; min-width: 0; align-self: center; padding: 5px 12px; font-size: 18px; line-height: 1.25; overflow-wrap: break-word; }
+.tafel-zeile.sieger .tafel-team { font-weight: 700; }
+.satz { flex: 0 0 38px; display: grid; place-items: center; border-left: 1px solid var(--linie); background: var(--flaeche); font-family: var(--titel-schrift); font-size: 18px; font-weight: 500; }
+.satz.gewonnen { background: var(--akzent-dunkel); color: #fff; font-weight: 700; }
+.tafel-wort { align-self: center; padding-right: 12px; }
+.tafel-weg { padding: 5px 12px 7px; border-top: 1px solid var(--linie); color: var(--akzent-dunkel); font-weight: 600; }
+.tafel-aktionen { display: flex; margin-top: auto; border-top: 1px solid var(--linie); }
+.tafel-knopf { flex: 1; display: flex; align-items: center; min-height: 48px; padding: 0 12px; font-weight: 600; }
+.tafel.fertig { border-top-color: var(--linie-feld); }
+.tafel.platzhalter { border-style: dashed; border-color: var(--linie-feld); }
+.tafel.platzhalter .tafel-team { color: var(--tinte-leise); font-size: 16px; }
+.tafel.laeuft { border-color: var(--tinte); background: var(--tinte); color: #fff; }
+.tafel.laeuft .tafel-kopf, .tafel.laeuft .tafel-kopf b, .tafel.laeuft .tafel-knopf { color: #fff; }
+.tafel.laeuft .tafel-zeile, .tafel.laeuft .tafel-aktionen { border-color: rgba(255, 255, 255, 0.25); }
+.tafel.finale { border: 0; background: var(--verlauf-tief); color: #fff; }
+.tafel.finale .tafel-kopf { padding-top: 14px; }
+.tafel.finale .tafel-kopf b { font-size: 24px; font-weight: 800; }
+.tafel.finale :is(.tafel-kopf, .tafel-kopf b, .tafel-team, .tafel-knopf) { color: #fff; }
+.tafel.finale .tafel-zeile { min-height: 50px; border-color: rgba(255, 255, 255, 0.35); }
+.tafel.finale .satz { background: rgba(0, 0, 0, 0.25); border: 0; }
+.tafel.finale .satz.gewonnen { background: #fff; color: var(--tinte); }
+
+/* ===== Spielplan nach Zeit ===== */
+.tage { display: flex; gap: 0; margin: -28px 0 24px; border-bottom: 1px solid var(--linie-feld); overflow-x: auto; scrollbar-width: none; }
+button.tag {
+    flex: 0 0 auto;
+    flex-direction: column;
+    align-items: flex-start !important;
+    gap: 0 !important;
+    width: auto;
+    padding: 14px 24px 12px !important;
+    background: none !important;
+    color: var(--tinte-leise) !important;
+    border-radius: 0 !important;
+    font-weight: 500 !important;
+}
+button.tag b { font-family: var(--titel-schrift); font-size: 24px; line-height: 1.2; }
+button.tag[aria-selected="true"] { color: var(--tinte) !important; box-shadow: inset 0 -5px var(--akzent) !important; }
+.tag-stand { color: var(--tinte-leise); }
+.spielzeit { display: grid; grid-template-columns: 128px 1fr; gap: 0 24px; padding: 22px 0; border-bottom: 1px solid var(--linie); }
+.uhrzeit { margin: 0; font-size: 36px; line-height: 1; font-variant-numeric: tabular-nums; }
+.tafeln, .ko-karten { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(310px, 100%), 1fr)); gap: 16px; }
+.ko-karten { margin-bottom: 16px; }
+
+/* ===== Spielplan nach Gruppe ===== */
+.gruppe { display: grid; grid-template-columns: 128px 1fr; gap: 0 24px; padding: 28px 0; border-bottom: 1px solid var(--linie); }
+.gruppe-titel { margin: 0; color: var(--akzent-dunkel); font-size: 110px; line-height: 0.8; }
+.gruppe-inhalt { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(460px, 100%), 1fr)); gap: 28px 40px; align-items: start; min-width: 0; }
+.stand, .kreuz { margin: 0; }
+.stand th, .stand td, .kreuz th, .kreuz td { padding: 8px 6px !important; font-size: 16px; }
+.stand :is(th, td):not(:nth-child(2)) { text-align: center; }
+.stand tbody tr:first-child td { font-weight: 700; }
+.stand .weiter { display: block; width: fit-content; margin-top: 2px; font-weight: 400; color: var(--tinte-leise); }
+.stand .weiter.ja { font-weight: 600; color: var(--gut); }
+.kreuz thead th:not(:first-child) { text-align: center; }
+.kreuz tbody th { font-weight: 400; text-align: left; }
+.kreuz-nr { display: inline-block; min-width: 22px; font-weight: 700; }
+.kreuz td { min-width: 50px; border-left: 1px solid var(--linie); text-align: center; font-variant-numeric: tabular-nums; }
+.kreuz td span { display: block; line-height: 1.3; }
+.kreuz td.gewonnen { background: var(--akzent-hell); font-weight: 700; }
+.kreuz td.offen { color: var(--tinte-leise); }
+.kreuz td.selbst { background: var(--linie); }
+
+/* ===== Endrunde ===== */
+.ko-reiter { display: flex; flex-wrap: wrap; margin: -20px -12px 16px; background: var(--tinte); }
+button.ko-tab { flex: 1 1 auto; width: auto; min-height: 52px; padding: 0 8px !important; background: none !important; color: #fff !important; border-radius: 0 !important; font-weight: 500 !important; }
+button.ko-tab[aria-selected="true"] { font-weight: 700 !important; box-shadow: inset 0 -5px var(--akzent) !important; }
+.ko-tab-panel .tafel { margin-bottom: 12px; }
+.ko-neben { margin: 26px 0 12px; font-size: 20px; }
+.ko-mobile-view { display: none; }
+
+.ko-tree-container { position: relative; margin: -28px calc(50% - 50vw) 40px; padding: 72px max(5vw, calc(50vw - 620px)) 56px; overflow-x: auto; background: var(--tinte); }
+.ko-tree { display: flex; gap: 60px; position: relative; min-width: fit-content; }
+.ko-round { display: flex; flex-direction: column; justify-content: center; gap: 40px; min-width: 300px; position: relative; }
+.ko-round-title { position: absolute; top: -34px; left: 0; color: #fff; font-family: var(--titel-schrift); font-size: 18px; font-weight: 700; white-space: nowrap; }
+.ko-match-box { position: relative; min-width: 300px; background: var(--grund); }
+.ko-match-box .tafel-zeile:first-child { border-top: 0; }
+.ko-match-box.offen { border: 1px dashed #8fa3c2; background: var(--tinte); }
+.ko-match-box.offen .tafel-zeile { border-color: rgba(255, 255, 255, 0.2); }
+.ko-match-box.offen .tafel-team { color: #d5deec; font-size: 16px; }
+.ko-match-box.endspiel { background: var(--verlauf-tief); color: #fff; outline: 2px solid #fff; }
+.ko-match-box.endspiel .tafel-zeile { min-height: 54px; }
+.ko-match-box.endspiel .satz { background: rgba(0, 0, 0, 0.25); border: 0; }
+.ko-match-box.endspiel .satz.gewonnen { background: #fff; color: var(--tinte); }
+.ko-connectors { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+
+/* ===== Startseite ===== */
+.namenssuche { position: relative; max-width: 620px; padding: 24px; border: 0; background: var(--grund); box-shadow: 0 10px 40px rgba(35, 52, 82, 0.22); }
+.namenssuche label.section-title { font-size: 24px; font-weight: 800; }
+.st-meins { position: relative; max-width: 620px; margin-top: -60px; }
+.plaetze { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(330px, 100%), 1fr)); gap: 20px; margin: 12px 0 28px; }
+.platz-kopf { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 6px; color: var(--tinte-leise); }
+.platz-kopf b { flex: none; max-width: 60%; color: var(--tinte); font-family: var(--titel-schrift); }
+/* Platz von oben: Außenlinie, Einzellinien, Aufschlagfelder, Netz in der Mitte. */
+.platz-feld {
+    --l: rgba(255, 255, 255, 0.55);
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    aspect-ratio: 2377 / 1097;
+    outline: 10px solid #0a5f8a;
+    outline-offset: 0;
+    margin: 10px;
+    border: 2px solid var(--l);
+    background:
+        linear-gradient(#fff, #fff) 50% 0 / 3px 100% no-repeat,
+        linear-gradient(var(--l), var(--l)) 0 12.5% / 100% 2px no-repeat,
+        linear-gradient(var(--l), var(--l)) 0 87.5% / 100% 2px no-repeat,
+        linear-gradient(var(--l), var(--l)) 23% 50% / 2px 75% no-repeat,
+        linear-gradient(var(--l), var(--l)) 77% 50% / 2px 75% no-repeat,
+        #00747b;
+    color: #fff;
+}
+.platz-feld > span:not(.nur-vorlesen) { align-self: center; padding: 4px 8px; text-align: center; font-size: 17px; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; text-shadow: 0 0 6px #00747b, 0 0 6px #00747b; }
+
+@media (max-width: 768px) {
+    .buehne::before { width: 520px; right: -30%; }
+    .buehne-inhalt { width: 100%; padding: 16px 12px 18px; }
+    .buehne h1 { font-size: 30px; }
+    .buehne h1.turnier { clear: both; font-size: 38px; }
+    .buehne-unter { margin-top: 0; font-size: 17px; }
+    .turnier-stand { display: block; margin-top: 18px; }
+    .turnier-stand span { display: block; }
+    .namenssuche, .st-meins { margin-top: 8px; }
+    .namenssuche { padding: 18px; }
+    .umschalter { display: flex; margin-top: 14px; }
+    .umschalter a { flex: 1; justify-content: center; padding: 0 8px; }
+    .tage { margin: -12px -12px 12px; padding: 0 4px; }
+    button.tag { padding: 10px 14px !important; }
+    button.tag b { font-size: 20px; }
+    .spielzeit { display: block; padding: 14px 0 20px; border: 0; }
+    .uhrzeit { margin-bottom: 10px; font-size: 28px; }
+    .gruppe { display: block; padding: 20px 0; }
+    .gruppe-titel { margin-bottom: 14px; font-size: 64px; }
+    .kreuz th, .kreuz td { padding: 6px 3px !important; }
+    .kreuz td { min-width: 40px; }
+    .ko-mobile-view { display: block; margin-bottom: 32px; }
+    .ko-tree-container { display: none; }
+    .container section.reiter-feld, .container section.gruppe, .container section.section-box { padding-left: 0 !important; padding-right: 0 !important; }
+}
+
+.container article.tafel { margin-bottom: 0; padding: 0 !important; }
+.ko-tab-panel article.tafel { margin-bottom: 12px !important; }
+.stand th, .kreuz th { overflow-wrap: normal !important; }
+.buehne button.schrift-schalter { background: #00656c !important; }
+.platz-feld > span:not(.nur-vorlesen) { justify-self: center; margin: 0 6px; background: #00747b; text-shadow: none; }
+@media (min-width: 769px) {
+    .buehne-start .buehne-inhalt { padding: 48px 0 88px; }
+    .buehne-start + .container .namenssuche, .buehne-start + .container .st-meins { margin-top: -72px; }
+}
+@media (max-width: 768px) {
+    .buehne::before { opacity: 0.55; }
+}
+button.division-tab:hover, button.tag:hover { background: var(--flaeche) !important; }
+button.ko-tab:hover { background: rgba(255, 255, 255, 0.12) !important; }
+.platz-feld .nur-vorlesen { background: #00747b; }
+.kreuz td { overflow-wrap: normal !important; }
+@media (max-width: 768px) { .kreuz th, .kreuz td { padding: 6px 2px !important; } .kreuz td { min-width: 0; } }
+/* vw wächst beim Zoomen nicht mit: 50vw sind im vergrößerten Raster 40vw. */
+html.gross .ko-tree-container { margin-left: calc(50% - 40vw); margin-right: calc(50% - 40vw); padding-left: 4vw; padding-right: 4vw; }
+.baum-termin { padding: 5px 12px; border-bottom: 1px solid var(--linie); color: var(--tinte-leise); }
+.ko-match-box.endspiel .baum-termin { border-color: rgba(255, 255, 255, 0.35); color: #fff; }
+.kreuz td a { display: block; color: inherit; text-decoration: none; }
+.kreuz td a:hover { color: var(--akzent-dunkel); text-decoration: underline; }
+.aktionen { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 24px 0; }
+.aktionen form, form.planung { margin: 0; padding: 0; background: none; box-shadow: none; }
+form.planung { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 16px; align-items: end; }
+form.planung .form-group { margin: 0; }
+form.planung .ganz, form.planung .aktionen { grid-column: 1 / -1; margin: 0; }
+form.planung + form.planung { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--linie); justify-items: start; }
+.zeilen-form { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 0 0 28px; padding: 0; border: 0; }
+.zeilen-form :is(input, select) { min-height: 48px; padding: 0 12px; border: 1px solid var(--linie-feld); border-radius: var(--ecke); font-size: 16px; }
+.schmal { max-width: 460px; }
+.schmal button { width: 100%; min-height: 52px; font-size: 18px; }
+.fliesstext { max-width: 44em; line-height: 1.7; }
+.fliesstext h2 { margin: 36px 0 8px; font-size: 22px; }
+.ms-ich { margin-bottom: 32px; }
+.kreuz td span { white-space: nowrap; }
+.spiel-saetze { table-layout: fixed; }
+.spiel-saetze th { text-align: center; }
+.tafel-aktionen .tafel-knopf { flex: 1 1 auto; }
+.tafel-aktionen .tafel-knopf + .tafel-knopf { border-left: 1px solid var(--linie); }
+@media print {
+    .sticky-kopf, .fuss, .buehne::before { display: none; }
+    .buehne { background: none; color: #000; }
+    .buehne h1 { color: #000; }
+}
+.form-group :is(input, select):not([type="checkbox"], [type="radio"]) { min-height: 48px; }
+.buehne-start + .container:has(> :is(.alert, .hinweis)) :is(.namenssuche, .st-meins) { margin-top: 8px; }
+
+/* ===== Verwaltung ===== */
+.duplikat { margin-top: 20px; }
+.duplikat h2 { margin-top: 0; }
+.duplikat ul { padding-left: 20px; }
+.duplikat li + li { margin-top: 14px; }
+.kasten, .ergebnis-kasten { margin-bottom: 36px; padding: 24px; border: 1px solid var(--linie); border-top: 3px solid var(--akzent-dunkel); background: var(--flaeche); }
+.ergebnis-kasten { background: var(--grund); }
+.kasten form, .ergebnis-kasten form, .section-box form, form.schlicht, td form { margin: 0; padding: 0; border: 0; background: none; }
+.section-box form.kasten { margin: 24px 0; padding: 24px; border: 1px solid var(--linie); border-top: 3px solid var(--akzent-dunkel); background: var(--flaeche); }
+.section-box details form { margin: 0 0 28px; }
+.kasten > :last-child, .ergebnis-kasten > :last-child { margin-bottom: 0; }
+.kasten p, .ergebnis-kasten p { margin-bottom: 14px; }
+.kasten label:has(> input[type="checkbox"]), .section-box label:has(> input[type="checkbox"]) { display: flex; align-items: center; gap: 10px; min-height: 40px; }
+.hinweis { margin: 0 0 24px; padding: 16px 20px; border-left: 4px solid var(--akzent); background: var(--akzent-hell); color: var(--tinte); }
+.hinweis.gesperrt, .hinweis[role="alert"] { border-left-color: var(--fehler); background: var(--fehler-hell); }
+.titel-zeile { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin: 32px 0 16px; }
+.titel-zeile > * { margin: 0; }
+.titel-zeile form { padding: 0; border: 0; }
+.merker { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: var(--ecke); background: var(--fehler-hell); color: var(--fehler); font-size: 16px; font-weight: 600; }
+tr.auffaellig { background: var(--fehler-hell); }
+tr.freilos { background: var(--warnung-hell); }
+tr.team-zeile td { padding-top: 22px; font-family: var(--titel-schrift); font-weight: 700; }
+.mit-punkt { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+button.gefahr { color: var(--fehler) !important; border-color: var(--fehler) !important; }
+button.gefahr:hover { background: var(--fehler-hell) !important; }
+input[type="color"] { width: 72px; height: 48px; padding: 4px; border: 1px solid var(--linie-feld); border-radius: var(--ecke); background: var(--grund); cursor: pointer; }
+:is(.kasten, .section-box, .ergebnis-kasten, .einstellungen, .schlicht, table, dialog) :is(input[type="text"], input[type="password"], input[type="tel"], input[type="number"], input[type="date"], input[type="time"], input[type="datetime-local"], textarea):not(.satz-eingabe) {
+    min-height: 48px;
+    padding: 10px 12px;
+    border: 1px solid var(--linie-feld);
+    border-radius: var(--ecke);
+    background: var(--grund);
+    color: var(--tinte);
+    font-family: inherit;
+    font-size: 16px;
+}
+td .btn-group, td .btn-group form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+td .btn-group button, td button.secondary, td form button { padding: 8px 12px !important; }
+td.bewerbe form { display: inline-block; margin: 2px 4px 2px 0; }
+table.table-compact button { min-height: 48px; font-size: 16px; }
+table.table-compact :is(td, th) { font-size: 16px; }
+
+.kategorie { padding: 24px 0; border-top: 1px solid var(--linie-feld); }
+.kategorie h2 { margin-top: 0; }
+.kategorie .aktionen { margin: 16px 0 0; }
+.kategorie-felder { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr)); gap: 16px 24px; }
+.kategorie-felder form { margin: 0; padding: 0; border: 0; }
+.datum-zeit { display: flex; gap: 8px; }
+.datum-zeit input { flex: 1 1 100px; min-width: 0; min-height: 48px; padding: 10px; border: 1px solid var(--linie-feld); border-radius: var(--ecke); font: inherit; }
+
+.team-tabelle td form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.team-tabelle td form :is(select, input[type="text"]) { flex: 1 1 170px; width: auto; min-width: 0; }
+
+form.einstellungen { padding: 0; border: 0; }
+.einstellungen fieldset { margin-bottom: 36px; padding: 18px 0 0; border: 0; border-top: 3px solid; border-image: var(--verlauf) 1; }
+.einstellungen legend { float: left; width: 100%; margin-bottom: 16px; font-family: var(--titel-schrift); font-size: 20px; font-weight: 700; }
+.einstellungen legend ~ * { clear: both; }
+.einstellungen fieldset > p + p { margin-top: 12px; }
+.einstellungen .felder, .planung-felder { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 16px 24px; align-items: end; }
+.einstellungen .felder { align-items: start; }
+.einstellungen .haken + .felder { margin: 16px 0; }
+.einstellungen .untereinander { display: grid; gap: 20px; max-width: 800px; }
+.einstellungen .felder input, .untereinander :is(input, textarea), .planung-felder input { width: 100%; }
+.einstellungen textarea { min-height: 110px; }
+.feld-name { display: block; margin-bottom: 6px; font-weight: 600; }
+.einstellungen small { display: block; margin-top: 6px; font-size: 16px; }
+.einstellungen .haken { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(360px, 100%), 1fr)); }
+.haken label { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+#plaetze { max-width: 800px; margin: 20px 0; }
+#t_courts_namen { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(180px, 100%), 1fr)); gap: 10px; margin: 12px 0; }
+#dayTimesContainer { max-width: 560px; }
+input[type="checkbox"] { width: 20px; height: 20px; flex-shrink: 0; accent-color: var(--akzent-dunkel); }
+
+.plan-raster { display: grid; grid-template-columns: max-content 1fr; gap: 10px 16px; align-items: center; margin: 16px 0; }
+.plan-raster > span { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.zwei-spalten { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(400px, 100%), 1fr)); gap: 0 48px; }
+.ko-teilrunde { position: relative; }
+.ko-spalte { display: flex; flex-direction: column; gap: 80px; }
+.termin-tabelle td:last-child { white-space: nowrap; }
+.termin-tabelle td:last-child form { display: inline-block; }
+
+dialog { width: min(480px, calc(100vw - 24px)); margin: auto; padding: 24px; border: 0; border-top: 4px solid var(--akzent-dunkel); border-radius: var(--ecke); background: var(--grund); color: var(--tinte); box-shadow: 0 10px 40px rgba(35, 52, 82, 0.35); }
+dialog::backdrop { background: rgba(35, 52, 82, 0.6); }
+dialog form { margin: 16px 0 0; padding: 0; border: 0; }
+dialog label { display: block; margin-bottom: 14px; font-weight: 600; }
+dialog input { width: 100%; }
+.dialog-knoepfe { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 12px; margin-top: 20px; }
+
+#bulkBar { position: sticky; top: 150px; z-index: 5; margin-bottom: 12px; padding: 12px 16px; background: var(--akzent-hell); }
+#bulkBar form { display: inline-flex; flex-wrap: wrap; gap: 8px; margin: 0 12px; }
+#bulkBar select { width: auto; }
+
+.export-kategorie { display: grid; grid-template-columns: minmax(0, 320px) minmax(0, 1fr); gap: 32px; align-items: start; }
+.export-kategorie img { display: block; width: 100%; border: 1px solid var(--linie); }
+.export-kategorie .aktionen { margin: 0 0 12px; }
+.export-kategorie pre { max-height: 340px; padding: 14px; overflow: auto; border: 1px solid var(--linie); background: var(--flaeche); font-size: 16px; }
+summary { cursor: pointer; font-weight: 600; }
+ul.fliesstext { margin: 0 0 24px 20px; }
+
+.tt-wrap { position: relative; display: inline-flex; margin-left: 8px; }
+.tt-icon { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--akzent-dunkel); color: #fff; font-size: 16px; font-weight: 700; cursor: help; }
+.tt-box { position: absolute; bottom: calc(100% + 8px); left: 50%; z-index: 200; display: none; padding: 12px 16px; transform: translateX(-50%); background: var(--tinte); color: #fff; font-size: 16px; font-weight: 400; white-space: nowrap; }
+.tt-box > * { display: block; }
+.tt-box .tt-tag { display: flex; justify-content: space-between; gap: 16px; }
+:is(.tt-wrap:hover, .tt-wrap:focus) .tt-box { display: block; }
+
+.rank-up { color: var(--gut); font-weight: 700; }
+.rank-down { color: var(--fehler); font-weight: 700; }
+
+@media (max-width: 768px) {
+    .kasten { padding: 16px 14px; }
+    .section-box form.kasten { padding: 16px 14px; }
+    .zeilen-form > :is(input[type="text"], select, button) { width: 100%; }
+    .plan-raster { grid-template-columns: 1fr; gap: 6px; }
+    .plan-raster > span { margin-bottom: 8px; }
+    .plan-raster input:is([type="date"], [type="time"]) { flex: 1 1 120px; min-width: 0; }
+    .export-kategorie { grid-template-columns: minmax(0, 1fr); }
+    .team-tabelle td { flex-wrap: wrap; }
+    .team-tabelle td form { flex: 1 1 100%; }
+    .karten-tabelle tr.team-zeile { margin: 24px 0 8px; border: 0; background: none; }
+    .karten-tabelle tr.team-zeile td { padding: 0; font-size: 20px; }
+    td .btn-group { flex: 1 1 100%; }
+    #bulkBar { position: static; }
+    #bulkBar form { margin: 8px 0; }
+    .tt-box { left: auto; right: -60px; transform: none; }
+}
+.section-box p { margin-bottom: 14px; }
+.container > .aktionen:first-child, .schlicht > .titel-zeile, .titel-zeile .aktionen { margin-top: 0; margin-bottom: 0; }
+.container > .aktionen:first-child { margin-bottom: 24px; }
+.form-group :is(input[type="tel"], input[type="time"]) { width: 100%; }
+.kasten form + p { margin-top: 14px; }
+.export-kategorie h3 { margin-top: 24px; }
+.gruppe-wahl { width: 14em; }
+.schlicht td input[type="number"] { width: 7em; }
+.team-tabelle td form input[type="text"] { flex-basis: 130px; }
+@media (max-width: 768px) {
+    .gruppe-wahl { width: 9.5em; }
+}
+.hinweis ul { margin: 6px 0 0 20px; }
+#score-warnings { margin: 12px 0 0; }
+td button { white-space: nowrap; }
+.bewerbe button { white-space: normal; }
+:is(.einstellungen, .schlicht) .speicherleiste { background: var(--grund); }
+
+/* ===== Anmeldungen ===== */
+.an { max-width: 640px; font-size: 18px; }
+.an h2 { margin: 28px 0 14px; font-size: 24px; }
+.an h2:focus { outline: none; }
+.an p { margin-bottom: 14px; }
+.an [hidden] { display: none !important; }
+.an button, .an a[role="button"] { min-height: 52px; font-size: 18px !important; justify-content: center; }
+.an .an-gross { width: 100%; min-height: 64px; margin: 0 0 16px; font-size: 20px !important; }
+.an-formular { margin: 0; padding: 0; border: 0; background: none; }
+.an .an-schritt { margin: 0; padding: 0; }
+.an-schritt > h2 { margin-top: 0; }
+.an .an-schritt + .an-schritt { margin-top: 32px; }
+.an.schrittweise .an-schritt + .an-schritt { margin-top: 0; }
+.an-feld { margin-bottom: 18px; }
+.an-feld label, .an fieldset legend { display: block; margin-bottom: 6px; font-size: 18px; font-weight: 600; }
+.an-feld input, .an-feld textarea { width: 100%; min-height: 56px; padding: 12px; border: 2px solid var(--linie-feld); border-radius: var(--ecke); background: #fff; font: inherit; font-size: 20px; }
+.an fieldset { margin: 0 0 20px; padding: 0; border: 0; }
+.an-wahl { position: relative; display: block; margin: 0 0 12px; }
+.an-wahl input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.an-wahl span { display: flex; align-items: center; min-height: 60px; padding: 12px 18px; border: 2px solid var(--linie-feld); border-radius: var(--ecke); background: #fff; color: var(--tinte); font-size: 20px; font-weight: 600; }
+.an-wahl input:checked + span { border-color: var(--akzent-dunkel); background: var(--akzent-dunkel); color: #fff; }
+.an-wahl input:checked + span::after { content: "✓"; margin-left: auto; padding-left: 12px; }
+.an-wahl input:focus-visible + span { outline: 3px solid #ffb300; outline-offset: 2px; }
+.an-wahl input:disabled { cursor: not-allowed; }
+.an-wahl input:disabled + span { border-style: dashed; background: var(--flaeche); color: var(--tinte-leise); }
+.schrittweise:not(.mixed) .an-geschlecht { display: none; }
+.an-vorschlaege button { width: 100%; justify-content: flex-start; margin-bottom: 8px; text-align: left; }
+.an-vorschlaege p { margin-bottom: 8px; }
+.an-dritter summary { display: flex; align-items: center; min-height: 52px; margin-bottom: 12px; color: var(--akzent-dunkel); font-weight: 600; cursor: pointer; }
+.an-fehlt { padding: 14px 16px; border-left: 4px solid var(--fehler); background: var(--fehler-hell); color: var(--fehler); font-weight: 600; }
+.an-haken { display: flex; align-items: center; gap: 12px; min-height: 52px; margin-bottom: 16px; font-size: 18px; font-weight: 600; }
+.an-haken input { flex-shrink: 0; width: 26px; height: 26px; margin: 0; }
+.an-knoepfe { display: flex; gap: 12px; margin-top: 24px; }
+.an-knoepfe button { flex: 1; min-height: 64px; font-size: 20px !important; }
+.an-ausgang { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; margin-top: 36px; }
+#zusammenfassung { margin-bottom: 20px; padding: 18px; border: 1px solid var(--linie); border-top: 4px solid var(--akzent-dunkel); background: var(--flaeche); }
+#zusammenfassung .an-titel { font-family: var(--titel-schrift); font-size: 22px; font-weight: 700; }
+#zusammenfassung .an-namen { margin-bottom: 2px; }
+.an-liste { margin: 0 0 24px; padding: 0; list-style: none; }
+.an-eintrag > * { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; padding: 16px; border: 1px solid var(--linie-feld); border-radius: var(--ecke); background: #fff; color: var(--tinte); text-decoration: none; }
+.an-eintrag > a, .an-eintrag > a:hover { text-decoration: none !important; }
+.an-eintrag > a:hover { background: var(--akzent-hell); }
+.an-eintrag form { margin-top: 8px; }
+.an-namen { font-size: 20px; font-weight: 700; overflow-wrap: anywhere; }
+.an-konkurrenz { color: var(--tinte-leise); }
+.an-marke { padding: 2px 8px; border-radius: var(--ecke); background: var(--gut-hell); color: var(--gut); }
+.an-offen { color: var(--warnung); font-weight: 600; }
+.an-bemerkung { white-space: pre-line; overflow-wrap: anywhere; }
+.an-aendern { margin-top: 4px; color: var(--akzent-dunkel); font-weight: 600; text-decoration: underline; }
+.an-fertig { margin-bottom: 24px; padding: 22px; border-left: 6px solid var(--gut); background: var(--gut-hell); }
+.an-fertig p { margin: 0; }
+.an .an-fertig-namen { margin: 6px 0; font-size: 28px; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
+.an-offene-punkte { margin: 0 0 14px 22px; }
+.an-abmelden { margin-top: 40px; }
+.nur-druck { display: none; }
+@media print {
+    .nicht-drucken { display: none; }
+    .nur-druck { display: block; }
+    .nur-druck table { width: 100%; font-size: 12px; }
+    .nur-druck tbody { break-inside: avoid; }
+}
+
+.archiv-leiste { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 10px 24px; border-bottom: 3px solid var(--fehler); background: var(--fehler-hell); color: var(--tinte); }
+.archiv-leiste p { flex: 1 1 260px; margin: 0; }
+.archiv-leiste span { display: block; }
+.archiv-leiste form { margin: 0; padding: 0; border: 0; background: none; }
+.archiv-leiste button { margin: 0; }
+@media print { .archiv-leiste { display: none; } }
+.kasten > ul { padding-left: 22px; }
+.kasten .archiv-knoepfe { display: flex; flex-wrap: wrap; gap: 10px; }
+.hinweis form { margin: 14px 0 0; }
+.hinweis .aktionen { margin: 0; }
+.hinweis li + li { margin-top: 10px; }
+
+/* ===== Plätze vergeben ===== */
+.pv-karten { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr)); gap: 20px; margin-bottom: 32px; }
+.pv-karte { display: flex; flex-direction: column; padding: 16px; border: 1px solid var(--linie-feld); border-top: 4px solid var(--akzent); border-radius: var(--ecke); }
+.pv-karte.belegt { border-top-color: var(--tinte); background: var(--flaeche); }
+.pv-karte h2 { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; margin: 0 0 10px; font-size: 22px; }
+.pv-karte h2 span { color: var(--tinte-leise); font-size: 16px; font-weight: 500; }
+.pv-teams { margin: 0 0 4px; font-size: 18px; font-weight: 700; overflow-wrap: anywhere; }
+.pv-teams .muted { font-weight: 400; }
+.pv-info { margin: 0 0 4px; color: var(--tinte-leise); }
+.pv-info .farbpunkt { margin-right: 7px; }
+.pv-knoepfe { display: flex; flex-direction: column; gap: 10px; margin-top: auto; padding-top: 12px; }
+.pv-knoepfe :is(button, a[role="button"]) { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 52px; margin: 0; }
+.pv-danach { margin: 12px 0; padding: 0; list-style: none; }
+.pv-danach li { padding: 12px 0; border-top: 1px solid var(--linie); }
+.pv-grund { margin: 4px 0 0; color: var(--fehler); }
+.pv-gesperrt { display: flex; flex-direction: column; gap: 2px; margin: 0 0 12px; padding: 12px 16px; border: 1px dashed var(--linie-feld); border-radius: var(--ecke); }
+.pv-andere { margin-top: 12px; }
+
+.konto-name { overflow-wrap: anywhere; }
+.konto-rollen { margin-top: 24px; }
+.konto-form.planung { grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 320px)); }
+form.planung.konto-form + .konto-form { justify-items: stretch; }
+.passwort-zeile { display: flex; gap: 8px; }
+.passwort-zeile input { flex: 1 1 0; width: 100%; min-width: 0; }
+.passwort-zeile button[type="button"] { flex: none; width: auto !important; }
+.passwort-zeile button[hidden] { display: none; }
+
+/* --- Durchsage --- */
+.durchsage { margin: 0 0 24px; padding: 18px 24px; border-radius: var(--ecke); background: var(--fehler); color: #fff; }
+.durchsage p { margin: 4px 0 0; font-family: var(--titel-schrift); font-size: clamp(1.35rem, 4vw, 2rem); font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
+form.durchsage-ende { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; margin: 0 0 36px !important; }
+
+/* --- Viele Spiele verschieben --- */
+form:is(.vs-formular, .vs-vorschau) { margin: 0; padding: 0; border: 0; background: none; box-shadow: none; }
+:is(.vs-formular, .vs-vorschau) > h2:first-of-type { margin-top: 0; }
+.vs-formular .termin-felder { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 12px 20px; margin-bottom: 14px; }
+.vs-formular .termin-felder :is(select, input) { width: 100%; }
+.vs-formular input:is([type="time"], [type="number"]) { min-height: 48px; padding: 8px 12px; border: 1px solid var(--linie-feld); border-radius: var(--ecke); background: var(--grund); color: var(--tinte); font: inherit; }
+.an .vs-wahl { display: flex; align-items: center; gap: 12px; min-height: 48px; margin: 0; font-size: 18px; font-weight: 400; cursor: pointer; }
+.vs-wahl input { accent-color: var(--akzent-dunkel); flex: none; width: 24px; height: 24px; margin: 0; }
+.vs-angabe { margin: 0 0 12px 36px; }
+.vs-frei { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.vs-frei input[type="number"] { width: 100px; }
+.vs-liste { margin: 0 0 24px; padding: 0; list-style: none; }
+.vs-liste li { display: flex; flex-direction: column; gap: 2px; margin: 0 0 12px; padding: 14px 16px 6px; border-left: 4px solid var(--linie); background: var(--flaeche); overflow-wrap: anywhere; }
+.vs-liste li.vs-anders { border-left-color: var(--warnung); background: var(--warnung-hell); }
+.vs-liste li.vs-problem { border-left-color: var(--fehler); background: var(--fehler-hell); }
+
+/* --- Änderungsprotokoll --- */
+.ae-vorgang { margin: 0 0 28px; padding: 0 0 20px; border-bottom: 1px solid var(--linie); }
+.ae-vorgang h2 { margin: 0 0 4px; overflow-wrap: anywhere; }
+.ae-vorgang .vs-liste { margin-bottom: 12px; }
+.ae-vorgang .vs-liste li { padding-bottom: 12px; }

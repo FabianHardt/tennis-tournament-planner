@@ -1,0 +1,79 @@
+{% extends "layout.html" %}
+{% set kategorie_leiste = false %}
+{% macro rollenwahl(id, gewaehlt) %}
+<select id="{{ id }}" name="rolle" required>
+  {% if gewaehlt not in rollen %}<option value="">Bitte wählen</option>{% endif %}
+  {% for schluessel, rolle in rollen.items() %}
+  <option value="{{ schluessel }}"{% if schluessel == gewaehlt %} selected{% endif %}>{{ rolle.name }}</option>
+  {% endfor %}
+</select>
+{% endmacro %}
+{% macro passwortfeld(id, text) %}
+<label for="{{ id }}">{{ text }}</label>
+<div class="passwort-zeile">
+  <input type="password" id="{{ id }}" name="passwort" minlength="{{ passwort_mindestens }}" required autocomplete="new-password" autocapitalize="none" spellcheck="false">
+  <button type="button" class="secondary" aria-controls="{{ id }}" aria-label="Passwort anzeigen" hidden>Anzeigen</button>
+</div>
+{% endmacro %}
+{% block title %}Konten{% endblock %}
+{% block buehne %}
+<h1>Konten</h1>
+<p class="buehne-unter">Wer sich anmelden kann und was er darf</p>
+{% endblock %}
+{% block content %}
+<div class="kasten">
+  <h2 class="section-title">Neues Konto</h2>
+  <form method="post" action="{{ url_for('konten.neu') }}" class="planung">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="form-group">
+      <label for="neu-name">Benutzername</label>
+      <input type="text" id="neu-name" name="name" value="{{ eingabe.name }}" maxlength="120" required autocomplete="off" autocapitalize="none" spellcheck="false">
+    </div>
+    <div class="form-group">
+      <label for="neu-rolle">Rolle</label>
+      {{ rollenwahl("neu-rolle", eingabe.rolle) }}
+    </div>
+    <div class="form-group">{{ passwortfeld("neu-passwort", "Passwort (mindestens " ~ passwort_mindestens ~ " Zeichen)") }}</div>
+    <div class="aktionen"><button type="submit">Konto anlegen</button></div>
+  </form>
+  <ul class="konto-rollen">
+    {% for rolle in rollen.values() %}
+    <li><strong>{{ rolle.name }}:</strong> {{ rolle.beschreibung }}</li>
+    {% endfor %}
+  </ul>
+</div>
+
+<h2>Alle Konten</h2>
+{% for konto in konten %}
+<div class="kasten" id="konto-{{ konto.id }}">
+  <h3 class="section-title konto-name">{{ konto.username }}{% if konto.id == current_user.id %} (du){% endif %}</h3>
+  <p>{{ rollen[konto.rolle].name if konto.rolle in rollen else "Unbekannte Rolle" }}
+    {%- if konto.gesperrt_am %} <span class="badge badge-danger">Gesperrt seit {{ konto.gesperrt_am.strftime("%d.%m.%Y") }}</span>{% endif %}</p>
+  <details>
+    <summary>Ändern</summary>
+    <form method="post" action="{{ url_for('konten.rolle', nummer=konto.id) }}" class="planung konto-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="form-group">
+        <label for="rolle-{{ konto.id }}">Rolle</label>
+        {{ rollenwahl("rolle-" ~ konto.id, konto.rolle) }}
+      </div>
+      <button type="submit" class="secondary">Rolle speichern</button>
+    </form>
+    <form method="post" action="{{ url_for('konten.passwort', nummer=konto.id) }}" class="planung konto-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="form-group">{{ passwortfeld("passwort-" ~ konto.id, "Neues Passwort") }}</div>
+      <button type="submit" class="secondary">Passwort setzen</button>
+    </form>
+    <form method="post" action="{{ url_for('konten.sperren', nummer=konto.id) }}" class="planung konto-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      {% if konto.gesperrt_am %}
+      <button type="submit" name="gesperrt" value="0" class="secondary">Entsperren</button>
+      {% else %}
+      <button type="submit" name="gesperrt" value="1" class="danger">Sperren</button>
+      {% endif %}
+    </form>
+  </details>
+</div>
+{% endfor %}
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='passwort.js') }}"></script>{% endblock %}

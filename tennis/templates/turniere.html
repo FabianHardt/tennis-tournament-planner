@@ -1,0 +1,51 @@
+{% extends "layout.html" %}
+{% set kategorie_leiste = false %}
+{% block title %}Turniere{% endblock %}
+{% block buehne %}
+<h1>Turniere</h1>
+<p class="buehne-unter">Neues Turnier beginnen und frühere ansehen</p>
+{% endblock %}
+{% block content %}
+<div class="kasten">
+  <h2 class="section-title">Aktuelles Turnier</h2>
+  <p><strong>{{ aktuell_name }}</strong></p>
+  <a href="{{ url_for('turniere.neu') }}" role="button">Neues Turnier beginnen</a>
+</div>
+
+<h2>Frühere Turniere</h2>
+{% for t, name in archive %}
+<div class="kasten">
+  <h3 class="section-title">{{ name }}</h3>
+  <p class="muted">Archiviert am {{ t.archiviert_am.strftime('%d.%m.%Y') }}, {{ 'für Korrekturen geöffnet' if t.geoeffnet_am else 'schreibgeschützt' }}. Nur Admins können es ansehen.</p>
+  <div class="aktionen">
+    <form method="post" action="{{ url_for('turniere.ansehen', nummer=t.id) }}" class="archiv-knoepfe">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit">Ansehen</button>
+      {% for ziel, text in [('siegerehrung', 'Siegerehrung'), ('tabellen', 'Tabellen'), ('endrunde', 'Endrunde'), ('spiele', 'Spiele')] %}
+      <button type="submit" name="ziel" value="{{ ziel }}" class="secondary">{{ text }}</button>
+      {% endfor %}
+    </form>
+  </div>
+  <div class="aktionen">
+    <form method="post" action="{{ url_for('turniere.oeffnen', nummer=t.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" name="auf" value="{{ '0' if t.geoeffnet_am else '1' }}" class="secondary">{{ 'Wieder sperren' if t.geoeffnet_am else 'Für Korrekturen öffnen' }}</button>
+    </form>
+  </div>
+  <details>
+    <summary>Endgültig löschen</summary>
+    <p>Löscht alle Teams, Spiele, Ergebnisse und Anmeldungen dieses Turniers. Das lässt sich nicht rückgängig machen. Die Spieler bleiben bis zum Ende der Löschfrist gespeichert.</p>
+    <form method="post" action="{{ url_for('turniere.loeschen', nummer=t.id) }}" class="planung">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="form-group">
+        <label for="loeschen-{{ t.id }}">Zur Bestätigung „{{ name }}“ eintippen</label>
+        <input type="text" id="loeschen-{{ t.id }}" name="name" autocomplete="off" required>
+      </div>
+      <button type="submit" class="danger">Endgültig löschen</button>
+    </form>
+  </details>
+</div>
+{% else %}
+<p class="muted">Noch keine. Wenn du ein neues Turnier beginnst, steht das bisherige hier.</p>
+{% endfor %}
+{% endblock %}

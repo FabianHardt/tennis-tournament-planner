@@ -1,0 +1,236 @@
+{% from "_plaetze.html" import plaetze_info, platz_auswahl %}
+<details class="section-box handy-zu" open{% if db_ko_matches %} data-handy-zu{% endif %}>
+  <summary class="section-title">Zeitplan der Endrunde</summary>
+  <p class="muted">
+    Die KO-Paarungen stehen erst nach der Gruppenphase fest. Damit der
+    <a href="{{ url_for('schedule.spielleiterplan_pdf') }}" target="_blank">Ablaufplan</a>
+    schon vorher vollständig ist, lassen sich Termine reservieren – mit der strukturellen
+    Bezeichnung („1. Gruppe A“, „Sieger Viertelfinale 1“). Sobald die echten Spiele
+    existieren, übernehmen sie beim Planen den passenden reservierten Termin.
+  </p>
+
+  {% if finale_start %}
+    <p class="hinweis">
+      <strong>Finale dieser Kategorie: {{ finale_start.strftime('%d.%m.%Y um %H:%M') }} Uhr.</strong>
+      Die Halbfinals werden dafür auf {{ halbfinale_start.strftime('%H:%M') }} Uhr gelegt (bei
+      knappen Plätzen rückt eine ganze Kategorie einen Slot davor), alle übrigen KO-Spiele
+      bis dahin abgeschlossen und gleichmäßig über die Zeit davor verteilt.
+      <a href="{{ url_for('divisions.divisions') }}">Termin ändern</a>
+    </p>
+  {% else %}
+    <p class="muted">
+      Für diese Kategorie ist kein fester Finaltermin hinterlegt – die KO-Runden laufen
+      direkt hintereinander durch. Unter
+      <a href="{{ url_for('divisions.divisions') }}">Kategorien</a> lässt sich eine feste
+      Uhrzeit für das Finale setzen, damit alle zuschauen können.
+    </p>
+  {% endif %}
+
+  {% set nur_hier = ("Achtung: Hier fehlen noch " ~ offen_hier ~ " Gruppenergebnisse!\n\n") if offen_hier else "" %}
+  {% set ueberall %}{% if offen_alle %}Achtung: Es fehlen noch Gruppenergebnisse: {% for name, n in offen_alle %}{{ name|safe }} ({{ n }}){{ ", " if not loop.last }}{% endfor %}!{% endif %}{% endset %}
+  {% set frage = "KO-Phase starten?\n\nPaarungen werden aus den aktuellen Gruppentabellen neu angelegt und alle Termine neu vergeben." %}
+
+  {# Ein Weg für den Normalfall: Paarungen anlegen und alles terminieren. Die drei
+     Einzelschritte bleiben darunter erhalten, sind aber eingeklappt. #}
+  <form method="post" action="{{ url_for('ko.ko_start') }}" class="kasten">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <h3>KO-Phase starten</h3>
+    <p class="muted">
+      Legt die Paarungen aus den Gruppentabellen an und vergibt in einem Zug alle Termine –
+      auch für Runden, deren Teilnehmer noch nicht feststehen. Das ist der normale Weg;
+      die Einzelschritte darunter braucht man nur für Sonderfälle.
+    </p>
+    <div class="plan-raster">
+      <label for="start_date_main">Start</label>
+      <span><input type="date" id="start_date_main" name="start_date" required>
+            <input type="time" id="start_time_main" name="start_time" required></span>
+      <label for="start_duration">Spieldauer</label>
+      <span><input type="number" id="start_duration" name="duration" min="15" max="240" value="{{ tournament_match_duration }}" required style="width: 6em;"> Minuten</span>
+      <label for="start_pause">Pause je Runde</label>
+      <span><input type="number" id="start_pause" name="pause" min="0" max="600" value="{{ tournament_ko_pause }}" style="width: 6em;"> Minuten</span>
+      <span>Plätze</span>
+      {{ plaetze_info(turnier_plaetze) }}
+    </div>
+    <label>
+      <input type="checkbox" name="gleichmaessig" checked> Gleichmäßig verteilen, damit auf der Anlage immer gespielt wird
+    </label>
+    <p class="muted">
+      Die Finals liegen am Ende des letzten Tages, die Halbfinals am Tag davor. Alle anderen Spiele füllen die
+      Zeit so, dass zu jeder Uhrzeit ähnlich viele Plätze belegt sind. Ohne Häkchen folgt Runde auf Runde.
+      {% if finalplan %}<br>Finals: {% for beginn, namen in finalplan %}<strong>{{ beginn.strftime('%d.%m. %H:%M') }} Uhr</strong> {{ namen|join(', ') }}{{ '; ' if not loop.last }}{% endfor %}.
+      <a href="{{ url_for('divisions.divisions') }}">Finaltermine ändern</a>{% endif %}
+    </p>
+    <label>
+      <input type="checkbox" name="mit_platzierung"> Platzierungsspiele mit einplanen
+    </label>
+    <label>
+      <input type="checkbox" name="alle_kategorien"> Für alle Kategorien statt nur diese
+    </label>
+    <button type="submit" name="vorschau" value="1" class="secondary">Vorschau</button>
+    <button type="submit"
+            onclick='return confirm((this.form.alle_kategorien.checked ? {{ ((ueberall|string ~ "\n\n") if offen_alle else "")|tojson }} : {{ nur_hier|tojson }}) + {{ frage|tojson }});'>
+      KO-Phase starten
+    </button>
+  </form>
+
+  <details>
+    <summary>Erweitert – einzelne Schritte</summary>
+
+  <form method="post" action="{{ url_for('ko.ko_generate') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <h3>Nur Paarungen erzeugen</h3>
+    <p class="muted">
+      Legt das Tableau aus den aktuellen Gruppentabellen neu an, ohne zu terminieren.
+      Bereits vergebene Termine bleiben je Runde erhalten.
+    </p>
+    <button type="submit" class="secondary">KO-Spiele erzeugen</button>
+  </form>
+
+  <div class="zwei-spalten">
+    <form method="post" action="{{ url_for('ko.ko_slots_reserve') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <h3>Termine reservieren</h3>
+      <div class="plan-raster">
+        <label for="slot_date">Start</label>
+        <span><input type="date" id="slot_date" name="start_date" required>
+              <input type="time" id="slot_time" name="start_time" required></span>
+        <label for="slot_duration">Spieldauer</label>
+        <span><input type="number" id="slot_duration" name="duration" min="15" max="240" value="{{ tournament_match_duration }}" required style="width: 6em;"> Minuten</span>
+        <label for="slot_pause">Pause je Runde</label>
+        <span><input type="number" id="slot_pause" name="pause" min="0" max="600" value="{{ tournament_ko_pause }}" style="width: 6em;"> Minuten</span>
+        <span>Plätze</span>
+        {{ plaetze_info(turnier_plaetze) }}
+      </div>
+      <label>
+        <input type="checkbox" name="mit_platzierung"> Platzierungsspiele mitreservieren
+      </label>
+      <div class="aktionen">
+        <button type="submit" class="secondary">Reservieren</button>
+        <button type="submit" formaction="{{ url_for('ko.ko_slots_reserve_all') }}"
+                onclick="return confirm('KO-Termine für ALLE Kategorien neu reservieren?\n\nBereits reservierte Termine der Kategorien werden dabei ersetzt.');">
+          Alle Kategorien reservieren
+        </button>
+      </div>
+      <small class="muted">Der Gesamtlauf synchronisiert die Runden über alle Kategorien – erst alle Viertelfinals, dann alle Halbfinals – und mischt sie je Zeitfenster über die Plätze.</small>
+    </form>
+
+    <form method="post" action="{{ url_for('ko.ko_plan') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <h3>KO-Spiele planen</h3>
+      <p class="muted">Verplant alle KO-Spiele ohne Termin. Reservierte Termine werden zuerst übernommen.</p>
+      <div class="plan-raster">
+        <label for="plan_date">Start</label>
+        <span><input type="date" id="plan_date" name="start_date" required>
+              <input type="time" id="plan_time" name="start_time" required></span>
+        <label for="plan_duration">Spieldauer</label>
+        <span><input type="number" id="plan_duration" name="duration" min="15" max="240" value="{{ tournament_match_duration }}" required style="width: 6em;"> Minuten</span>
+        <span>Plätze</span>
+        {{ plaetze_info(turnier_plaetze) }}
+      </div>
+      <div class="aktionen">
+        <button type="submit" class="secondary">Planen</button>
+        <button type="submit" formaction="{{ url_for('ko.ko_plan_all') }}"
+                onclick="return confirm('KO-Spiele ALLER Kategorien gemeinsam verplanen?\n\nSpiele mit bestehendem Termin bleiben unverändert.');">
+          Alle Kategorien planen
+        </button>
+      </div>
+      <small class="muted">Auch hier laufen die Runden über alle Kategorien im Gleichschritt, damit zu jeder Uhrzeit verschiedene Kategorien auf den Plätzen stehen.</small>
+    </form>
+  </div>
+
+  {# Notfall: löst alle Termine, ohne Paarungen oder Ergebnisse anzufassen. #}
+  <form method="post" action="{{ url_for('ko.ko_termine_reset') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <h3>Notfall: Termine zurücksetzen</h3>
+    <p class="muted">
+      Löst alle KO-Termine und Reservierungen, damit neu terminiert werden kann.
+      Paarungen und eingetragene Ergebnisse bleiben unverändert.
+    </p>
+    <label>
+      <input type="checkbox" name="alle_kategorien"> Für alle Kategorien statt nur diese
+    </label>
+    <button class="danger" type="submit"
+            onclick="return confirm('Alle KO-Termine zurücksetzen?\n\nPaarungen und Ergebnisse bleiben erhalten, nur Uhrzeiten und Plätze werden gelöscht.');">
+      Termine zurücksetzen
+    </button>
+  </form>
+  </details>
+
+  {% if ko_slots %}
+    <h3>Reservierte Termine ({{ ko_slots|length }})</h3>
+    <table class="table-compact karten-tabelle termin-tabelle">
+      <thead>
+        <tr><th style="width: 15em;">Termin</th><th style="width: 11em;">Platz</th><th>Runde</th><th>Voraussichtliche Paarung</th><th style="width: 9em;"></th></tr>
+      </thead>
+      <tbody>
+        {% for slot in ko_slots %}
+        <tr>
+          <td>
+            <input type="date" name="start_date" form="slot-form-{{ slot.id }}"
+                   value="{{ slot.start_time.strftime('%Y-%m-%d') if slot.start_time else '' }}" style="width: 9.5em;">
+            <input type="time" name="start_time" form="slot-form-{{ slot.id }}"
+                   value="{{ slot.start_time.strftime('%H:%M') if slot.start_time else '' }}" style="width: 5.5em;">
+          </td>
+          <td>{{ platz_auswahl(turnier_plaetze, slot.court, 'slot-form-' ~ slot.id) }}</td>
+          <td>{{ slot.label }}</td>
+          <td class="muted">{{ slot.team1_hint }} – {{ slot.team2_hint }}</td>
+          <td>
+            <form method="post" id="slot-form-{{ slot.id }}" action="{{ url_for('ko.ko_slot_edit', slot_id=slot.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" title="Termin speichern">Speichern</button>
+            </form>
+            <a role="button" class="secondary" href="{{ url_for('termine.termin', art='reservierung', nr=slot.id, next=url_for('ko.ko_view')) }}">Tauschen</a>
+            <form method="post" action="{{ url_for('ko.ko_slot_delete', slot_id=slot.id) }}" onsubmit='return confirm({{ ("Reservierung „" ~ slot.label ~ "“ entfernen?")|tojson }});'>
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="secondary" title="Reservierung entfernen">Entfernen</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <form method="post" action="{{ url_for('ko.ko_slots_clear') }}" onsubmit="return confirm('Alle reservierten KO-Termine entfernen?');">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="secondary">Alle Reservierungen entfernen</button>
+    </form>
+  {% endif %}
+
+  {% if db_ko_matches %}
+    <h3>Termine der KO-Spiele</h3>
+    <table class="table-compact karten-tabelle termin-tabelle">
+      <thead>
+        <tr><th style="width: 15em;">Termin</th><th style="width: 11em;">Platz</th><th>Runde</th><th>Paarung</th><th style="width: 5em;"></th></tr>
+      </thead>
+      <tbody>
+        {% for m in db_ko_matches %}
+        <tr>
+          {% if m.is_completed %}
+          <td>{{ m.start_time.strftime('%d.%m.%Y %H:%M') if m.start_time else '–' }}</td>
+          <td>{{ m.court or '–' }}</td>
+          {% else %}
+          <td>
+            <input type="date" name="start_date" form="ko-match-form-{{ m.id }}"
+                   value="{{ m.start_time.strftime('%Y-%m-%d') if m.start_time else '' }}" style="width: 9.5em;">
+            <input type="time" name="start_time" form="ko-match-form-{{ m.id }}"
+                   value="{{ m.start_time.strftime('%H:%M') if m.start_time else '' }}" style="width: 5.5em;">
+          </td>
+          <td>{{ platz_auswahl(turnier_plaetze, m.court, 'ko-match-form-' ~ m.id) }}</td>
+          {% endif %}
+          <td>{{ m.round_label or m.round_no }}</td>
+          <td>{{ tname(m.team1) }} – {{ tname(m.team2) }}</td>
+          <td>
+            {% if not m.is_completed %}
+            <form method="post" id="ko-match-form-{{ m.id }}" action="{{ url_for('schedule.match_time_edit', mid=m.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="next" value="{{ url_for('ko.ko_view') }}">
+              <button type="submit" title="Termin speichern">Speichern</button>
+            </form>
+            <a role="button" class="secondary" href="{{ url_for('termine.termin', art='spiel', nr=m.id, next=url_for('ko.ko_view')) }}">Tauschen</a>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% endif %}
+</details>

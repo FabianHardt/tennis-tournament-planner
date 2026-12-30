@@ -1,0 +1,37 @@
+{% extends "layout.html" %}
+{% set kategorie_leiste = false %}
+{% block title %}Vorschau der Endrunde{% endblock %}
+{% block buehne %}
+<h1>Vorschau der Endrunde</h1>
+<p class="buehne-unter">Noch ist nichts gespeichert.</p>
+{% endblock %}
+{% block content %}
+{% if warnungen or konflikte %}
+<div class="hinweis" role="alert">
+  {% if warnungen %}<p>{{ warnungen|join('; ') }}.</p>{% endif %}
+  {% if konflikte %}<p>{% for zeile in konflikte.splitlines() %}{{ zeile }}{% if not loop.last %}<br>{% endif %}{% endfor %}</p>{% endif %}
+</div>
+{% endif %}
+{% for tag, zeiten in tage %}
+<h2>{{ tag }}</h2>
+<table class="table-compact karten-tabelle">
+  <thead><tr><th>Beginn</th><th>Plätze belegt</th><th>Spiele</th></tr></thead>
+  <tbody>
+    {% for beginn, spiele in zeiten %}
+    <tr>
+      <td><strong>{{ beginn.strftime('%H:%M') }}</strong></td>
+      <td style="white-space: nowrap"><meter min="0" max="{{ anzahl_plaetze }}" value="{{ spiele|length }}"></meter> {{ spiele|length }} von {{ anzahl_plaetze }}</td>
+      <td>{% for name, kategorie in spiele %}{{ name }} ({{ kategorie }}){{ ', ' if not loop.last }}{% endfor %}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endfor %}
+<form method="post" action="{{ url_for('ko.ko_start') }}" class="aktionen">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  {% for name, wert in felder %}<input type="hidden" name="{{ name }}" value="{{ wert }}">
+  {% endfor %}
+  <button type="submit">So starten</button>
+  <a href="{{ url_for('ko.ko_view') }}" role="button" class="secondary">Abbrechen</a>
+</form>
+{% endblock %}

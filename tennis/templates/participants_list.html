@@ -1,0 +1,156 @@
+{% extends "layout.html" %}
+{% block buehne %}
+<h1>Teilnehmerliste</h1>
+<p class="buehne-unter">Startgeld je Spieler, zum Ausdrucken</p>
+{% endblock %}
+{% block content %}
+<style>.division-tab-strip { display: none !important; }</style>
+
+<style>
+  @media (max-width: 700px) { .tl-neben { display: none; } }
+</style>
+<form method="post" class="schlicht">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="titel-zeile">
+    <div class="aktionen">
+      <label>
+        Teambetrag (€):
+        <input type="number" step="0.01" min="0" name="team_fee" value="60">
+      </label>
+      <button type="submit" name="set_team_fee" value="1">
+        Teambeträge zuweisen
+      </button>
+      <span id="fee-hint">2er-Team: 30,00 €/P. &nbsp;·&nbsp; 3er-Team: 20,00 €/P.</span>
+    </div>
+    <a href="{{ url_for('schedule.participants_list_pdf') }}" role="button" class="secondary" target="_blank">
+        Als PDF
+      </a>
+  </div>
+
+  {% if divisions_data %}
+    {% for entry in divisions_data %}
+      {% set d = entry.division %}
+      {% set teams = entry.teams %}
+      {% set players = entry.players %}
+
+      {# Build players-by-team mapping for this division #}
+      {% set players_by_team = {} %}
+      {% for t in teams %}
+        {% for p in players %}
+          {% if t.player1_id == p.id or t.player2_id == p.id or (t.player3_id and t.player3_id == p.id) %}
+            {% set _ = players_by_team.setdefault(t.id, []).append(p) %}
+          {% endif %}
+        {% endfor %}
+      {% endfor %}
+
+      {# Collect IDs of players that appear in at least one team #}
+      {% set teamed_ids = [] %}
+      {% for tid, tp in players_by_team.items() %}
+        {% for p in tp %}
+          {% if p.id not in teamed_ids %}{% set _ = teamed_ids.append(p.id) %}{% endif %}
+        {% endfor %}
+      {% endfor %}
+
+      {# Division header row with colored left border #}
+      <h2 class="mit-punkt"><span class="farbpunkt" style="--punkt: {{ d.color or '#1bb4ba' }};"></span>{{ d.name }}</h2>
+
+      <table>
+        <thead>
+          <tr>
+            <th></th>
+            <th class="tl-neben">#</th>
+            <th>Name</th>
+            <th class="tl-neben">Team</th>
+            <th>Betrag (€)</th>
+          </tr>
+        </thead>
+        <tbody>
+          {# Teams with their players #}
+          {% for tid, team_players in players_by_team.items() %}
+            {% set team_obj = namespace(val=none) %}
+            {% for t in teams %}{% if t.id == tid %}{% set team_obj.val = t %}{% endif %}{% endfor %}
+            <tr class="team-zeile">
+              <td>
+                <input type="checkbox" class="team-select" data-team="{{ tid }}" data-div="{{ d.id }}"
+                       onclick="selectTeam('{{ tid }}', '{{ d.id }}')">
+              </td>
+              <td colspan="4">
+                {{ team_obj.val.name if team_obj.val else tid }}
+              </td>
+            </tr>
+            {% for p in team_players %}
+            <tr>
+              <td><input type="checkbox" name="selected_ids" value="{{ p.id }}" class="player-cb" data-team="{{ tid }}" data-div="{{ d.id }}"></td>
+              <td class="tl-neben">{{ p.id }}</td>
+              <td>{{ p.name }}</td>
+              <td class="tl-neben">{{ team_obj.val.name if team_obj.val else '' }}</td>
+              <td><input type="number" step="0.01" min="0" name="fee_{{ p.id }}" value="{{ p.fee }}"></td>
+            </tr>
+            {% endfor %}
+          {% endfor %}
+
+          {# Players not in any team in this division #}
+          {% set solo_players = [] %}
+          {% for p in players %}
+            {% if p.id not in teamed_ids %}
+              {% set _ = solo_players.append(p) %}
+            {% endif %}
+          {% endfor %}
+
+          {% if solo_players %}
+            <tr class="team-zeile"><td></td><td colspan="4">Ohne Team</td></tr>
+            {% for p in solo_players %}
+            <tr>
+              <td><input type="checkbox" name="selected_ids" value="{{ p.id }}" class="player-cb" data-div="{{ d.id }}"></td>
+              <td class="tl-neben">{{ p.id }}</td>
+              <td>{{ p.name }}</td>
+              <td class="tl-neben">&mdash;</td>
+              <td><input type="number" step="0.01" min="0" name="fee_{{ p.id }}" value="{{ p.fee }}"></td>
+            </tr>
+            {% endfor %}
+          {% endif %}
+
+          {% if players_by_team|length == 0 and solo_players|length == 0 %}
+            <tr><td colspan="5" class="muted">Keine Spieler vorhanden.</td></tr>
+          {% endif %}
+        </tbody>
+      </table>
+    {% endfor %}
+  {% else %}
+    <p class="muted">Keine Divisionen mit Teilnehmern vorhanden.</p>
+  {% endif %}
+
+  <div class="speicherleiste">
+    <button type="submit">Beträge speichern</button>
+  </div>
+</form>
+
+<p>Diese Liste ist druckfreundlich. Die Beträge können direkt bearbeitet werden.</p>
+
+<script>
+  function selectTeam(teamId, divId) {
+    const teamCb = document.querySelector(
+      `.team-select[data-team="${teamId}"][data-div="${divId}"]`
+    );
+    const checked = teamCb ? teamCb.checked : false;
+    document.querySelectorAll(
+      `.player-cb[data-team="${teamId}"][data-div="${divId}"]`
+    ).forEach(cb => { cb.checked = checked; });
+  }
+
+  // Update fee hint when team_fee input changes
+  const teamFeeInput = document.querySelector('input[name="team_fee"]');
+  const feeHint = document.getElementById('fee-hint');
+  if (teamFeeInput && feeHint) {
+    teamFeeInput.addEventListener('input', function () {
+      const v = parseFloat(this.value);
+      if (!isNaN(v) && v > 0) {
+        const fmt = (n) => n.toFixed(2).replace('.', ',');
+        feeHint.textContent = `2er-Team: ${fmt(v/2)} €/P. · 3er-Team: ${fmt(v/3)} €/P.`;
+      } else {
+        feeHint.textContent = '';
+      }
+    });
+  }
+</script>
+{% endblock %}

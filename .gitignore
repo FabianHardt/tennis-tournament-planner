@@ -1,0 +1,41 @@
+# Personenbezogene Daten (Teilnehmerlisten, Prod-Dumps) – nur lokal
+daten/
+*.xls*
+*.csv
+!tests/fixtures/TN-beispiel.csv
+*.sql
+*.dump
+
+# Lokale Datenbanken
+*.db
+*.db.*
+*.sqlite*
+
+# Secrets
+.env
+deploy/.env
+deploy/.env.deploy
+
+# Persönliche Einstellungen und Notizen
+.vscode/
+.claude/agent-memory/
+.claude/settings.local.json
+.claude/worktrees/
+
+# Python
+__pycache__/
+.pytest_cache/
+test-results/
+.coverage
+.coverage.*
+abdeckung*.json
+abdeckung.md
+htmlcov/
+venv/
+.venv/
+
+# Gebaute Handbücher (make docs)
+handbuch_build/
+.cache/
+
+.DS_Store

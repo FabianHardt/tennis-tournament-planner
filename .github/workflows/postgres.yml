@@ -1,0 +1,39 @@
+name: Postgres
+
+on:
+  workflow_call:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "tennis/models.py"
+      - "migrations/**"
+      - "scripts/test_postgres.sh"
+      - ".github/workflows/postgres.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: postgres-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  TZ: Europe/Berlin
+  PROZESSE: "2"
+
+jobs:
+  postgres:
+    name: ${{ github.event_name == 'pull_request' && 'Migrationen' || 'Migrationen und Tests' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - run: pip install -r requirements-dev.txt
+      - run: scripts/test_postgres.sh ${{ github.event_name == 'pull_request' && 'migrationen' || '' }}

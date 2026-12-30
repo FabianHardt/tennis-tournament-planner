@@ -1,0 +1,22 @@
+{% from "_partie.html" import tafel_zeilen, ergebnis_link with context %}
+{% from "_termin.html" import termin_link %}
+{% macro ko_karte(s) %}
+{% set m = s.match %}
+<article class="tafel{% if m and m.is_completed %} fertig{% elif not m %} platzhalter{% endif %}{% if s.name == 'Finale' %} finale{% endif %}"{% if m %} id="spiel-{{ m.id }}"{% endif %}>
+  <div class="tafel-kopf">
+    <b>{{ s.name }}</b>
+    <span>{{ kurz_wann_und_wo(s.start_time, platzsicht.platz(s.court, m.aufgerufener_platz if m else none), ca if not (m and m.is_completed)) }}</span>
+  </div>
+  {% if m %}{{ tafel_zeilen(m) }}
+  {% else %}{% for hinweis in s.teams %}<div class="tafel-zeile"><span class="tafel-team">{{ hinweis }}</span></div>{% endfor %}{% endif %}
+  {% if s.weg and not (m and m.is_completed) %}
+  <div class="tafel-weg">Sieger → {{ s.weg }}{% if s.weg_zeit %}, {{ ca }}{{ s.weg_zeit.strftime('%H:%M') }} Uhr{% endif %}</div>
+  {% endif %}
+  {% if darf("ergebnisse") and m %}
+  {% set hier = url_for('ko.ko_view') ~ '#spiel-' ~ m.id %}
+  <div class="tafel-aktionen">{{ ergebnis_link(m, hier) }}{% if darf("spielplan") and not m.is_completed %}{{ termin_link('spiel', m.id, hier) }}{% endif %}</div>
+  {% elif darf("spielplan") and s.reservierung %}
+  <div class="tafel-aktionen">{{ termin_link('reservierung', s.reservierung.id, url_for('ko.ko_view')) }}</div>
+  {% endif %}
+</article>
+{% endmacro %}

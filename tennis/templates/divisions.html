@@ -1,0 +1,101 @@
+{% extends "layout.html" %}
+{% macro formate(wert) %}
+{% for wahl, name in [('best_of_3', 'Best of 3'), ('long_to_9', 'Langer Satz bis 9'), ('one_set', '1 Satz'), ('match_tiebreak', 'Match-Tiebreak'), ('short_sets_4', 'Kurzsets bis 4')] %}
+<option value="{{ wahl }}"{% if wert == wahl %} selected{% endif %}>{{ name }}</option>
+{% endfor %}
+{% endmacro %}
+{% macro feld(d, ziel, name) %}
+<form method="post" action="{{ url_for('divisions.' ~ ziel, division_id=d.id) }}" class="form-group">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label for="{{ ziel }}-{{ d.id }}">{{ name }}</label>
+  {{ caller(ziel ~ '-' ~ d.id) }}
+</form>
+{% endmacro %}
+{% block buehne %}
+<h1>Kategorien</h1>
+<p class="buehne-unter">Kategorien des Turniers anlegen und einstellen</p>
+{% endblock %}
+{% block content %}
+<div class="kasten">
+  <h2 class="section-title">Neue Kategorie</h2>
+  <form method="post" class="planung">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="form-group">
+      <label for="category-name">Kategoriename</label>
+      <input type="text" id="category-name" name="name" maxlength="120" placeholder="z. B. Damen 40" required />
+    </div>
+    <div class="form-group">
+      <label for="category-color">Farbe</label>
+      <input type="color" id="category-color" name="color" value="#26c6da" />
+    </div>
+    <button type="submit">Anlegen</button>
+  </form>
+</div>
+
+{% for d in divisions %}
+<article class="kategorie">
+  <h2 class="mit-punkt"><span class="farbpunkt" style="--punkt: {{ d.color or '#1bb4ba' }};"></span>{{ d.name }}
+    {% if active_division and d.id == active_division.id %}<span class="badge badge-primary">gerade ausgewählt</span>{% endif %}</h2>
+  <div class="kategorie-felder">
+    {% call(id) feld(d, 'update_division_meta', 'Disziplin') %}
+    <input type="hidden" name="age_class" value="{{ d.age_class or '' }}">
+    <select id="{{ id }}" name="discipline" onchange="this.form.submit()">
+      <option value=""{% if not d.discipline %} selected{% endif %}>–</option>
+      {% for wahl in ['Herren Einzel', 'Herren Doppel', 'Damen Einzel', 'Damen Doppel', 'Mixed'] %}
+      <option value="{{ wahl }}"{% if d.discipline == wahl %} selected{% endif %}>{{ 'Mixed Doppel' if wahl == 'Mixed' else wahl }}</option>
+      {% endfor %}
+    </select>
+    {% endcall %}
+    <form method="post" action="{{ url_for('divisions.update_division_meta', division_id=d.id) }}" class="form-group">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="discipline" value="{{ d.discipline or '' }}">
+      <label for="altersklasse-{{ d.id }}">Altersklasse</label>
+      <input type="text" id="altersklasse-{{ d.id }}" name="age_class" value="{{ d.age_class or '' }}" maxlength="30" placeholder="z. B. Ü35" onchange="this.form.submit()">
+    </form>
+    {% call(id) feld(d, 'update_division_scoring_format', 'Spielformat Gruppe') %}
+    <select id="{{ id }}" name="scoring_format" onchange="this.form.submit()">{{ formate(d.scoring_format or 'best_of_3') }}</select>
+    {% endcall %}
+    {% call(id) feld(d, 'update_division_ko_scoring_format', 'Spielformat Endrunde') %}
+    <select id="{{ id }}" name="ko_scoring_format" onchange="this.form.submit()">
+      <option value=""{% if not d.ko_scoring_format %} selected{% endif %}>wie Gruppe</option>
+      {{ formate(d.ko_scoring_format) }}
+    </select>
+    {% endcall %}
+    {% call(id) feld(d, 'update_division_ko_per_group', 'Weiter je Gruppe') %}
+    <input type="number" id="{{ id }}" name="ko_per_group" value="{{ d.ko_per_group or 2 }}" min="2" max="8" step="2" onchange="this.form.submit()">
+    {% endcall %}
+    {% call(id) feld(d, 'update_division_minimum_age', 'Mindestalter Team (Jahre)') %}
+    <input type="number" id="{{ id }}" name="minimum_team_age" value="{{ d.minimum_team_age or 0 }}" min="0" max="200" onchange="this.form.submit()">
+    {% endcall %}
+    {% call(id) feld(d, 'update_division_finale_start', 'Finaltermin') %}
+    {# Erst absenden, wenn beide Felder gefüllt sind – sonst würde die Eingabe des
+       einen Feldes den noch leeren Partner als „Termin löschen“ abschicken. #}
+    <span class="datum-zeit" title="Die Halbfinals liegen automatisch davor, alle übrigen KO-Spiele sind bis dahin durch.">
+      <input type="date" id="{{ id }}" name="finale_date" value="{{ d.finale_start.strftime('%Y-%m-%d') if d.finale_start else '' }}" onchange="if (this.form.finale_date.value && this.form.finale_time.value) this.form.submit()">
+      <input type="time" name="finale_time" aria-label="Uhrzeit des Finales" value="{{ d.finale_start.strftime('%H:%M') if d.finale_start else '' }}" onchange="if (this.form.finale_date.value && this.form.finale_time.value) this.form.submit()">
+      {% if d.finale_start %}<button type="submit" name="loeschen" value="1" class="secondary" title="Finaltermin entfernen" aria-label="Finaltermin entfernen">✕</button>{% endif %}
+    </span>
+    {% endcall %}
+    {% call(id) feld(d, 'update_division_color', 'Farbe') %}
+    <input type="color" id="{{ id }}" name="color" value="{{ d.color or '#26c6da' }}" onchange="this.form.submit()">
+    {% endcall %}
+  </div>
+  <div class="aktionen">
+    <form method="post" action="{{ url_for('divisions.delete_division', division_id=d.id) }}"
+          onsubmit='return confirm({{ ("Kategorie „" ~ d.name ~ "“ löschen?")|tojson }});'>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="force" value="0">
+      <button type="submit" class="secondary">Löschen</button>
+    </form>
+    <form method="post" action="{{ url_for('divisions.delete_division', division_id=d.id) }}"
+          onsubmit='return confirm({{ ("Kategorie „" ~ d.name ~ "“ MIT ALLEN DATEN unwiderruflich löschen?\n\nDies löscht alle Spieler, Teams, Gruppen, Spiele und Ergebnisse dieser Kategorie.")|tojson }});'>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="force" value="1">
+      <button type="submit" class="secondary gefahr">Mit allen Daten löschen</button>
+    </form>
+  </div>
+</article>
+{% else %}
+<p class="muted">Noch keine Kategorien.</p>
+{% endfor %}
+{% endblock %}

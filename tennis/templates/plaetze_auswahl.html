@@ -1,0 +1,32 @@
+{% extends "layout.html" %}
+{% set kategorie_leiste = false %}
+{% block title %}Spiel für {{ platz }}{% endblock %}
+{% block buehne %}<h1>Spiel für {{ platz }}</h1>{% endblock %}
+{% block content %}
+{% macro wahl(z) %}
+{% set inhalt %}<strong>{{ z.team1 }} gegen {{ z.team2 }}</strong> <span>{{ z.division.name if z.division }} · {{ z.label }}</span> <span>{{ wann_und_wo(z.start_time, z.match.court) }}</span>{% endset %}
+{% if z.hindernis %}
+<div class="pv-gesperrt">{{ inhalt }} <span class="pv-grund">{{ z.hindernis }}</span></div>
+{% else %}
+<form method="post" action="{{ url_for('platzvergabe.aufrufen') }}" class="schlicht">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="platz" value="{{ platz }}">
+  <input type="hidden" name="spiel" value="{{ z.wert }}">
+  {% if z.hinweise %}<input type="hidden" name="trotzdem" value="1">{% endif %}
+  <button type="submit" class="secondary termin-vorschlag">{{ inhalt }}{% for satz in z.hinweise %} <span class="pv-grund">{{ satz }}</span>{% endfor %}{% if z.hinweise %} <strong>Trotzdem aufrufen</strong>{% endif %}</button>
+</form>
+{% endif %}
+{% endmacro %}
+<div class="an">
+  <h2>Heute geplant</h2>
+  {% if heute %}<p>Antippen ruft das Spiel auf {{ platz }} auf.</p>{% endif %}
+  {% for z in heute %}{{ wahl(z) }}{% else %}<p class="hinweis">Für heute ist kein offenes Spiel mehr geplant.</p>{% endfor %}
+  {% if andere %}
+  <details>
+    <summary>Andere Tage und Spiele ohne Termin ({{ andere | length }})</summary>
+    <div class="pv-andere">{% for z in andere %}{{ wahl(z) }}{% endfor %}</div>
+  </details>
+  {% endif %}
+  <a href="{{ url_for('platzvergabe.plaetze') }}" role="button" class="secondary an-gross">Zurück</a>
+</div>
+{% endblock %}

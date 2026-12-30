@@ -1,0 +1,94 @@
+{% extends "layout.html" %}
+{% from "_plaetze.html" import platz_auswahl %}
+{% set kategorie_leiste = false %}
+{% block title %}Ändern / Tauschen{% endblock %}
+{% block buehne %}<h1>Ändern / Tauschen</h1>{% endblock %}
+{% block content %}
+<div class="an">
+  <h2>{{ name }}</h2>
+  <p>Bisher: <strong>{{ wann_und_wo(eintrag.start_time, eintrag.court) }}</strong></p>
+  {% if darf("aenderungen") %}<p><a class="ziel" href="{{ url_for('aenderungen.liste', spiel=art ~ '-' ~ eintrag.id) }}">Bisherige Änderungen</a></p>{% endif %}
+
+  <h2>Termin mit einem anderen Spiel tauschen</h2>
+  {% if partner %}
+  <p>Beide Spiele tauschen Uhrzeit und Platz.</p>
+  <form method="post" class="schlicht">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="next" value="{{ ziel }}">
+    {% for wert, partner_name, p in partner %}
+    <button type="submit" name="mit" value="{{ wert }}" class="secondary termin-vorschlag"><strong>{{ wann_und_wo(p.start_time, p.court) }}</strong> <span>{{ partner_name }}</span></button>
+    {% endfor %}
+  </form>
+  {% else %}<p class="hinweis">{{ kein_partner }}</p>{% endif %}
+
+  <h2>Auf einen freien Termin legen</h2>
+  {% for beginn, platz in frei %}
+  <form method="post" class="schlicht">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="next" value="{{ ziel }}">
+    <input type="hidden" name="start_date" value="{{ beginn.strftime('%Y-%m-%d') }}">
+    <input type="hidden" name="start_time" value="{{ beginn.strftime('%H:%M') }}">
+    <input type="hidden" name="court" value="{{ platz }}">
+    <button type="submit" class="secondary termin-vorschlag"><strong>{{ wann_und_wo(beginn, platz) }}</strong></button>
+  </form>
+  {% else %}<p class="hinweis">{{ nichts_frei }}</p>{% endfor %}
+
+  {% if hat_folge %}
+  <h2>Mit den folgenden Runden verschieben</h2>
+  {% if ketten %}<p>Spiele, die auf dieses warten, rücken mit nach hinten.</p>{% endif %}
+  {% for beginn, platz, folgen in ketten %}
+  <form method="post" class="schlicht">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="next" value="{{ ziel }}">
+    <input type="hidden" name="mit_folge" value="1">
+    <input type="hidden" name="start_date" value="{{ beginn.strftime('%Y-%m-%d') }}">
+    <input type="hidden" name="start_time" value="{{ beginn.strftime('%H:%M') }}">
+    <input type="hidden" name="court" value="{{ platz }}">
+    <button type="submit" class="secondary termin-vorschlag"><strong>{{ wann_und_wo(beginn, platz) }}</strong>{% for folge_name, b, p in folgen %} <span>Dann {{ folge_name }}: {{ wann_und_wo(b, p) }}</span>{% endfor %}</button>
+  </form>
+  {% else %}<p class="hinweis">{{ keine_kette }}</p>{% endfor %}
+  {% endif %}
+
+  <h2>Termin selbst eintragen</h2>
+  <form method="post" class="schlicht" id="termin-selbst">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="next" value="{{ ziel }}">
+    <div class="termin-felder">
+      <label>Datum <input type="date" name="start_date" value="{{ eintrag.start_time.strftime('%Y-%m-%d') if eintrag.start_time else '' }}"></label>
+      <label>Uhrzeit <input type="time" name="start_time" value="{{ eintrag.start_time.strftime('%H:%M') if eintrag.start_time else '' }}"></label>
+      <label>Platz {{ platz_auswahl(plaetze, eintrag.court, 'termin-selbst') }}</label>
+    </div>
+    <p>Ohne Datum und Uhrzeit wird der Termin entfernt.</p>
+    <button type="submit" class="an-gross">Weiter</button>
+  </form>
+
+  {% if gegner.moeglich %}
+  <h2>Gegner tauschen</h2>
+  <p>Zwei offene Spiele dieser Runde tauschen je {{ 'ein Paar' if art == 'freizeit' else 'ein Team' }}. Uhrzeit und Platz bleiben beim Spiel.</p>
+  {% for seite, anderes, andere_seite, neu, wiedersehen in neue_gegner %}
+  <form method="post" class="schlicht">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="next" value="{{ ziel }}">
+    <input type="hidden" name="seite" value="{{ seite + 1 }}">
+    <button type="submit" name="gegen" value="{{ anderes.id }}-{{ andere_seite + 1 }}" class="secondary termin-vorschlag"><strong>{{ paarung(neu[eintrag]) }}</strong> <span>Dafür {{ paarung(neu[anderes]) }} ({{ spiel_mit_termin(anderes) }})</span>{% if wiedersehen %} <span>Achtung: Wiedersehen</span>{% endif %}</button>
+  </form>
+  {% else %}<p class="hinweis">{{ kein_gegner }}</p>{% endfor %}
+  {% if gegner.partner %}
+  <form method="post" class="schlicht" id="gegner-selbst">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="next" value="{{ ziel }}">
+    <div class="termin-felder untereinander">
+      <label>Aus diesem Spiel <select name="seite">
+        {% for s in seiten(eintrag) %}<option value="{{ loop.index }}"{% if loop.last %} selected{% endif %}>{{ seitenname(s) }}</option>{% endfor %}
+      </select></label>
+      <label>Tauscht mit <select name="gegen">
+        {% for p in gegner.partner %}{% for s in seiten(p) %}<option value="{{ p.id }}-{{ loop.index }}">{{ seitenname(s) }}</option>{% endfor %}{% endfor %}
+      </select></label>
+    </div>
+    <button type="submit" class="an-gross">Weiter</button>
+  </form>
+  {% endif %}
+  {% endif %}
+  <a href="{{ ziel }}" role="button" class="secondary an-gross">Zurück</a>
+</div>
+{% endblock %}

@@ -1,0 +1,185 @@
+{% extends "layout.html" %}
+{% block buehne %}
+<h1>Teams</h1>
+<p class="buehne-unter">Teams bilden, auslosen und benennen</p>
+{% endblock %}
+{% block content %}
+
+<div class="aktionen"><a href="{{ url_for('groups.groups') }}" role="button" class="secondary">Gruppen verwalten</a></div>
+{% if darf("teilnehmer") %}
+
+{% if schedule_locked %}
+<div class="hinweis gesperrt">
+  <h2 class="section-title">Der Spielplan steht schon</h2>
+  <p>Neue Teams anlegen, Teams löschen und das automatische Losen sind gesperrt, solange der Spielplan besteht. <strong>Weiter möglich:</strong> Teamname ändern sowie die Aufstellung anpassen – also einen Spieler 1:1 austauschen (z.&nbsp;B. bei Verletzung oder Krankheit) oder ein Zweierteam auf drei Spieler erweitern. Der Spielplan bleibt dabei unverändert.</p>
+</div>
+{% endif %}
+
+<div class="aktionen">
+  <form method="post" action="{{ url_for('teams.teams_auto_draw') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit" {% if schedule_locked %}disabled{% endif %} {% if not schedule_locked %}onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 4px 12px rgba(0, 152, 167, 0.3)';"{% endif %}>Teams automatisch losen</button>
+  </form>
+  <form method="post" action="{{ url_for('teams.teams_reset') }}" onsubmit="return confirm('Teams und Spielplan zurücksetzen?');">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="danger" type="submit" {% if schedule_locked %}disabled{% endif %} {% if not schedule_locked %}onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 4px 12px rgba(255, 107, 107, 0.3)';"{% endif %}>Teams zurücksetzen</button>
+  </form>
+</div>
+
+<div class="kasten">
+  <h2 class="section-title">Team von Hand anlegen</h2>
+  {% if active_division and active_division.minimum_team_age %}
+  <p>
+    Mindestalterssumme für diese Kategorie: <strong>{{ active_division.minimum_team_age }} Jahre</strong>
+  </p>
+  {% endif %}
+  {% if geschlecht_hinweis %}
+  <p>{{ geschlecht_hinweis }}</p>
+  {% endif %}
+  <form method="post" action="{{ url_for('teams.teams_create') }}" class="planung">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% if active_division and active_division.discipline == 'Mixed' %}
+    {# Mixed: Spieler 1 = Mann, Spieler 2 = Frau #}
+    <div class="form-group">
+      <label for="player1">Spieler 1 – Mann (Pflicht)</label>
+      <select id="player1" name="player1" required {% if schedule_locked %}disabled{% endif %}>
+        <option value="" disabled selected>– auswählen –</option>
+        {% for p in available_players_men %}
+          <option value="{{ p.id }}">{{ p.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-group">
+      <label for="player2">Spieler 2 – Frau (Pflicht)</label>
+      <select id="player2" name="player2" required {% if schedule_locked %}disabled{% endif %}>
+        <option value="" disabled selected>– auswählen –</option>
+        {% for p in available_players_women %}
+          <option value="{{ p.id }}">{{ p.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    {% else %}
+    <div class="form-group">
+      <label for="player1">Spieler 1 (Pflicht)</label>
+      <select id="player1" name="player1" required {% if schedule_locked %}disabled{% endif %}>
+        <option value="" disabled selected>– auswählen –</option>
+        {% for p in available_players %}
+          <option value="{{ p.id }}">{{ p.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-group">
+      <label for="player2">Spieler 2 (Pflicht)</label>
+      <select id="player2" name="player2" required {% if schedule_locked %}disabled{% endif %}>
+        <option value="" disabled selected>– auswählen –</option>
+        {% for p in available_players %}
+          <option value="{{ p.id }}">{{ p.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    {% endif %}
+    <div class="form-group">
+      <label for="player3">Spieler 3 (Optional)</label>
+      <select id="player3" name="player3" {% if schedule_locked %}disabled{% endif %}>
+        <option value="" selected>– keiner –</option>
+        {% for p in (available_players or (available_players_men or []) + (available_players_women or [])) %}
+          <option value="{{ p.id }}">{{ p.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-group">
+      <label for="team-name">Teamname (Optional)</label>
+      <input type="text" id="team-name" name="team_name" maxlength="200" placeholder="z. B. Max & Moritz" {% if schedule_locked %}disabled{% endif %} />
+    </div>
+    {% if meldefrist %}
+    <label><input type="checkbox" name="trotzdem" value="1" required> Die Meldefrist ist am {{ meldefrist.strftime('%d.%m.%Y um %H:%M') }} Uhr abgelaufen. Trotzdem anmelden</label>
+    {% endif %}
+    <button type="submit" {% if schedule_locked %}disabled{% endif %} {% if not schedule_locked %}onmouseover="this.style.background='#004d54'; this.style.transform='translateY(-2px)';"{% endif %}>Team anlegen</button>
+  </form>
+</div>
+
+{% else %}
+<p>Nur die Turnierleitung kann Teams erstellen/löschen.</p>
+{% endif %}
+
+<table class="karten-tabelle team-tabelle">
+  <thead>
+    <tr><th>#</th><th>{% if is_singles %}Spieler{% else %}Team{% endif %}</th>{% if not is_singles %}<th>Spieler</th>{% endif %}<th>Alter (2 jüngste)</th><th>Gruppe</th><th>Aktion</th></tr>
+  </thead>
+  <tbody>
+    {% for t in teams %}
+    {% set age_sum = t.get_youngest_two_age_sum(jahr) %}
+    {% set min_age = active_division.minimum_team_age or 0 %}
+    {% set is_below_minimum = age_sum and min_age > 0 and age_sum < min_age %}
+    <tr{% if is_below_minimum %} class="auffaellig"{% endif %}>
+      <td class="nur-desktop">{{ loop.index }}</td>
+      <td>
+        {% if not is_singles and darf("teilnehmer") %}
+        <form method="post" action="{{ url_for('teams.rename_team', tid=t.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="text" name="team_name" maxlength="200" value="{{ t.name }}" required>
+          <button type="submit" class="secondary">Speichern</button>
+        </form>
+        {% else %}
+        {{ tname(t) }}
+        {% endif %}
+      </td>
+      {% if not is_singles %}
+      <td>
+        {% if darf("teilnehmer") %}
+        {% set is_mixed = active_division and active_division.discipline == 'Mixed' %}
+        {% set cands1 = available_players_men if is_mixed else available_players %}
+        {% set cands2 = available_players_women if is_mixed else available_players %}
+        {% set cands3 = available_players if not is_mixed else (available_players_men or []) + (available_players_women or []) %}
+        <form method="post" action="{{ url_for('teams.update_team_members', tid=t.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          {% for slot, current, cands in [(1, t.player1, cands1), (2, t.player2, cands2), (3, t.player3, cands3)] %}
+          <select name="player{{ slot }}">
+            {% if slot == 3 %}<option value="" {% if not current %}selected{% endif %}>– kein 3. Spieler –</option>{% endif %}
+            {% if current %}
+              <option value="{{ current.id }}" selected>{{ current.name }}{% if current.get_age(jahr) %} ({{ current.get_age(jahr) }}){% endif %}</option>
+            {% endif %}
+            {% for p in cands or [] %}
+              {% if not current or p.id != current.id %}
+              <option value="{{ p.id }}">{{ p.name }}{% if p.get_age(jahr) %} ({{ p.get_age(jahr) }}){% endif %}</option>
+              {% endif %}
+            {% endfor %}
+          </select>
+          {% endfor %}
+          <button type="submit" class="secondary" title="Aufstellung übernehmen">Speichern</button>
+        </form>
+        {% else %}
+        {% if t.player1 %}{{ t.player1.name }}{% if t.player1.get_age(jahr) %} ({{ t.player1.get_age(jahr) }}){% endif %}{% endif %}
+        {% if t.player2 %}&amp; {{ t.player2.name }}{% if t.player2.get_age(jahr) %} ({{ t.player2.get_age(jahr) }}){% endif %}{% endif %}
+        {% if t.player3 %}&amp; {{ t.player3.name }}{% if t.player3.get_age(jahr) %} ({{ t.player3.get_age(jahr) }}){% endif %}{% endif %}
+        {% endif %}
+      </td>
+      {% endif %}
+      <td>
+        {% if age_sum %}
+          <strong>{{ age_sum }}</strong>
+          {% if is_below_minimum %}
+            <span class="merker">unter {{ min_age }}</span>
+          {% endif %}
+        {% else %}
+          <span class="muted">-</span>
+        {% endif %}
+      </td>
+      <td>{{ t.group.name if t.group else '-' }}</td>
+      <td>
+        {% if darf("teilnehmer") %}
+        <form method="post" action="{{ url_for('teams.delete_team', tid=t.id) }}" onsubmit="return confirm('Team löschen? Der Spielplan wird zurückgesetzt.');">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="secondary" type="submit" {% if schedule_locked %}disabled{% endif %} {% if not schedule_locked %}onmouseover="this.style.background='#ff5252'; this.style.transform='translateY(-2px)';"{% endif %}>Löschen</button>
+        </form>
+        {% else %}
+          <span class="muted">nur Admin</span>
+        {% endif %}
+      </td>
+    </tr>
+    {% else %}
+    <tr><td colspan="6" class="muted">Noch keine Teams. Füge Spieler hinzu und nutze „Teams automatisch losen“ oder die manuelle Erstellung.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

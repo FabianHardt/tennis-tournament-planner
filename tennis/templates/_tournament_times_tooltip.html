@@ -1,0 +1,21 @@
+{% macro tournament_times_tooltip(tournament_day_times, tournament_start_date, tournament_end_date, tournament_daily_start_time, tournament_daily_end_time) %}
+{% set has_config = tournament_daily_start_time and tournament_daily_end_time %}
+{% if has_config or tournament_day_times %}
+<span class="tt-wrap" tabindex="0" role="note" aria-label="Eingestellte Spielzeiten">
+  <span class="tt-icon" aria-hidden="true">i</span>
+  <span class="tt-box">
+    <strong>Eingestellte Spielzeiten</strong>
+    {% if tournament_start_date and tournament_end_date %}
+    <span>{{ tournament_start_date.split('-')|reverse|join('.') }} – {{ tournament_end_date.split('-')|reverse|join('.') }}</span>
+    {% endif %}
+    {% if tournament_day_times %}
+      {% for day in tournament_day_times %}
+      <span class="tt-tag"><span>{{ day.date.split('-')|reverse|join('.') }}</span><span>{{ day.start }} – {{ day.end }}</span></span>
+      {% endfor %}
+    {% elif has_config %}
+      <span>Alle Tage: {{ tournament_daily_start_time }} – {{ tournament_daily_end_time }}</span>
+    {% endif %}
+  </span>
+</span>
+{% endif %}
+{% endmacro %}

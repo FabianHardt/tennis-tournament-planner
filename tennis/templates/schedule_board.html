@@ -1,0 +1,61 @@
+{% extends "layout.html" %}
+{% from "_partie.html" import ansicht with context %}
+{% block buehne %}
+<h1>Spielplan</h1>
+{% if active_division %}<p class="buehne-unter">{{ active_division.name }}{% if active_division.discipline and active_division.discipline != active_division.name %} · {{ active_division.discipline }}{% endif %}</p>{% endif %}
+{{ ansicht('gruppe') }}
+{% endblock %}
+{% block content %}
+{# Die Kreuztabelle nennt Teams in den Spalten nur mit ihrer Nummer: Mit vollen
+   Doppelnamen wäre sie mehrfach so breit wie der Schirm. #}
+{% for board in boards %}
+<section class="gruppe">
+  <h2 class="gruppe-titel"><span class="nur-vorlesen">{{ board.name }}</span><span aria-hidden="true">{{ board.name | replace('Gruppe ', '') }}</span></h2>
+  <div class="gruppe-inhalt">
+    <table class="stand">
+      <thead><tr><th>Platz</th><th>Team</th><th class="nur-desktop">Siege</th><th>Punkte</th><th>Differenz</th></tr></thead>
+      <tbody>
+        {% for z in board.stand %}
+        <tr><td>{{ loop.index }}</td><td>{{ z.team_name }}{% if kennzeichen.get(z.team_id) == 'sicher' %} <span class="weiter ja">sicher weiter</span>{% elif kennzeichen.get(z.team_id) %} <span class="weiter">nicht mehr möglich</span>{% endif %}</td><td class="nur-desktop">{{ z.wins }}</td><td><strong>{{ z.points }}</strong></td><td>{{ '%+d' | format(z.set_diff) if z.set_diff else 0 }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <table class="kreuz">
+      <thead><tr><th>Wer gegen wen</th>{% for _ in board.teams %}<th>{{ loop.index }}</th>{% endfor %}</tr></thead>
+      <tbody>
+        {% for t1 in board.teams %}
+        <tr>
+          <th scope="row"><span class="kreuz-nr">{{ loop.index }}</span>{{ tname(t1) }}</th>
+          {% for t2 in board.teams %}
+          {% if t1 == t2 %}<td class="selbst"></td>
+          {% else %}
+          {% set m = board.matches | selectattr('team1_id', 'in', (t1.id, t2.id)) | selectattr('team2_id', 'in', (t1.id, t2.id)) | first %}
+          {% if not m %}<td></td>
+          {% else %}
+          {% set gedreht = m.team1_id != t1.id %}
+          {% set gewonnen = m.is_completed and sieger(m) == ('team2' if gedreht else 'team1') %}
+          <td class="{{ 'gewonnen' if gewonnen else 'offen' if not m.is_completed }}">
+            {% if darf("ergebnisse") %}<a href="{{ url_for('schedule.match_edit', mid=m.id, next=url_for('schedule.schedule_board')) }}" title="Ergebnis {{ 'ändern' if m.is_completed else 'eintragen' }}">{% endif %}
+            {% if m.is_completed %}
+            {% if gewonnen and (m.result_type or 'normal') != 'normal' %}<span>Sieg</span>{% endif %}
+            {% for satz in ergebnis(m, gedreht=gedreht).split(' / ') %}<span>{{ satz }}</span>{% endfor %}
+            {% elif m.start_time %}<span>{{ m.start_time.strftime('%d.%m.') }}</span><span>{{ ca }}{{ m.start_time.strftime('%H:%M') }}</span>
+            {% else %}<span>offen</span>{% endif %}
+            {% set platz = platzsicht.platz(m.court, m.aufgerufener_platz) %}{% if platz and not m.is_completed %}<span class="nur-desktop">{{ platz }}</span>{% endif %}
+            {% if darf("ergebnisse") %}</a>{% endif %}
+          </td>
+          {% endif %}{% endif %}
+          {% endfor %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% else %}
+<p class="muted">Noch kein Spielplan. Bitte Teams erstellen und dann „Spielplan erzeugen“.</p>
+{% endfor %}
+{% if boards %}
+<p class="muted">Bei gleichen Punkten zählt zuerst das direkte Duell, dann die Differenz der Sätze und danach die der Spiele. „Differenz“ zeigt gewonnene minus verlorene Spiele.{% if kennzeichen %} „Sicher weiter“ und „nicht mehr möglich“ beziehen sich auf die Endrunde.{% endif %}</p>
+{% endif %}
+{% endblock %}

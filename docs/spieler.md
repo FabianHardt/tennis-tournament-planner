@@ -1,0 +1,125 @@
+# Spieler & Registrierung
+
+Unter **Teilnehmer → Spieler** verwaltest du alle Personen des
+Turniers – unabhängig von Kategorie und Team. Ein Spieler wird zunächst zentral angelegt
+und danach einer oder mehreren Kategorien zugeordnet („Bewerbe"). Die Seite zeigt Spieler
+gruppiert nach Team, nach Einzel-Disziplin und ein **Sammelbecken** für noch nicht
+zugeordnete Personen.
+
+!!! warning "Nur für die Turnierleitung"
+    Nur die Turnierleitung kann Spieler anlegen, bearbeiten, löschen und Kategorien zuordnen.
+    Paarungen, die sich telefonisch melden, gehen schneller über [Anmeldungen](anmeldungen.md).
+
+## Spieler anlegen
+
+1. Öffne **Teilnehmer → Spieler** im Menü.
+2. Im Kasten **Neuer Spieler** ausfüllen:
+   **Vorname** (Pflicht), **Nachname** (Pflicht), **Geburtsjahr**
+   (vierstellig, wichtig für Altersklassen/Mindestalter), **Verein**, **Handynummer**,
+   **Geschlecht** (*nicht angegeben*, *Mann* oder *Frau*).
+3. Auf **Hinzufügen** klicken.
+
+Der neue Spieler landet zunächst ohne Kategorie und ohne Team im **Sammelbecken**.
+
+## Spieler einer Kategorie zuordnen (Bewerbe)
+
+Ein Spieler kann in **mehreren** Kategorien mitspielen, wenn die Konfiguration das erlaubt. Die Zuordnung heißt im UI
+„Bewerbe":
+
+- **Einzeln (Sammelbecken):** In der Spielerzeile bei **Aktion** eine Kategorie im
+  Dropdown „– Kategorie –" wählen und auf **Zuordnen** klicken.
+- **Mehrere gleichzeitig:** Im Sammelbecken die Häkchen setzen. Oben erscheint eine
+  Leiste; dort im Dropdown **– Kategorie wählen –** eine Kategorie wählen und
+  **Allen zuordnen** klicken. **Auswahl aufheben** verwirft die Auswahl.
+- **Über den Dialog:** Der Button **Kategorien** zeigt, wo jemand gemeldet ist; dort
+  über **Hinzufügen** weitere Kategorien zuweisen.
+- **Bewerb entfernen:** In der Spalte **Bewerbe** die Kategorie mit **✕**
+  anklicken.
+
+### Nur eine Kategorie je Person
+
+Ist in der [Konfiguration](konfiguration.md) **Spieler dürfen in mehreren Kategorien antreten** ausgeschaltet,
+lehnt die App eine zweite Kategorie ab und nennt die vorhandene. Das gilt unter **Spieler**, **Teams** und
+[Anmeldungen](anmeldungen.md). Beim automatischen Losen bleiben solche Personen außen vor und werden genannt.
+
+- **Kategorie wechseln:** zuerst aus der bisherigen Kategorie und ihrem Team herausnehmen, dann neu zuordnen.
+  Unter **Anmeldungen** genügt es, in der Anmeldung eine andere Konkurrenz zu wählen.
+- **Schon mehrfach gemeldet:** Niemand wird automatisch entfernt. Beim Speichern der Konfiguration nennt die App
+  alle Betroffenen mit ihren Kategorien.
+- **Zweimal angelegt:** Geprüft wird je Eintrag. Doppelte Einträge deshalb zuerst
+  [zusammenführen](#doppelte-spieler-zusammenfuhren).
+
+## Spieler bearbeiten oder löschen
+
+- **Bearbeiten:** Der Button **Ändern** öffnet „Spieler ändern" (Name, Verein,
+  Handynummer, Geburtsjahr, Geschlecht). Mit **Speichern** übernehmen.
+- **Löschen:** Der Button **Löschen**, nach Bestätigung. Verbleiben in einem Team dadurch
+  weniger als zwei Spieler, wird das ganze Team (samt Spielen) mitgelöscht.
+
+## Doppelte Spieler zusammenführen
+
+Steht jemand vermutlich zweimal in der Spielerliste, zum Beispiel nach zwei Selbstanmeldungen, sieht die Turnierleitung
+auf jeder Seite einen Hinweis. Die App vergleicht alle gespeicherten Spieler, auch die aus früheren Turnieren.
+Sie meldet:
+
+- **gleiche Namen**, auch mit vertauschtem Vor- und Nachnamen oder „Müller“ statt „Mueller“,
+- **ähnliche Namen**, wenn auch die Handynummer oder Jahrgang und Verein übereinstimmen.
+
+**Ansehen und zusammenführen** zeigt jedes Paar nebeneinander:
+
+- **Zusammenführen …** fragt bei unterschiedlichen Angaben, welche stimmt. Kategorien, Teams, Spiele, Anmeldungen
+  und Verfügbarkeiten beider Einträge bleiben erhalten, auch in früheren Turnieren. Beim Startgeld gilt der höhere
+  Betrag. Das lässt sich **nicht rückgängig machen**.
+- **Verschiedene Personen** beendet die Warnung für dieses Paar, zum Beispiel bei Vater und Sohn.
+
+Nicht möglich ist das Zusammenführen, wenn beide zusammen in einem Team stehen oder in derselben Kategorie zweimal
+gemeldet sind. Dann nennt die App, was zuerst zu tun ist. Entstehen dabei Spiele zur gleichen Zeit, weist sie vorher
+darauf hin.
+
+## Selbstregistrierung (öffentliches Formular)
+
+Teams können sich über **Team anmelden** auf der Startseite selbst anmelden, sofern die Funktion in der
+[Konfiguration](konfiguration.md) aktiviert ist und eine dort eingetragene Anmeldefrist noch
+läuft.
+
+Was die Spieler dabei ausfüllen, steht im [Handbuch für Spieler](/handbuch/team-anmelden/).
+
+!!! note "Nach der Registrierung"
+    Das Team landet zunächst **ohne Kategorie** und steht unter
+    [Anmeldungen](anmeldungen.md) bei **Noch zu klären**. Dort die Konkurrenz auswählen. Selbst registrierte Spieler erhalten **keine** Login-Zugangsdaten.
+
+## Verfügbarkeiten / Zeitliche Einschränkungen
+
+Über **Teilnehmer → Verfügbarkeiten** legst du fest, dass ein Spieler an einem Turniertag nur in
+bestimmten Zeitfenstern antreten kann (z. B. „Freitag erst ab 19:00"). Der
+[Zeitplan](zeitplan.md) berücksichtigt das automatisch.
+
+1. Im Kasten **Neue Einschränkung**: **Spieler** wählen, **Datum** setzen.
+2. **Verfügbar ab** und/oder **Verfügbar bis** eintragen – mindestens eines ist Pflicht.
+3. Auf **Speichern** klicken. Löschen über den **Löschen**-Button in der Tabelle.
+
+Nur „ab" gesetzt = ab dieser Uhrzeit den restlichen Tag verfügbar. Nur „bis" gesetzt =
+bis zu dieser Uhrzeit verfügbar. „Ab" muss vor „bis" liegen.
+
+Steht der Zeitplan schon, ändert eine neue Einschränkung keine Termine. Passt ein geplantes Spiel
+nicht mehr, nennt die Seite es oben mit Grund. Du kannst es dann verlegen oder kampflos werten. Bei
+einer geänderten [Anmeldung](anmeldungen.md) erscheint derselbe Hinweis nach dem Speichern.
+
+## Stolperfallen
+
+- **Alter:** Es zählt überall Turnierjahr minus Geburtsjahr. Wer im Turnierjahr erst nach dem
+  Turnier Geburtstag hat, gilt schon als ein Jahr älter.
+- **Mindestalter (global):** Ist in der Konfiguration ein Mindestalter gesetzt, werden zu
+  junge Spieler beim Anlegen/Bearbeiten und bei der Selbstregistrierung abgelehnt.
+- **Spielplan-Sperre:** Wer schon in einem Spielplan steht, kann **nicht mehr gelöscht**
+  werden, egal in welcher Kategorie – die Meldung nennt sie. Zum Löschen dort zuerst den
+  Spielplan zurücksetzen. Wer noch keine Spiele hat, lässt sich jederzeit löschen.
+  **Bearbeiten und Anlegen bleiben erlaubt** — ein
+  Schreibfehler im Namen lässt sich also auch nach der Auslosung noch korrigieren, und
+  neue Spieler landen zunächst im Sammelbecken. Heißt ein Team noch so, wie es beim
+  Anlegen automatisch benannt wurde (`Vorname Name & Vorname Name`), wird der Teamname
+  bei einer Namenskorrektur automatisch mitgeführt; manuell vergebene Teamnamen bleiben
+  unverändert.
+- **Fehlzuordnung:** Passt das Geschlecht nicht zur Disziplin der Kategorie (z. B.
+  eine Frau in „Herren Doppel"), wird der Spieler rot markiert und ins Sammelbecken
+  verschoben.

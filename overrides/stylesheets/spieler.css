@@ -1,0 +1,25 @@
+/* Viele Spieler sind über 60 und lesen am Handy: Schrift ab 16 px, Kontrast ab 4,5:1. */
+html {
+  font-size: 143.75%;
+}
+.md-typeset .admonition,
+.md-typeset details,
+.md-typeset table:not([class]),
+.md-footer__direction,
+.md-copyright,
+.md-search-result__meta {
+  font-size: 0.7rem;
+}
+.md-footer__direction {
+  opacity: 1;
+}
+[data-md-color-scheme="default"] {
+  --md-typeset-a-color: #006b73;
+}
+[data-md-color-scheme="slate"] {
+  --md-typeset-a-color: #4fd0d6;
+}
+.md-nav__link--active,
+.md-nav__item .md-nav__link--active {
+  color: var(--md-typeset-a-color);
+}

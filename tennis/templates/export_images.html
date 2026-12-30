@@ -1,0 +1,117 @@
+{% extends "layout.html" %}
+{% block buehne %}
+<h1>Bilder und Texte</h1>
+<p class="buehne-unter">Gruppenphase je Kategorie als Bild oder als fertigen WhatsApp-Text weitergeben.</p>
+{% endblock %}
+{% block content %}
+<style>.division-tab-strip { display: none !important; }</style>
+
+<ul class="fliesstext">
+  <li><strong>Bild:</strong> öffnen, lange auf das Bild drücken, <em>Bild speichern</em>, dann in WhatsApp als Foto senden.</li>
+  <li>Ist das Bild sehr hoch, in WhatsApp besser als <em>Dokument</em> senden – dann bleibt es scharf.</li>
+  <li><strong>Text:</strong> kopieren und direkt in den Chat einfügen. Braucht kein Zoomen.</li>
+</ul>
+<form method="get" class="zeilen-form">
+  <label for="datum-filter">Spieltag:</label>
+  <select id="datum-filter" name="datum" onchange="this.form.submit()">
+    <option value="">Ganzes Turnier</option>
+    {% for tag, beschriftung in spieltage %}
+      <option value="{{ tag.isoformat() }}"
+              {% if datum and tag == datum %}selected{% endif %}>{{ beschriftung }}</option>
+    {% endfor %}
+  </select>
+  <noscript><button type="submit" class="secondary">Anwenden</button></noscript>
+  {% if datum %}
+    <a href="{{ url_for('export_images.overview') }}" class="muted">Filter aufheben</a>
+  {% endif %}
+  <span class="muted">
+    Wirkt auf Bilder und Texte. In der Bild-URL entsprechen dem die Parameter
+    <code>?datum=JJJJ-MM-TT</code> (ohne Angabe der ganze Plan) und
+    <code>&amp;teil=gruppen|ko|alles</code>.
+  </span>
+</form>
+
+{% for division in export_divisions %}
+  {% set png_url = url_for('export_images.division_png', division_id=division.id,
+                           datum=datum.isoformat() if datum else none) %}
+  <div class="section-box">
+    <h2 class="section-title">{{ division.name }}</h2>
+
+    <div class="export-kategorie">
+      <a href="{{ png_url }}" target="_blank">
+        <img src="{{ png_url }}" alt="Gruppenphase {{ division.name }}">
+      </a>
+
+      <div>
+        <div class="aktionen">
+          <a href="{{ png_url }}" role="button" class="secondary" target="_blank">
+            Bild öffnen
+          </a>
+          <button type="button" class="secondary" data-copy-url="{{ png_url }}">
+            Bild-Link kopieren
+          </button>
+          <button type="button" class="secondary" data-copy-target="txt-{{ division.id }}">
+            WhatsApp-Text kopieren
+          </button>
+        </div>
+
+        <details>
+          <summary>WhatsApp-Text anzeigen</summary>
+          <pre id="txt-{{ division.id }}">{{ texts[division.id] }}</pre>
+        </details>
+
+        {% if ko_texts.get(division.id) %}
+          {% set ko_png = url_for('export_images.division_png', division_id=division.id, teil='ko',
+                                  datum=datum.isoformat() if datum else none) %}
+          <div>
+            <h3>Endrunde</h3>
+            <div class="aktionen">
+              <a href="{{ ko_png }}" role="button" class="secondary" target="_blank">
+                KO-Bild öffnen
+              </a>
+              <button type="button" class="secondary" data-copy-url="{{ ko_png }}">
+                KO-Bild-Link kopieren
+              </button>
+              <button type="button" class="secondary" data-copy-target="ko-txt-{{ division.id }}">
+                KO-Text kopieren
+              </button>
+            </div>
+            <details>
+              <summary>KO-Text anzeigen</summary>
+              <pre id="ko-txt-{{ division.id }}">{{ ko_texts[division.id] }}</pre>
+            </details>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+{% else %}
+  <div class="section-box"><p class="muted">Es sind noch keine Kategorien angelegt.</p></div>
+{% endfor %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+    function flash(button) {
+        var original = button.textContent;
+        button.textContent = "Kopiert ✓";
+        setTimeout(function () { button.textContent = original; }, 1500);
+    }
+
+    document.querySelectorAll("[data-copy-url]").forEach(function (button) {
+        button.addEventListener("click", function () {
+            var url = new URL(button.dataset.copyUrl, window.location.href).href;
+            navigator.clipboard.writeText(url).then(function () { flash(button); });
+        });
+    });
+
+    document.querySelectorAll("[data-copy-target]").forEach(function (button) {
+        button.addEventListener("click", function () {
+            var pre = document.getElementById(button.dataset.copyTarget);
+            navigator.clipboard.writeText(pre.textContent).then(function () { flash(button); });
+        });
+    });
+})();
+</script>
+{% endblock %}

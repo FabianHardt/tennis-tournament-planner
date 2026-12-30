@@ -1,0 +1,68 @@
+{% extends "layout.html" %}
+{% from "_betreiber.html" import anschrift, email %}
+{% set b = config.BETREIBER %}
+{% block buehne %}
+<h1>Datenschutz</h1>
+{% endblock %}
+{% block content %}
+
+<div class="fliesstext">
+
+  <h2>1. Verantwortlicher</h2>
+  <p>Verantwortlich für die Datenverarbeitung im Sinne der DSGVO ist:</p>
+  <p>
+    {{ anschrift(b) }}<br>
+    {{ email(b) }}
+  </p>
+
+  <h2>2. Hosting und Server-Logs</h2>
+  <p>Diese App wird auf einem von uns selbst betriebenen Server gehostet. Bei jedem Aufruf der Seiten erfasst der Server automatisch technische Daten in sogenannten Server-Logfiles:</p>
+  <ul>
+    <li>IP-Adresse des aufrufenden Geräts</li>
+    <li>Datum und Uhrzeit des Zugriffs</li>
+    <li>Aufgerufene URL</li>
+    <li>Verwendeter Browser (User-Agent)</li>
+    <li>Referrer (Herkunft der Anfrage)</li>
+  </ul>
+  <p>Zweck: Sicherstellung der Verfügbarkeit, Erkennung und Abwehr von Missbrauch. Rechtsgrundlage: Berechtigtes Interesse (Art. 6 Abs. 1 lit. f DSGVO). Speicherdauer: Logs werden nach maximal 30 Tagen gelöscht.</p>
+
+  <h2>3. Cookies und Einstellungen im Browser</h2>
+  <p>Wir setzen ein technisch notwendiges Session-Cookie, um angemeldete Nutzer während ihres Besuchs wiederzuerkennen und die zuletzt ausgewählte Turnier-Kategorie zu speichern. Das Cookie enthält lediglich eine signierte Kennung, keine Klartext-Passwörter oder sonstigen Inhalte. Eine Einwilligung ist hierfür nach § 25 Abs. 2 Nr. 2 TTDSG nicht erforderlich, da das Cookie für den Betrieb der Seite zwingend nötig ist.</p>
+  <p>Wer unter „Mein Spielplan“ seinen Namen auswählt, bekommt ein weiteres Cookie. Es enthält nur die interne Nummer des gewählten Namens, damit der eigene Spielplan beim nächsten Besuch sofort erscheint, und wird nach 60 Tagen oder über „Ich bin jemand anderes“ gelöscht. Wer „Große Schrift“ einschaltet, speichert diese Einstellung im eigenen Browser; sie wird nicht an uns übertragen. Wer für den Verein Anmeldungen aufnimmt, bleibt auf dem eigenen Gerät bis zu einem Jahr angemeldet; eine angefangene Anmeldung wird dort bis zum Speichern, höchstens aber 14 Tage, im Browser zwischengespeichert.</p>
+  <p>Ändert ein Konto der Turnierleitung oder eines Helfers Ergebnisse, Termine, Paarungen oder Teams, halten wir fest, welches Konto das wann war. So lassen sich Fehler am Turniertag finden und zurücknehmen. Nur die Turnierleitung sieht dieses Protokoll. Es wird gelöscht, sobald das nächste Turnier angelegt wird. Rechtsgrundlage: Berechtigtes Interesse (Art. 6 Abs. 1 lit. f DSGVO).</p>
+
+  <h2>4. Registrierung und Teilnehmerdaten</h2>
+  <p>Spieler können sich selbst für das Turnier registrieren, sich telefonisch oder persönlich beim Verein anmelden oder werden vom Turnier-Admin angelegt. Dabei werden folgende Daten verarbeitet: Vor- und Nachname, Vereinszugehörigkeit, Mobilnummer, Geburtsjahr, Geschlecht, Tage ohne Spielmöglichkeit und Bemerkungen zur Anmeldung sowie ggf. Teamzugehörigkeit und Spielergebnisse.</p>
+  <p>
+    Zweck: Planung, Durchführung und Auswertung des Tennisturniers (Teameinteilung, Altersklassen-Prüfung, Spielplan, Ergebnisse).<br>
+    Rechtsgrundlage: Einwilligung bei der Registrierung oder bei der telefonischen oder persönlichen Anmeldung (Art. 6 Abs. 1 lit. a DSGVO).<br>
+    Speicherdauer: Bis zwei Jahre nach Ihrer letzten Teilnahme, damit Sie sich zu einem späteren Turnier einfacher anmelden können. Danach löschen wir Ihre Daten. Wenn Sie das nicht möchten, genügt eine formlose Nachricht an den oben genannten Verantwortlichen; wir löschen Ihre Daten dann nach dem Turnier. In den Ergebnissen früherer Turniere bleibt nur Ihr Nachname stehen. In Sicherungskopien der Datenbank können gelöschte Daten noch bis zu 30 Tage enthalten sein.<br>
+    Weitergabe: Die Daten werden nicht an Dritte weitergegeben. Name und Spielergebnisse können innerhalb der App für andere Teilnehmer und Besucher sichtbar sein (z. B. Spielplan, Tabelle, Anzeigetafel). Ergebnisse früherer Turniere sieht nur die Turnierleitung.
+  </p>
+  <p>Löschungsrecht: Auf Wunsch werden Ihre Daten unverzüglich entfernt — bitte formlos per E-Mail an den oben genannten Verantwortlichen. Dann entfernen wir auch Ihren Nachnamen aus früheren Ergebnissen.</p>
+
+  <h2>5. Schriften</h2>
+  <p>Diese App verwendet system-eigene Schriftarten des jeweiligen Geräts und für Überschriften die Schrift Montserrat, die von unserem eigenen Server geladen wird. Es findet keine Übertragung an externe Anbieter (insbesondere nicht an Google Fonts) statt.</p>
+
+  <h2>6. Externe Dienste</h2>
+  <p>Diese App nutzt derzeit keine externen Analyse-, Tracking- oder Werbenetzwerke. Sollten künftig solche Dienste eingebunden werden, wird diese Datenschutzerklärung entsprechend ergänzt.</p>
+
+  <h2>7. Rechte der Betroffenen</h2>
+  <p>Sie haben das Recht:</p>
+  <ul>
+    <li>auf Auskunft über die zu Ihrer Person gespeicherten Daten (Art. 15 DSGVO),</li>
+    <li>auf Berichtigung unrichtiger Daten (Art. 16 DSGVO),</li>
+    <li>auf Löschung Ihrer Daten (Art. 17 DSGVO),</li>
+    <li>auf Einschränkung der Verarbeitung (Art. 18 DSGVO),</li>
+    <li>auf Widerspruch gegen die Verarbeitung (Art. 21 DSGVO),</li>
+    <li>auf Datenübertragbarkeit (Art. 20 DSGVO),</li>
+    <li>auf Beschwerde bei einer Datenschutzaufsichtsbehörde (Art. 77 DSGVO).</li>
+  </ul>
+  <p>Wenden Sie sich für die Ausübung dieser Rechte bitte an den oben genannten Verantwortlichen.</p>
+
+  <h2>8. Änderungen dieser Erklärung</h2>
+  <p>Wir behalten uns vor, diese Datenschutzerklärung anzupassen, etwa wenn neue Funktionen oder rechtliche Anforderungen dies erfordern. Die jeweils aktuelle Version finden Sie hier auf dieser Seite.</p>
+
+</div>
+
+{% endblock %}

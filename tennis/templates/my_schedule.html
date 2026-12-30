@@ -1,0 +1,132 @@
+{% extends "layout.html" %}
+{% block buehne %}
+<h1>Mein Spielplan</h1>
+<p class="buehne-unter">{% if spieler %}{{ spieler.name }}{% if spieler.club_name %} · {{ spieler.club_name }}{% endif %}{% else %}Tipp deinen Namen ein, dann siehst du alle deine Spiele.{% endif %}</p>
+{% endblock %}
+{% block content %}
+<style>
+  .ms-karte { max-width: 760px; margin-bottom: 36px; padding: 24px; background: var(--tinte); color: #fff; }
+  .ms-karte .ms-wann { font-family: var(--titel-schrift); font-size: 2rem; font-weight: 700; line-height: 1.2; }
+  .ms-karte .ms-gegen { font-size: 1.25rem; margin-top: 6px; }
+  .ms-karte .ms-detail { margin-top: 10px; font-size: 1rem; }
+  .ms-punkt { display: inline-block; width: 10px; height: 10px; border-radius: 50%;
+              margin-right: 6px; vertical-align: baseline; }
+  .ms-liste { list-style: none; margin: 0; padding: 0; }
+  .ms-liste li { padding: 14px 0; border-top: 1px solid var(--linie); }
+  .ms-liste li:first-child { border-top: none; padding-top: 0; }
+  .ms-satz { font-size: 1.2rem; line-height: 1.45; color: var(--tinte); }
+  .ms-neben { margin-top: 4px; color: var(--tinte-leise); }
+</style>
+
+{% if not spieler %}
+  {% include "_namenssuche.html" %}
+
+  {% if sel_id %}
+    <p class="muted">
+      Diesen Namen gibt es nicht (mehr). Bitte noch einmal auswählen.
+    </p>
+  {% endif %}
+{% else %}
+
+  {% if naechstes %}
+    <div class="ms-karte">
+      <div>
+        {% if naechstes.jetzt_dran and (naechstes.aufgerufen or not ca) %}Jetzt dran{% else %}Dein nächstes Spiel{% endif %}
+      </div>
+      <div class="ms-wann">
+        {% if naechstes.aufgerufen %}{{ 'Jetzt auf ' ~ naechstes.court if naechstes.court else 'Aufgerufen um ' ~ naechstes.seit.strftime('%H:%M') ~ ' Uhr' }}
+        {% elif naechstes.jetzt_dran and not ca %}seit {{ naechstes.start_time.strftime('%H:%M') }} Uhr
+        {% elif naechstes.start_time %}{{ naechstes.start_time | wochentag }}, {{ naechstes.start_time.strftime('%d.%m.') }} · {{ ca }}{{ naechstes.start_time.strftime('%H:%M') }} Uhr
+        {% else %}Termin steht noch nicht fest{% endif %}
+      </div>
+      <div class="ms-gegen">gegen {{ naechstes.opponent }}</div>
+      <div class="ms-detail">
+        {{ naechstes.kategorie }} · {{ naechstes.runde }}
+        {%- if naechstes.court and not naechstes.aufgerufen %} · {{ naechstes.court }}{% endif %}
+      </div>
+    </div>
+  {% endif %}
+
+  <div class="ms-ich">
+  {% for t in teams %}
+    <div class="ms-neben">{{ t.kategorie }}: {{ t.my_team }}</div>
+  {% endfor %}
+  <a href="{{ url_for('schedule.my_schedule', reset=1) }}" class="ziel">Ich bin jemand anderes</a>
+  </div>
+
+  {% macro neben(m) %}
+    <div class="ms-neben">
+      <span class="ms-punkt" style="background: {{ m.farbe }};"></span>{{ m.kategorie }} · {{ m.runde }}
+    </div>
+  {% endmacro %}
+
+  {% for a in aussichten %}
+  <div class="section-box">
+    <h2 class="section-title">Weg in die Endrunde{% if aussichten | length > 1 %} – {{ a.kategorie }}{% endif %}</h2>
+    {% if a.satz %}<p class="ms-satz">{{ a.satz }}</p>{% endif %}
+    {% if a.wege %}
+    <p class="ms-neben">Voraussichtlicher Weg ins Finale, Zeiten können sich noch ändern:</p>
+    <ul class="ms-liste">
+      {% for weg in a.wege %}
+      <li>
+        <div class="ms-satz"><strong>{{ weg.platz }}</strong></div>
+        {% for runde, zeit in weg.runden %}<div>{{ runde }}: {{ ungefaehr_wann(zeit) }}</div>{% endfor %}
+      </li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+  </div>
+  {% endfor %}
+
+  {% if matches_info %}
+    {% if danach %}
+    <div class="section-box">
+      <h2 class="section-title">{% if naechstes %}Danach{% else %}Kommende Spiele{% endif %}</h2>
+      <ul class="ms-liste">
+        {% for m in danach %}
+        <li>
+          <div class="ms-satz"><strong>{{ wann_und_wo(m.start_time, m.court, ca) }}</strong> – gegen {{ m.opponent }}</div>
+          {{ neben(m) }}
+          {% if m.start_time and m.start_time < jetzt %}
+            <div class="ms-neben">Ergebnis noch nicht eingetragen</div>
+          {% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+
+    {% if gespielt %}
+    {% set siege = gespielt | selectattr('outcome', 'eq', 'Sieg') | list | length %}
+    {% set niederlagen = gespielt | selectattr('outcome', 'eq', 'Niederlage') | list | length %}
+    <div class="section-box">
+      <h2 class="section-title">Gespielte Spiele</h2>
+      <p>
+        {{ siege }} {{ 'Sieg' if siege == 1 else 'Siege' }} · {{ niederlagen }} {{ 'Niederlage' if niederlagen == 1 else 'Niederlagen' }}
+      </p>
+      <ul class="ms-liste">
+        {% for m in gespielt %}
+        <li>
+          <div class="ms-satz">
+            <strong style="color: {{ '#1b5e20' if m.outcome == 'Sieg' else ('#b71c1c' if m.outcome == 'Niederlage' else '#9a3412') }};">
+              {{- m.outcome or 'Gespielt' }}{% if m.score %} {{ m.score }}{% endif -%}
+            </strong> – gegen {{ m.opponent }}
+          </div>
+          {{ neben(m) }}
+          {% if m.start_time %}<div class="ms-neben">{{ wann_und_wo(m.start_time, m.court) }}</div>{% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+
+    <p><a href="{{ url_for('schedule.my_schedule_ics', player_id=spieler.id) }}" role="button">In den Kalender übernehmen</a></p>
+
+  {% else %}
+  <p class="muted">
+    Für dich ist noch kein Spiel eingetragen. Entweder steht der Spielplan noch nicht,
+    oder du bist noch keinem Team zugeordnet.
+  </p>
+  {% endif %}
+{% endif %}
+{% endblock %}

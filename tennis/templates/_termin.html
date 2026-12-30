@@ -1,0 +1,4 @@
+{# Einziger Weg zu „Ändern / Tauschen“; `art` wie in routes/termine.py. In Tabellen als Stift. #}
+{% macro termin_link(art, nr, ziel, stift=false) %}
+<a class="{{ 'termin-stift' if stift else 'tafel-knopf' }}" href="{{ url_for('termine.termin', art=art, nr=nr, next=ziel) }}"{% if stift %} title="Ändern / Tauschen" aria-label="Ändern / Tauschen"{% endif %}>{{ '✎' if stift else 'Ändern / Tauschen' }}</a>
+{% endmacro %}

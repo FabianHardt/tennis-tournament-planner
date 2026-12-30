@@ -1,0 +1,83 @@
+{% extends "layout.html" %}
+{% block buehne %}
+<h1>Siegerehrung</h1>
+<p class="buehne-unter">{{ turnier }}, Stand {{ stand.strftime('%d.%m.%Y %H:%M') }} Uhr</p>
+{% endblock %}
+{% block content %}
+<style>
+  .division-tab-strip { display: none !important; }
+  .se-tabelle { width: 100%; border-collapse: collapse; }
+  .se-tabelle thead th { padding: 10px; }
+  .se-tabelle td { padding: 9px 10px; border-bottom: 1px solid var(--linie); vertical-align: baseline; }
+  .se-platz { width: 58px; font-weight: 700; font-size: 17px; color: var(--tinte);
+              font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .se-team { font-weight: 600; }
+  .se-quelle { color: var(--tinte-leise); font-size: 16px; white-space: nowrap; }
+  .se-podest td { background: var(--flaeche); }
+  .se-offen { color: var(--tinte-leise); font-size: 16px; }
+  @media screen and (max-width: 700px) {
+    .se-tabelle thead { display: none; }
+    .se-tabelle tr { display: grid; grid-template-columns: 58px 1fr; padding: 10px 0; border-bottom: 1px solid var(--linie); }
+    .se-tabelle td { grid-column: 2; padding: 2px 8px; border: none; }
+    .se-tabelle .se-platz { grid-column: 1; grid-row: 1 / span 3; }
+    .se-tabelle .se-quelle { color: var(--tinte-leise); font-size: 16px; white-space: normal; }
+    .se-tabelle .se-quelle:empty { display: none; }
+    .se-podest { background: var(--flaeche); }
+  }
+  /* Für den Ausdruck: jede Kategorie auf eine eigene Seite, keine Navigation. */
+  @media print {
+    nav, .se-nicht-drucken { display: none !important; }
+    .se-tabelle thead { background: none !important; color: #000 !important; }
+    .se-tabelle thead th { border-bottom: 2px solid #000; }
+    .se-podest td { background: none !important; }
+    .section-box { break-inside: avoid; page-break-inside: avoid;
+                   box-shadow: none !important; border: 1px solid #ccc; }
+    .section-box + .section-box { break-before: page; page-break-before: always; }
+  }
+</style>
+
+<div class="se-nicht-drucken">
+  <p class="muted">Jede Kategorie bekommt ein eigenes Blatt. Das PDF sieht auf jedem Gerät gleich aus, der Druckdialog nicht.</p>
+  <div class="aktionen">
+    <a href="{{ url_for('export_images.siegerehrung_pdf') }}" role="button">Als PDF herunterladen</a>
+    <button type="button" onclick="window.print()" class="secondary">Drucken</button>
+  </div>
+</div>
+
+{% for division in export_divisions %}
+  {% set liste = platzierungen[division.id] %}
+  <div class="section-box">
+    <h2 class="section-title">{{ division.name }}</h2>
+
+    {% if liste %}
+      <table class="se-tabelle">
+        <thead>
+          <tr><th>Platz</th><th>Team</th><th>Entschieden durch</th><th>Ergebnis</th></tr>
+        </thead>
+        <tbody>
+          {% for eintrag in liste %}
+            <tr {% if eintrag.platz <= 3 %}class="se-podest"{% endif %}>
+              <td class="se-platz">
+                {{ eintrag.platz }}.
+              </td>
+              <td class="se-team">
+                {{ eintrag.team }}
+                {% if eintrag.vorlaeufig %}<span class="se-offen">(vorläufig)</span>{% endif %}
+              </td>
+              <td class="se-quelle">{{ eintrag.entschieden_durch }}</td>
+              <td class="se-quelle">{{ eintrag.ergebnis }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <p class="muted">
+        Noch keine Entscheidung gefallen – sobald Finale und Platzierungsspiele
+        eingetragen sind, steht die Liste hier.
+      </p>
+    {% endif %}
+  </div>
+{% else %}
+  <div class="section-box"><p class="muted">Es sind noch keine Kategorien angelegt.</p></div>
+{% endfor %}
+{% endblock %}

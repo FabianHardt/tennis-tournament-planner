@@ -1,0 +1,99 @@
+# Handbuch für Turnierleitung und Vorstand, nur mit Login lesbar. Das Handbuch für Spieler
+# (mkdocs-spieler.yml) übernimmt alles, was es nicht selbst festlegt.
+site_name: Handbuch Turnierleitung
+site_description: Anleitung für Turnierleitung und Vorstand
+docs_dir: docs
+site_dir: handbuch_build/turnierleitung
+use_directory_urls: true
+
+theme:
+  name: material
+  variant: classic
+  language: de
+  custom_dir: overrides
+  font: false
+  favicon: assets/favicon.png
+  logo: assets/favicon.png
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: teal
+      accent: cyan
+      toggle:
+        icon: material/weather-night
+        name: Zu dunklem Design wechseln
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: teal
+      accent: cyan
+      toggle:
+        icon: material/weather-sunny
+        name: Zu hellem Design wechseln
+  features:
+    - navigation.sections
+    - navigation.top
+    - navigation.tracking
+    - navigation.footer
+    - toc.follow
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+
+extra_css:
+  - stylesheets/extra.css
+
+extra:
+  generator: false
+
+plugins:
+  - search
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.details
+  - pymdownx.superfences
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.emoji:
+      emoji_index: !!python/name:zensical.extensions.emoji.twemoji
+      emoji_generator: !!python/name:zensical.extensions.emoji.to_svg
+
+# Nur fürs Entwickeln, nicht Teil des ausgelieferten Handbuchs
+exclude_docs: |
+  entwicklung/
+
+nav:
+  - Start: index.md
+  - Erste Schritte: erste-schritte.md
+  - Turnier einrichten:
+      - Kategorien: kategorien.md
+      - Anmeldungen: anmeldungen.md
+      - Spieler & Registrierung: spieler.md
+      - Teams: teams.md
+      - Gruppen: gruppen.md
+  - Spielmodi:
+      - Übersicht: spielmodi/index.md
+      - Jeder gegen Jeden: spielmodi/jeder-gegen-jeden.md
+      - KO-Phase: spielmodi/ko.md
+      - Schweizer System: spielmodi/schweizer-system.md
+      - Freizeitmodus: spielmodi/freizeit.md
+  - Ergebnisse eintragen: ergebnisse.md
+  - Zeitplan & Plätze: zeitplan.md
+  - Plätze am Turniertag vergeben: plaetze.md
+  - Viele Spiele verschieben: verschieben.md
+  - Änderungen: aenderungen.md
+  - Durchsage: durchsage.md
+  - Anzeigetafel & Aushang: anzeige.md
+  - Exporte:
+      - Ablaufplan für die Turnierleitung: spielleiterplan.md
+      - Teilnehmerliste & Gebühren: teilnehmerliste.md
+      - Gruppenphase teilen: bilder-export.md
+  - Konfiguration: konfiguration.md
+  - Turniere & Archiv: turniere.md
+  - Konten: konten.md
+  - Handbuch für Spieler: /handbuch/

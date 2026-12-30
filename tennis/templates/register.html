@@ -1,0 +1,119 @@
+{% extends "layout.html" %}
+{% macro stern() %}<span class="reg-pflicht">*</span>{% endmacro %}
+
+{% macro feld(name, text, art='text', beispiel='', pflicht=true, laenge=120) %}
+<div class="reg-feld">
+    <label for="{{ name }}">{{ text }}{% if pflicht %} {{ stern() }}{% endif %}</label>
+    <input {% if art == 'jahr' %}type="text" inputmode="numeric" pattern="[0-9]{4}"{% else %}type="{{ art }}"{% endif %} id="{{ name }}" name="{{ name }}" maxlength="{{ laenge }}"{% if pflicht %} required{% endif %}{% if beispiel %} placeholder="{{ beispiel }}"{% endif %}>
+</div>
+{% endmacro %}
+
+{% macro person(nr, vorname, nachname, verein, pflicht=true) %}
+{% set p = 'player%d_' % nr %}
+<fieldset class="reg-person{% if not pflicht %} reg-optional{% endif %}">
+    <legend>Spieler {{ nr }} {% if pflicht %}{{ stern() }}{% else %}(optional){% endif %}</legend>
+    {{ feld(p ~ 'first_name', 'Vorname', beispiel=vorname, pflicht=pflicht) }}
+    {{ feld(p ~ 'last_name', 'Nachname', beispiel=nachname, pflicht=pflicht) }}
+    {{ feld(p ~ 'club', 'Tennis-Verein', beispiel=verein, pflicht=pflicht, laenge=200) }}
+    {{ feld(p ~ 'mobile', 'Handynummer', art='tel', beispiel='+49 170 1234567', pflicht=false, laenge=50) }}
+    <div class="reg-feld" role="radiogroup" aria-label="Geschlecht Spieler {{ nr }}">
+        <span class="reg-titel">Geschlecht{% if pflicht %} {{ stern() }}{% endif %}</span>
+        <div class="reg-geschlecht">
+            {% for wert, text in [('Mann', 'Mann'), ('Frau', 'Frau')] %}
+            <label>
+                <input type="radio" name="{{ p }}gender" value="{{ wert }}"{% if pflicht %} required{% endif %}>
+                <span>{{ text }}</span>
+            </label>
+            {% endfor %}
+        </div>
+    </div>
+    {{ feld(p ~ 'birth_year', 'Geburtsjahr', art='jahr', beispiel='z. B. 1965', pflicht=pflicht, laenge=4) }}
+</fieldset>
+{% endmacro %}
+
+{% block buehne %}
+<h1>Team anmelden</h1>
+<p class="buehne-unter">Melden Sie Ihr Team für das Turnier an</p>
+{% endblock %}
+{% block content %}
+<style>
+  .reg { max-width: 560px; }
+  .reg form { background: white; padding: 0; border: 0; }
+  .reg-feld { margin-bottom: 18px; }
+  .reg-feld > label, .reg-titel { display: block; margin-bottom: 8px; color: var(--tinte); font-weight: 600; font-size: 16px; }
+  .reg-feld > input { width: 100%; min-height: 48px; padding: 10px 14px; border: 1px solid var(--linie-feld); border-radius: var(--ecke); font-size: 16px; font-family: inherit; }
+  .reg-pflicht { color: var(--fehler); }
+  .reg-hinweis { margin: 0 0 20px; color: var(--tinte-leise); font-size: 16px; }
+  .reg-person { margin: 0 0 24px; padding: 16px; border: 1px solid var(--linie); border-radius: var(--ecke); }
+  .reg-optional { border-style: dashed; }
+  .reg-person legend { padding: 0 8px; color: var(--tinte); font-weight: 700; font-size: 18px; }
+  .reg-geschlecht { display: flex; gap: 10px; }
+  .reg-geschlecht label { position: relative; flex: 1; margin: 0; }
+  .reg-geschlecht input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+  .reg-geschlecht span { display: flex; align-items: center; justify-content: center; min-height: 48px; border: 1px solid var(--linie-feld); border-radius: var(--ecke); color: var(--tinte); font-weight: 600; font-size: 16px; }
+  .reg-geschlecht input:checked + span { background: var(--akzent-dunkel); border-color: var(--akzent-dunkel); color: white; }
+  .reg-geschlecht input:focus-visible + span { outline: 3px solid #ffb300; outline-offset: 2px; }
+  .fehlt::after { content: "Bitte ausfüllen"; display: block; flex-basis: 100%; margin-top: 6px; color: var(--fehler); font-weight: 700; font-size: 16px; }
+  .fehlt > input, .fehlt .reg-geschlecht span { border-color: var(--fehler); }
+  .reg-datenschutz { margin-bottom: 20px; padding: 16px; border-radius: var(--ecke); background: var(--flaeche); }
+  .reg-datenschutz h2 { margin: 0 0 12px; color: var(--tinte); font-size: 18px; }
+  .reg-datenschutz p { margin: 0 0 12px; color: var(--tinte-leise); font-size: 16px; line-height: 1.6; }
+  .reg label.reg-zustimmung { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px; min-height: 48px; margin-bottom: 24px; color: var(--tinte); font-size: 16px; line-height: 1.5; cursor: pointer; }
+  .reg-zustimmung input { flex-shrink: 0; width: 24px; height: 24px; margin: 0; }
+  .reg-zustimmung > span { flex: 1; }
+  .reg button[type="submit"] { width: 100%; min-height: 52px; background: var(--akzent-dunkel); color: white; border: none; border-radius: var(--ecke); font-weight: 700; font-size: 18px; }
+  .reg-login { margin: 20px 0 0; }
+</style>
+
+<div class="reg">
+    <form method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        {{ feld('team_name', 'Teamname (optional)', beispiel='z. B. Matchpoint Masters', pflicht=false, laenge=200) }}
+        <p class="reg-hinweis">Ohne Teamnamen nehmen wir die Namen der Spieler. Jeder Spieler kann aus einem anderen Verein sein. Bitte mindestens eine Handynummer pro Team angeben.</p>
+
+        {{ person(1, 'Max', 'Mustermann', 'TC Grün-Weiß') }}
+        {{ person(2, 'Erika', 'Mustermann', 'TC Rot-Gelb') }}
+        {{ person(3, 'Optional', 'Optional', 'TC Blau-Weiß', pflicht=false) }}
+
+        <div class="reg-datenschutz">
+            <h2>Datenschutzhinweis</h2>
+            <p>Ihre personenbezogenen Daten (Namen, Verein, Handynummern, Geburtsjahr) verwenden wir zur Durchführung und Verwaltung dieses Tennis-Turniers. Wir bewahren sie bis zwei Jahre nach Ihrer letzten Teilnahme auf, damit Sie sich zu einem späteren Turnier einfacher anmelden können. Wenn Sie das nicht möchten, genügt eine formlose Nachricht, dann löschen wir sie nach dem Turnier.</p>
+            <p>Die Daten werden vertraulich behandelt und nicht an Dritte weitergegeben. Sie haben jederzeit das Recht auf Auskunft, Berichtigung oder Löschung Ihrer Daten.</p>
+            <p>Mit der Registrierung erklären Sie sich mit der Verarbeitung Ihrer Daten gemäß der DSGVO einverstanden.</p>
+            <a href="{{ url_for('main.datenschutz') }}" class="ziel" target="_blank">Vollständige Datenschutzerklärung</a>
+        </div>
+
+        <label class="reg-zustimmung">
+            <input type="checkbox" name="privacy_accepted" required>
+            <span>Ich habe den Datenschutzhinweis gelesen und bin mit der beschriebenen Verarbeitung und Aufbewahrung meiner Daten einverstanden. {{ stern() }}</span>
+        </label>
+
+        <button type="submit">Jetzt registrieren</button>
+        <p class="reg-hinweis" style="margin: 16px 0 0; text-align: center;">{{ stern() }} Pflichtfelder</p>
+    </form>
+
+    <p class="reg-login">Bereits registriert? <a href="{{ url_for('auth.login') }}" class="ziel">Zum Login</a></p>
+</div>
+
+<script>
+// Safari am iPhone springt nicht zu einer fehlenden Auswahl, das Absenden bliebe ohne Reaktion.
+(function () {
+    var form = document.querySelector('.reg form'), erstes = null;
+    form.addEventListener('invalid', function (e) {
+        e.preventDefault();
+        e.target.closest('.reg-feld, .reg-zustimmung').classList.add('fehlt');
+        if (erstes) return;
+        erstes = e.target;
+        setTimeout(function () {
+            erstes.focus({ preventScroll: true });
+            erstes.closest('.fehlt').scrollIntoView({ block: 'center' });
+            erstes = null;
+        });
+    }, true);
+    form.addEventListener('input', function (e) {
+        var feld = e.target.closest('.fehlt');
+        if (feld) feld.classList.remove('fehlt');
+    });
+})();
+</script>
+{% endblock %}

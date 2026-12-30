@@ -1,0 +1,30 @@
+# Nur Postgres für die lokale Entwicklung; die App läuft direkt aus dem venv.
+#
+#   docker compose -f deploy/docker-compose.dev.yml up -d
+#   ./venv/bin/python app.py
+#
+# Der feste Projektname hält das bisherige Volume, obwohl die Datei nicht mehr im Root liegt.
+name: tennis-tournament-planner
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: tennis-postgres-dev
+    environment:
+      POSTGRES_USER: ${DB_USER:-tennis}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-tennis}
+      POSTGRES_DB: ${DB_NAME:-tennis}
+    volumes:
+      - tennis_dev_data:/var/lib/postgresql/data
+    ports:
+      - "${DB_PORT:-5432}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-tennis}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+volumes:
+  tennis_dev_data:
+    driver: local

@@ -1,0 +1,80 @@
+{# Jeder Eintrag: (Ziel, Text, sichtbar). Gruppen ohne sichtbaren Eintrag entfallen. #}
+{% macro ist_aktuell(ziel) %}{% if request.path == ziel or (ziel != "/" and request.path.startswith(ziel ~ "/")) %}1{% endif %}{% endmacro -%}
+{% macro punkt(ziel, text) %}<a href="{{ ziel }}"{% if ist_aktuell(ziel) %} aria-current="page"{% endif %}>{{ text }}</a>{% endmacro -%}
+{% macro abmelden() %}<form method="post" action="{{ url_for('auth.logout') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit" class="logout-btn">Abmelden</button>
+</form>{% endmacro -%}
+{% set mit_gruppen = darf("teilnehmer") -%}
+{% set anmeldungen_direkt = mit_gruppen and anmeldephase and not archiv -%}
+{% set direkt = [
+    (url_for('main.index'), 'Start', true),
+    (url_for('anmeldungen.liste'), 'Anmeldungen', anmeldungen_direkt),
+    (url_for('platzvergabe.plaetze'), 'Plätze', darf("plaetze") and not mit_gruppen and not archiv),
+    (url_for('schedule.my_schedule'), 'Mein Spielplan', not mit_gruppen and not nur_vorab and not archiv),
+    (url_for('schedule.schedule'), 'Spielplan', roundrobin_enabled and not nur_vorab),
+    (url_for('ko.ko_view'), 'Endrunde', ko_enabled and not nur_vorab),
+    (url_for('swiss.swiss'), 'Schweizer System', swiss_enabled and not nur_vorab),
+    (url_for('platzvergabe.plaetze'), 'Plätze', darf("plaetze") and mit_gruppen and not archiv),
+    (url_for('freizeit.freizeit'), 'Freizeit', darf("ergebnisse") and freizeit_enabled),
+    (url_for('schedule.anzeigetafel'), 'Anzeigetafel', darf("anzeigetafel") and not mit_gruppen),
+] -%}
+{% set teilnehmer = [
+    (url_for('anmeldungen.liste'), 'Anmeldungen', mit_gruppen and not anmeldungen_direkt),
+    (url_for('players.players'), 'Spieler', darf("teilnehmer")),
+    (url_for('teams.teams'), 'Teams', darf("teilnehmer")),
+    (url_for('groups.groups'), 'Gruppen', darf("teilnehmer")),
+    (url_for('players.availability'), 'Verfügbarkeiten', darf("teilnehmer")),
+] -%}
+{% set verwaltung = [
+    (url_for('divisions.divisions'), 'Kategorien', darf("kategorien")),
+    (url_for('config.config'), 'Konfiguration', darf("konfiguration")),
+    (url_for('turniere.liste'), 'Turniere', darf("turniere")),
+    (url_for('konten.liste'), 'Konten', darf("konten")),
+    (url_for('verschieben.formular'), 'Spiele verschieben', darf("spielplan")),
+    (url_for('aenderungen.liste'), 'Änderungen', darf("aenderungen")),
+    (url_for('durchsage.bearbeiten'), 'Durchsage', darf("durchsage")),
+    (url_for('export_images.index'), 'Export', darf("export")),
+    (url_for('schedule.anzeigetafel'), 'Anzeigetafel', darf("anzeigetafel") and mit_gruppen),
+] -%}
+{% set konto = [
+    (url_for('schedule.my_schedule'), 'Mein Spielplan', mit_gruppen and not archiv),
+    (url_for('handbuch.turnierleitung', subpath=''), 'Handbuch', mit_gruppen),
+] -%}
+<ul class="nav-menu" id="nav-menu">
+    {% for ziel, text, sichtbar in direkt if sichtbar %}
+    <li>{{ punkt(ziel, text) }}</li>
+    {% endfor %}
+    {% for name, eintraege in [('Teilnehmer', teilnehmer), ('Verwaltung', verwaltung), (current_user.username, konto)] %}
+    {% set sichtbare = eintraege | selectattr(2) | list %}
+    {% if sichtbare %}
+    {% set aktuell = namespace(ja=false) %}
+    {% for ziel, _, _ in sichtbare if ist_aktuell(ziel) %}{% set aktuell.ja = true %}{% endfor %}
+    <li>
+        <details class="nav-gruppe" name="nav-gruppe"{% if aktuell.ja %} data-aktuell{% endif %}>
+            <summary><span>{{ name }}</span></summary>
+            <ul>
+                {% for ziel, text, _ in sichtbare %}
+                {# Die Anzeigetafel ist am Handy unbedienbar. #}
+                <li{% if text == 'Anzeigetafel' %} class="nur-desktop"{% endif %}>{{ punkt(ziel, text) }}</li>
+                {% endfor %}
+                {% if eintraege is sameas konto %}
+                <li>{{ abmelden() }}</li>
+                {% endif %}
+            </ul>
+        </details>
+    </li>
+    {% endif %}
+    {% endfor %}
+    {% if not current_user.is_authenticated %}
+    {% if self_registration_enabled %}
+    <li class="nav-trenner">{{ punkt(url_for('auth.register'), 'Registrieren') }}</li>
+    {% endif %}
+    <li>{{ punkt(url_for('auth.login'), 'Anmelden') }}</li>
+    {% elif not mit_gruppen %}
+    {% if darf("anmeldungen") %}
+    <li class="nav-trenner">{{ punkt(url_for('anmeldungen.liste'), 'Anmeldungen') }}</li>
+    {% endif %}
+    <li class="nav-trenner"><span class="nav-name">{{ current_user.username }}</span>{{ abmelden() }}</li>
+    {% endif %}
+</ul>

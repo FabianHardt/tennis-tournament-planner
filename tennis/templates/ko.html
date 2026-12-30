@@ -1,0 +1,620 @@
+{% extends "layout.html" %}
+{% block buehne %}
+<h1>Endrunde</h1>
+{% if active_division %}<p class="buehne-unter">{{ active_division.name }}{% if active_division.discipline and active_division.discipline != active_division.name %} · {{ active_division.discipline }}{% endif %}</p>{% endif %}
+{% endblock %}
+{% block content %}
+{% from "_ergebnis.html" import satz_zellen, typ_zelle, zeilen_klasse, ergebnis_skript %}
+{{ ergebnis_skript() }}
+
+{% if darf("spielplan") %}
+  {% if offen_hier %}
+    <p class="hinweis" role="alert">
+      <strong>In dieser Kategorie {{ "ist noch 1 Gruppenspiel" if offen_hier == 1 else "sind noch " ~ offen_hier ~ " Gruppenspiele" }} ohne Ergebnis.</strong>
+      {% if ko_count %}
+        Die Paarungen unten beruhen auf einer unvollständigen Tabelle. Ändern sie sich durch
+        die fehlenden Ergebnisse, erscheint hier eine Warnung.
+      {% else %}
+        Bitte erst eintragen: Fehlende Ergebnisse können die Paarungen verändern.
+      {% endif %}
+      <a class="ziel" href="{{ url_for('schedule.schedule') }}">Zum Spielplan</a>
+    </p>
+  {% endif %}
+  {% if abweichung %}
+    <div class="hinweis" role="alert">
+      <p><strong>Die Paarungen passen nicht mehr zur Gruppentabelle.</strong>
+      {% if abweichung.ohne_grundlage %}Entweder kam nach der Auslosung noch ein Gruppenergebnis dazu, oder die
+      Paarungen wurden von Hand geändert.{% else %}Ein Gruppenergebnis wurde nach der Auslosung eingetragen oder
+      geändert.{% endif %}</p>
+      {% if abweichung.zeilen %}
+      <ul>
+        {% for spiel, bisher, soll in abweichung.zeilen %}
+        <li><strong>{{ spiel }}</strong><br>Bisher: {{ bisher }}<br>Laut Tabelle: {{ soll }}</li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p>Betroffen ist die Einteilung der Trostrunde.</p>
+      {% endif %}
+      {% if abweichung.gespielt %}
+      <p>In betroffenen Spielen stehen schon Ergebnisse. Die Paarungen lassen sich deshalb nicht mehr anpassen.</p>
+      {% endif %}
+      {% if terminvorschau.verlegt %}
+      <p>Beim Anpassen tauschen diese Spiele ihren Termin, weil sonst jemand nicht könnte:</p>
+      <ul>{% for t in terminvorschau.verlegt %}<li>{{ t }}</li>{% endfor %}</ul>
+      {% endif %}
+      {% if terminvorschau.konflikte %}
+      <p><strong>Nach dem Anpassen passen diese Termine nicht.</strong> Bitte danach im Spielplan ändern:</p>
+      <ul>{% for t in terminvorschau.konflikte %}<li>{{ t }}</li>{% endfor %}</ul>
+      {% endif %}
+      <form method="post" action="{{ url_for('ko.ko_tabellenabgleich') }}" class="schlicht">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="division_id" value="{{ active_division.id }}">
+        <input type="hidden" name="stand" value="{{ abweichung.stand }}">
+        <div class="aktionen">
+          {% if not abweichung.gespielt %}<button type="submit" name="aktion" value="anpassen">Paarungen anpassen</button>{% endif %}
+          <button type="submit" name="aktion" value="lassen" class="secondary">Paarungen so lassen</button>
+        </div>
+      </form>
+    </div>
+  {% endif %}
+{% include "_ko_planung.html" %}
+{% endif %}
+
+{% macro match_placement(match) -%}
+    {%- if match.round_no == 102 -%}
+        1. / 2. Platz
+    {%- elif match.round_no == 103 -%}
+        3. / 4. Platz
+    {%- elif match.round_no == 104 -%}
+        5. / 6. Platz
+    {%- elif match.round_no == 105 -%}
+        7. / 8. Platz
+    {%- elif match.round_no == 114 -%}
+        9. / 10. Platz
+    {%- elif match.round_no == 115 -%}
+        11. / 12. Platz
+    {%- else -%}
+        –
+    {%- endif -%}
+{%- endmacro %}
+
+{% macro match_result(match) -%}
+    {{ ergebnis(match) or '' }}
+{%- endmacro %}
+
+{% from "_partie.html" import tafel_zeilen with context %}
+{% macro baum_spiel(match, runde='', endspiel=false) %}
+<div class="ko-match-box{% if endspiel %} endspiel{% endif %}" data-match-id="{{ match.id }}" data-teams="{{ match.team1_id }} {{ match.team2_id }}"{% if runde %} data-round="{{ runde }}"{% endif %}>
+  {% if match.start_time and not match.is_completed %}<div class="baum-termin">{{ kurz_wann_und_wo(match.start_time, platzsicht.platz(match.court, match.aufgerufener_platz), ca) }}</div>{% endif %}
+  {{ tafel_zeilen(match) }}
+</div>
+{% endmacro %}
+
+{% macro baum_platzhalter(oben, unten) %}
+<div class="ko-match-box offen">
+  <div class="tafel-zeile"><span class="tafel-team">{{ oben }}</span></div>
+  <div class="tafel-zeile"><span class="tafel-team">{{ unten }}</span></div>
+</div>
+{% endmacro %}
+
+{% macro baum_runde(titel, runde, spiele) %}
+<div class="ko-round" data-round="{{ runde }}">
+  <div class="ko-round-title">{{ titel }}</div>
+  {% for match in spiele %}{{ baum_spiel(match) }}{% endfor %}
+  {{ caller() if caller }}
+</div>
+{% endmacro %}
+
+{% macro baum_platzspiel(titel, platz='') %}
+<div class="ko-teilrunde">
+  <div class="ko-round-title">{{ titel }}</div>
+  {{ caller() }}
+</div>
+{% endmacro %}
+
+
+{% set ko_count = db_ko_matches|length %}
+
+{% if ko_count > 0 %}
+<div class="ko-tree-container">
+  <svg class="ko-connectors" id="koConnectors" style="display: none;"></svg>
+  
+  <div class="ko-tree" id="koTree">
+
+    {% set af_matches = db_ko_matches|selectattr('round_no', 'equalto', 99)|list %}
+    {% set vf_matches = db_ko_matches|selectattr('round_no', 'equalto', 100)|list %}
+    {% set vf_verlierer = db_ko_matches|selectattr('round_no', 'in', (108, 109, 110, 111))|sort(attribute='round_no') %}
+    {% set hf_matches = db_ko_matches|selectattr('round_no', 'equalto', 101)|list %}
+    {% set hf_verlierer = db_ko_matches|selectattr('round_no', 'in', (106, 107))|sort(attribute='round_no') %}
+    {% set platz9hf = db_ko_matches|selectattr('round_no', 'in', (112, 113))|sort(attribute='round_no') %}
+    {% set finale_matches = db_ko_matches|selectattr('round_no', 'equalto', 102)|list %}
+    {% set finale = finale_matches|first %}
+    {% set platz3_matches = db_ko_matches|selectattr('round_no', 'equalto', 103)|list %}
+    {% set platz3 = platz3_matches|first %}
+    {% set platz56_matches = db_ko_matches|selectattr('round_no', 'equalto', 104)|list %}
+    {% set platz56 = platz56_matches|first %}
+    {% set platz78_matches = db_ko_matches|selectattr('round_no', 'equalto', 105)|list %}
+    {% set platz78 = platz78_matches|first %}
+    {% set platz9_matches = db_ko_matches|selectattr('round_no', 'equalto', 114)|list %}
+    {% set platz9 = platz9_matches|first %}
+    {% set platz11_matches = db_ko_matches|selectattr('round_no', 'equalto', 115)|list %}
+    {% set platz11 = platz11_matches|first %}
+
+    {% if af_matches %}{{ baum_runde('Achtelfinale', 'achtelfinale', af_matches) }}{% endif %}
+    {% if vf_matches %}{{ baum_runde('Viertelfinale', 'viertelfinale', vf_matches) }}{% endif %}
+    {% if vf_verlierer %}{{ baum_runde('Viertelfinale der Verlierer', 'vf-verlierer', vf_verlierer) }}{% endif %}
+
+    <div class="ko-spalte">
+      {% call baum_runde('Halbfinale', 'halbfinale', hf_matches) %}
+        {% if not hf_matches and vf_matches|length >= 2 %}
+          {% for i in range([vf_matches|length // 2, 4]|min) %}{{ baum_platzhalter('Sieger Viertelfinale', 'Sieger Viertelfinale') }}{% endfor %}
+        {% endif %}
+      {% endcall %}
+
+      {% if hf_verlierer %}
+        {{ baum_runde('Halbfinale um Platz 5–8', 'hf-verlierer', hf_verlierer) }}
+      {% elif vf_matches|length >= 4 and not platz56 %}
+        {% call baum_runde('Halbfinale um Platz 5–8', 'hf-verlierer', []) %}
+          {% for i in (1, 2) %}{{ baum_platzhalter('Verlierer Viertelfinale', 'Verlierer Viertelfinale') }}{% endfor %}
+        {% endcall %}
+      {% endif %}
+
+      {% if platz9hf %}{{ baum_runde('Halbfinale um Platz 9–12', 'platz9-hf', platz9hf) }}{% endif %}
+    </div>
+
+    {% if finale or platz3 or platz56 or platz78 or platz9 or platz11 %}
+    <div class="ko-spalte">
+      <div class="ko-round">
+        {% if finale %}{% call baum_platzspiel('Finale', match_placement(finale)) %}{{ baum_spiel(finale, 'finale', endspiel=true) }}{% endcall %}{% endif %}
+        {% if platz3 %}{% call baum_platzspiel('Platz 3', match_placement(platz3)) %}{{ baum_spiel(platz3, 'platz3') }}{% endcall %}{% endif %}
+      </div>
+
+      {% if platz56 or platz78 or hf_verlierer %}
+      <div class="ko-round">
+        {% if platz56 %}
+          {% call baum_platzspiel('Spiel um Platz 5/6', match_placement(platz56)) %}{{ baum_spiel(platz56, 'platz56') }}{% endcall %}
+        {% elif hf_verlierer %}
+          {% call baum_platzspiel('Spiel um Platz 5/6', '5. / 6. Platz') %}{{ baum_platzhalter('Sieger Halbfinale Platz 5–8, Spiel 1', 'Sieger Halbfinale Platz 5–8, Spiel 2') }}{% endcall %}
+        {% endif %}
+        {% if platz78 %}
+          {% call baum_platzspiel('Spiel um Platz 7/8', match_placement(platz78)) %}{{ baum_spiel(platz78, 'platz78') }}{% endcall %}
+        {% elif hf_verlierer %}
+          {% call baum_platzspiel('Spiel um Platz 7/8', '7. / 8. Platz') %}{{ baum_platzhalter('Verlierer Halbfinale Platz 5–8, Spiel 1', 'Verlierer Halbfinale Platz 5–8, Spiel 2') }}{% endcall %}
+        {% endif %}
+        {% if platz9 %}{% call baum_platzspiel('Spiel um Platz 9') %}{{ baum_spiel(platz9, 'platz9') }}{% endcall %}{% endif %}
+        {% if platz11 %}{% call baum_platzspiel('Spiel um Platz 11') %}{{ baum_spiel(platz11, 'platz11') }}{% endcall %}{% endif %}
+      </div>
+      {% endif %}
+    </div>
+    {% elif hf_matches %}
+    <div class="ko-spalte">
+      <div class="ko-round">
+        {% call baum_platzspiel('Finale', '1. / 2. Platz') %}{{ baum_platzhalter('Sieger Halbfinale 1', 'Sieger Halbfinale 2') }}{% endcall %}
+        {% call baum_platzspiel('Platz 3', '3. / 4. Platz') %}{{ baum_platzhalter('Verlierer Halbfinale 1', 'Verlierer Halbfinale 2') }}{% endcall %}
+      </div>
+      {% if hf_verlierer or vf_matches|length >= 4 %}
+      <div class="ko-round">
+        {% call baum_platzspiel('Spiel um Platz 5/6') %}{{ baum_platzhalter('Sieger Halbfinale Platz 5–8, Spiel 1', 'Sieger Halbfinale Platz 5–8, Spiel 2') }}{% endcall %}
+        {% call baum_platzspiel('Spiel um Platz 7/8') %}{{ baum_platzhalter('Verlierer Halbfinale Platz 5–8, Spiel 1', 'Verlierer Halbfinale Platz 5–8, Spiel 2') }}{% endcall %}
+      </div>
+      {% endif %}
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+{% include "_ko_handy.html" %}
+
+<script>
+function drawConnectors() {
+  const svg = document.getElementById('koConnectors');
+  const koTree = document.getElementById('koTree');
+  
+  if (!svg || !koTree) return;
+  
+  // Clear existing lines
+  while (svg.firstChild) {
+    svg.removeChild(svg.firstChild);
+  }
+  
+  // „Große Schrift" vergrößert per CSS-zoom: gemessen wird in Bildschirmpixeln,
+  // gezeichnet aber im unvergrößerten Raster.
+  const zoom = koTree.parentElement.getBoundingClientRect().width / koTree.parentElement.offsetWidth || 1;
+  const messen = el => {
+    const r = el.getBoundingClientRect();
+    return { left: r.left / zoom, right: r.right / zoom, top: r.top / zoom,
+             width: r.width / zoom, height: r.height / zoom };
+  };
+  const containerRect = messen(koTree.parentElement);
+  svg.setAttribute('width', containerRect.width);
+  svg.setAttribute('height', containerRect.height);
+  
+  function drawLine(fromMatch, toMatch, color, knick, versatz) {
+    const fromRect = messen(fromMatch);
+    const toRect = messen(toMatch);
+    const x1 = fromRect.right - containerRect.left;
+    const y1 = fromRect.top - containerRect.top + fromRect.height / 2 + versatz;
+    const x2 = toRect.left - containerRect.left;
+    const y2 = toRect.top - containerRect.top + toRect.height / 2;
+
+    const linie = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
+    linie.setAttribute('points', `${x1},${y1} ${x1 + knick},${y1} ${x1 + knick},${y2} ${x2},${y2}`);
+    linie.setAttribute('fill', 'none');
+    linie.setAttribute('stroke', color);
+    linie.setAttribute('stroke-width', '2');
+    linie.dataset.von = fromMatch.dataset.matchId;
+    linie.dataset.nach = toMatch.dataset.matchId;
+    svg.appendChild(linie);
+  }
+
+  function boxen(runde) {
+    const gefunden = Array.from(koTree.querySelectorAll(`[data-round="${runde}"]`));
+    return gefunden.flatMap(el => el.matches('[data-teams]')
+      ? [el] : Array.from(el.querySelectorAll('[data-teams]')));
+  }
+
+  // Verbunden wird, wer wirklich weiterspielt – nicht, was nebeneinander steht. So stimmen
+  // die Linien auch bei älteren oder von Hand geänderten Paarungen.
+  // `versatz` trennt Sieger- und Verliererlinien, die aus demselben Spiel kommen.
+  function verbinde(vonRunde, nachRunde, farbe, versatz) {
+    const ziele = boxen(nachRunde);
+    boxen(vonRunde).forEach(von => {
+      const teams = von.dataset.teams.split(' ');
+      ziele.forEach((ziel, idx) => {
+        if (ziel.dataset.teams.split(' ').some(t => teams.includes(t))) {
+          // Je Ziel ein eigener Knick, sonst laufen gekreuzte Linien ineinander.
+          drawLine(von, ziel, farbe, 12 + versatz / 2 + idx * 40 / Math.max(ziele.length, 2), versatz);
+        }
+      });
+    });
+  }
+
+  const SIEGER = '#3ecfd4', VERLIERER = '#7388a8', PLATZ9 = '#7388a8';
+  verbinde('achtelfinale', 'vf-verlierer', VERLIERER, 5);
+  verbinde('viertelfinale', 'hf-verlierer', VERLIERER, 5);
+  verbinde('halbfinale', 'platz3', VERLIERER, 5);
+  verbinde('hf-verlierer', 'platz78', VERLIERER, 5);
+  verbinde('hf-verlierer', 'platz56', SIEGER, -5);
+  verbinde('vf-verlierer', 'platz9-hf', PLATZ9, 0);
+  verbinde('achtelfinale', 'viertelfinale', SIEGER, -5);
+  verbinde('viertelfinale', 'halbfinale', SIEGER, -5);
+  verbinde('halbfinale', 'finale', SIEGER, -5);
+
+  svg.style.display = 'block';
+}
+
+// Initial draw and redraw on resize
+setTimeout(drawConnectors, 100);
+window.addEventListener('resize', drawConnectors);
+
+</script>
+
+{% if endplaetze %}
+<section class="section-box platzierungen">
+  <h2>{{ 'Platzierungen' if endplaetze | selectattr('vorlaeufig') | list else 'Endgültige Platzierungen' }}</h2>
+  <ol>
+    {% for p in endplaetze %}
+    <li class="platz-{{ p.platz }}">
+      <span class="platz-nr" aria-hidden="true">{{ p.platz }}</span>
+      <div>
+        <span class="nur-vorlesen">Platz {{ p.platz }}</span>
+        <strong>{{ p.team }}</strong>
+        {% if p.vorlaeufig %}<span class="platz-info">(vorläufig)</span>{% endif %}
+        <div class="platz-info">{{ p.entschieden_durch }}: {{ p.ergebnis }}</div>
+      </div>
+    </li>
+    {% endfor %}
+  </ol>
+  {% if endplaetze | selectattr('vorlaeufig') | list %}
+  <p class="muted">Vorläufige Plätze können sich noch ändern, bis alle Spiele der Runde gespielt sind.</p>
+  {% endif %}
+</section>
+{% endif %}
+
+{% else %}
+<div class="hinweis">
+  <p>Noch keine KO-Spiele vorhanden. Oben auf „KO-Phase starten“ klicken – das legt die Paarungen an und vergibt gleich die Termine.</p>
+</div>
+{% endif %}
+
+<!-- Manuelle Anpassung des KO-Tableaus (1. Runde) -->
+{% if darf("spielplan") and reassign_matches %}
+<div class="kasten">
+  <details>
+    <summary>Manuelle Anpassung (1. Runde)</summary>
+    <p>
+      Tausche Teams oder setze andere Teams aus der Gruppenphase ein, um Spiel-Wiederholungen
+      zu vermeiden. Ausgangspunkt bleibt die Standard-Überkreuz-Auslosung. Jedes Team darf in
+      der ersten Runde nur einmal vorkommen.
+    </p>
+    {% if not reassign_editable %}
+      <div class="hinweis gesperrt">
+        Sobald in der KO-Phase Ergebnisse eingetragen sind, ist keine Team-Anpassung mehr möglich.
+      </div>
+    {% else %}
+    <form method="post" action="{{ url_for('ko.ko_reassign') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div>
+        <table class="karten-tabelle">
+          <thead>
+            <tr>
+              <th>Runde</th>
+              <th>Team 1</th>
+              <th></th>
+              <th>Team 2</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for match in reassign_matches %}
+            <tr>
+              <td>{{ match.round_label or "Runde " ~ match.round_no }}</td>
+              <td>
+                <select name="team1_{{ match.id }}">
+                  {% for t in reassign_teams %}
+                  <option value="{{ t.id }}" {% if t.id == match.team1_id %}selected{% endif %}>{{ tname(t) }}</option>
+                  {% endfor %}
+                </select>
+              </td>
+              <td>vs</td>
+              <td>
+                <select name="team2_{{ match.id }}">
+                  {% for t in reassign_teams %}
+                  <option value="{{ t.id }}" {% if t.id == match.team2_id %}selected{% endif %}>{{ tname(t) }}</option>
+                  {% endfor %}
+                </select>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div class="speicherleiste">
+        <button type="submit">Tableau speichern</button>
+      </div>
+    </form>
+    {% endif %}
+  </details>
+</div>
+{% endif %}
+
+<!-- Ergebnisse eingeben -->
+{% if darf("ergebnisse") and ko_count > 0 %}
+<div class="ergebnis-kasten">
+  <h2 class="section-title">Ergebnisse eingeben</h2>
+  <p class="muted">
+    Vorgesehenes Format: <strong>{{ ko_format_name }}</strong>. Gewertet wird unabhängig
+    davon nach gewonnenen Sätzen — trage so viele Sätze ein, wie gespielt wurden.
+  </p>
+  
+  <form method="post" action="{{ url_for('ko.ko_edit_results') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div>
+      <table class="karten-tabelle ergebnis-tabelle">
+        <thead>
+          <tr>
+            <th>Runde</th>
+            <th>Team 1</th>
+            <th>Satz 1</th>
+            <th>Satz 2</th>
+            <th>Satz 3</th>
+            <th>Team 2</th>
+            <th>Typ</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for match in db_ko_matches %}
+          <tr class="{{ zeilen_klasse(match) }}">
+            <td class="e-runde">{{ match.round_label or "Runde " ~ match.round_no }}</td>
+            <td class="e-team1">{{ tname(match.team1) }}</td>
+
+            {{ satz_zellen(match, tname(match.team1), tname(match.team2), 's{satz}_{id}_{seite}') }}
+
+            <td class="e-team2">{{ tname(match.team2) }}</td>
+            {{ typ_zelle(match, tname(match.team1), tname(match.team2)) }}
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    
+    <div class="speicherleiste">
+      <button type="submit">Ergebnisse speichern</button>
+    </div>
+  </form>
+</div>
+{% endif %}
+
+<!-- Platzierungsspiele -->
+{% macro bereich(b) %}{% if b %}Plätze {{ b[0] }}–{{ b[1] }}{% endif %}{% endmacro %}
+{% from "_ko_karte.html" import ko_karte with context %}
+{% macro trost_karten(spiele, titel=none) %}
+<div class="ko-karten">
+  {% for m in spiele %}
+  {{ ko_karte({'match': m, 'name': titel or trostrunde_namen.get(m.id) or m.round_label, 'start_time': m.start_time, 'court': m.platz}) }}
+  {% endfor %}
+</div>
+{% endmacro %}
+{% if plate34_matches %}
+<section class="section-box">
+  <h2 class="section-title">Trostrunde{% if plaetze.trost %} – {{ bereich(plaetze.trost) }}{% endif %}</h2>
+  {% if plate34_is_bracket %}
+  <p class="muted">3. und 4. der Gruppen – über Kreuz, wie in der Hauptrunde. Langer Satz bis 9, bei 8:8 Tie-Break.</p>
+  {% for round_no in plate34_by_round|sort %}{{ trost_karten(plate34_by_round[round_no]) }}{% endfor %}
+  {% else %}
+  <p class="muted">Jeder gegen Jeden. Langer Satz bis 9, bei 8:8 Tie-Break.</p>
+  {% for grp in plate34_grouped %}
+  {% if plate34_grouped | length > 1 %}<h3 class="ko-neben">{{ grp.label }}</h3>{% endif %}
+  {% if grp.standings %}
+  <table class="gruppen-stand rangliste">
+    <thead><tr><th>Platz</th><th>Team</th><th>Punkte</th><th class="nur-desktop">Siege</th><th class="nur-desktop">Niederlagen</th><th>Spiele</th></tr></thead>
+    <tbody>
+      {% for row in grp.standings %}
+      <tr><td>{{ loop.index }}</td><td>{{ row.team_name }}</td><td><strong>{{ row.points }}</strong></td><td class="nur-desktop">{{ row.wins }}</td><td class="nur-desktop">{{ row.losses }}</td><td>{{ row.sets_for }}:{{ row.sets_against }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+  {% for runde, spiele in grp.matches | groupby('round_no') %}{{ trost_karten(spiele, 'Runde ' ~ loop.index) }}{% endfor %}
+  {% endfor %}
+  {% endif %}
+</section>
+{% endif %}
+
+<!-- Platz 3/4 Ergebnisse eingeben -->
+{% if darf("ergebnisse") and plate34_matches|length > 0 %}
+<div class="ergebnis-kasten">
+  <h2 class="section-title">Ergebnisse Trostrunde eingeben{% if not plate34_is_bracket %} (Jeder-gegen-Jeden){% endif %}</h2>
+  <form method="post" action="{{ url_for('ko.plate34_edit_results') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div>
+      <table class="karten-tabelle ergebnis-tabelle">
+        <thead>
+          <tr>
+            <th>Runde</th>
+            <th>Team 1</th>
+            <th>Satz 1 (Langer Satz)</th>
+            <th>Satz 2</th>
+            <th>Satz 3</th>
+            <th>Team 2</th>
+            <th>Typ</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for match in plate34_matches %}
+          <tr class="{{ zeilen_klasse(match) }}">
+            <td class="e-runde">{{ trostrunde_namen.get(match.id) or match.round_label or ('R' ~ (match.round_no - 200)) }}</td>
+            <td class="e-team1">{{ tname(match.team1) }}</td>
+            {{ satz_zellen(match, tname(match.team1), tname(match.team2), 'p34_s{satz}_{id}_{seite}') }}
+            <td class="e-team2">{{ tname(match.team2) }}</td>
+            {{ typ_zelle(match, tname(match.team1), tname(match.team2)) }}
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="speicherleiste">
+      <button type="submit">Ergebnisse speichern</button>
+    </div>
+  </form>
+</div>
+{% endif %}
+
+<!-- Ergebnistabelle (Ansicht) -->
+{# Am Handy zeigen die Reiter oben schon jedes Spiel. #}
+<div class="section-box nur-desktop">
+  <h2 class="section-title">Alle Spiele der Endrunde</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Runde</th>
+        <th>Team 1</th>
+        <th>Team 2</th>
+        <th>Ergebnis</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for match in db_ko_matches %}
+      <tr>
+        <td>{{ ko_anzeige_name(match.round_no, match.round_label) }}</td>
+        <td>{{ tname(match.team1) }}</td>
+        <td>{{ tname(match.team2) }}</td>
+        <td>
+          {% if match.is_completed %}
+            {{ match_result(match) }}
+          {% else %}
+            <span class="muted">offen</span>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<!-- Weitere Plätze: Ergebnisse und Tabelle -->
+{% if plate913_matches|length > 0 %}
+<div class="ergebnis-kasten">
+  <h2 class="section-title">Weitere Plätze{% if plaetze.rest %} {{ plaetze.rest[0] }}–{{ plaetze.rest[1] }}{% endif %}</h2>
+  <p>Parallel zur Endrunde – Jeder gegen Jeden</p>
+
+  <!-- Platz 9-13 Standings -->
+  {% if plate913_standings|length > 0 %}
+  <div>
+    <table class="karten-tabelle">
+      <thead>
+        <tr>
+          <th>Platz</th>
+          <th>Team</th>
+          <th>Gespielt</th>
+          <th>Siege</th>
+          <th>Niederlagen</th>
+          <th>Punkte</th>
+          <th>Sätze</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in plate913_standings %}
+        <tr>
+          <td>{{ loop.index0 + (plaetze.rest[0] if plaetze.rest else 1) }}</td>
+          <td>{{ row.team_name }}</td>
+          <td>{{ row.played }}</td>
+          <td>{{ row.wins }}</td>
+          <td>{{ row.losses }}</td>
+          <td>{{ row.points }}</td>
+          <td>{{ row.sets_for }}:{{ row.sets_against }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+
+  <!-- Platz 9-13 Matches: Tabelle oben ist öffentlich, die Eingabe nicht. -->
+  {% if darf("ergebnisse") %}
+  <h3>Ergebnisse</h3>
+  <form method="post" action="{{ url_for('ko.plate913_edit_results') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div>
+      <table class="karten-tabelle ergebnis-tabelle">
+        <thead>
+          <tr>
+            <th>Team 1</th>
+            <th>Satz 1</th>
+            <th>Satz 2</th>
+            <th>Satz 3</th>
+            <th>Team 2</th>
+            <th>Typ</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for match in plate913_matches %}
+          <tr class="{{ zeilen_klasse(match) }}">
+            <td class="e-team1">{{ tname(match.team1) }}</td>
+
+            {{ satz_zellen(match, tname(match.team1), tname(match.team2), 'p913_s{satz}_{id}_{seite}') }}
+
+            <td class="e-team2">{{ tname(match.team2) }}</td>
+            {{ typ_zelle(match, tname(match.team1), tname(match.team2)) }}
+            <td class="e-status">
+              {% if match.is_completed %}
+                <span>gespielt</span>
+              {% else %}
+                <span class="muted">offen</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    
+    <div class="speicherleiste">
+      <button type="submit">Ergebnisse speichern</button>
+    </div>
+  </form>
+  {% endif %}
+</div>
+{% endif %}
+
+{% endblock %}

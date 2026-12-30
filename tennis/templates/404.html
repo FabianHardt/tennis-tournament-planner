@@ -1,0 +1,9 @@
+{% extends "layout.html" %}
+{% block title %}Seite nicht gefunden{% endblock %}
+{% block buehne %}
+<h1>Diese Seite ist im Aus</h1>
+<p class="buehne-unter">Die Adresse gibt es nicht oder nicht mehr.</p>
+{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('main.index') }}" role="button">Zur Startseite</a></p>
+{% endblock %}

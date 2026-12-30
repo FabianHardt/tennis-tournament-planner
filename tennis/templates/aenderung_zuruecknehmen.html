@@ -1,0 +1,41 @@
+{% extends "layout.html" %}
+{% from "_aenderung.html" import eintrag %}
+{% set kategorie_leiste = false %}
+{% block title %}Änderung zurücknehmen{% endblock %}
+{% block buehne %}
+<h1>Zurücknehmen?</h1>
+<p class="buehne-unter">Noch ist nichts gespeichert</p>
+{% endblock %}
+{% block content %}
+<div class="an">
+  {% if inzwischen_geaendert and not ruecknahme.gesperrt %}
+  <div class="hinweis" role="alert">Der Plan hat sich inzwischen geändert. Bitte noch einmal prüfen.</div>
+  {% endif %}
+  <h2>{{ titel }}</h2>
+  <p>{{ vorgang.am | tag_label }}, {{ vorgang.am.strftime('%H:%M') }} Uhr · {{ namen.konto(vorgang) }}</p>
+  {% if ruecknahme.gesperrt %}
+  <div class="hinweis" role="alert"><strong>Das geht nicht mehr:</strong>
+    <ul>{% for satz in ruecknahme.gesperrt %}<li>{{ satz }}</li>{% endfor %}</ul></div>
+  {% elif ruecknahme.warnungen %}
+  <div class="hinweis" role="alert"><strong>Bitte beachten:</strong>
+    <ul>{% for satz in ruecknahme.warnungen %}<li>{{ satz }}</li>{% endfor %}</ul></div>
+  {% endif %}
+  <p>{{ 'So wäre es danach:' if ruecknahme.gesperrt else 'So ist es danach wieder:' }}</p>
+  <ul class="vs-liste">{% for e in vorgang.eintraege if e.aktion == 'geaendert' %}<li>{{ eintrag(e, namen, umgekehrt=true) }}</li>{% endfor %}</ul>
+  {% if ruecknahme.entfaellt %}
+  <p>Diese Spiele entfallen wieder, weil sie erst durch das Ergebnis entstanden sind:</p>
+  <ul class="vs-liste">{% for e in ruecknahme.entfaellt.values() %}<li>{{ eintrag(e, namen) }}</li>{% endfor %}</ul>
+  <p>{% if ruecknahme.reservierungen %}Ihre reservierten Termine bleiben reserviert. {% endif %}Steht das richtige Ergebnis fest, legt die App sie neu an.</p>
+  {% elif ruecknahme.legt_wieder_an %}
+  <p>Sind damit alle Spiele der Runde entschieden, legt die App die nächste Runde wieder an.</p>
+  {% endif %}
+  {% if not ruecknahme.gesperrt %}
+  <form method="post" class="schlicht">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="bestaetigt" value="{{ ruecknahme.kennung }}">
+    <button type="submit" class="an-gross">{{ 'Trotzdem zurücknehmen' if ruecknahme.warnungen else 'Zurücknehmen' }}</button>
+  </form>
+  {% endif %}
+  <a href="{{ url_for('aenderungen.liste') }}" role="button" class="secondary an-gross">Abbrechen</a>
+</div>
+{% endblock %}

@@ -1,0 +1,19 @@
+{# Plätze werden nur unter /config gepflegt; alle Formulare zeigen sie über diese Makros an. #}
+{% macro plaetze_info(liste) -%}
+{% if liste -%}
+<span class="plaetze-info"><strong>{{ liste|length }} {{ "Platz" if liste|length == 1 else "Plätze" }}:</strong> {{ liste|join(", ") }}
+{%- if darf("konfiguration") %} <a href="{{ url_for('config.config') }}#plaetze">Plätze ändern</a>{% endif %}</span>
+{%- else -%}
+<span class="plaetze-info" role="alert">Noch keine Plätze eingetragen.
+{%- if darf("konfiguration") %} <a href="{{ url_for('config.config') }}#plaetze">Jetzt in der Konfiguration eintragen</a>
+{%- else %} Das macht ein Admin in der Konfiguration.{% endif %}</span>
+{%- endif %}
+{%- endmacro %}
+
+{% macro platz_auswahl(liste, aktuell, formular) -%}
+<select name="court" form="{{ formular }}" aria-label="Platz">
+  <option value="">–</option>
+  {% if aktuell and aktuell not in liste %}<option value="{{ aktuell }}" selected>{{ aktuell }}</option>{% endif %}
+  {% for platz in liste %}<option value="{{ platz }}" {% if platz == aktuell %}selected{% endif %}>{{ platz }}</option>{% endfor %}
+</select>
+{%- endmacro %}

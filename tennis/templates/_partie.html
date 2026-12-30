@@ -1,0 +1,30 @@
+{% macro team_zeilen(teams, gewinner, m=none, wort='') %}
+{% set saetze = [(m.satz1score1, m.satz1score2), (m.satz2score1, m.satz2score2), (m.satz3score1, m.satz3score2)] if m and (m.result_type or 'normal') == 'normal' else [] %}
+{% for team in teams %}
+{% set seite = loop.index %}
+{% set vorn = gewinner == 'team' ~ seite %}
+<div class="tafel-zeile{% if vorn %} sieger{% endif %}">
+  <span class="tafel-team">{{ team }}{% if vorn %}<span class="nur-vorlesen"> (Sieger)</span>{% endif %}</span>
+  {% for a, b in saetze if a is number and b is number %}
+  {% set ich, er = (a, b) if seite == 1 else (b, a) %}
+  <span class="satz{% if ich > er %} gewonnen{% endif %}">{{ ich }}</span>
+  {% else %}
+  {% if vorn and wort %}<span class="tafel-wort">{{ wort }}</span>{% endif %}
+  {% endfor %}
+</div>
+{% endfor %}
+{% endmacro %}
+
+{% macro tafel_zeilen(m) %}
+{{ team_zeilen((tname(m.team1), tname(m.team2)), sieger(m) if m.is_completed else none, m, ergebnis(m)) }}
+{% endmacro %}
+{% macro ergebnis_link(m, ziel) %}
+<a class="tafel-knopf" href="{{ url_for('schedule.match_edit', mid=m.id, next=ziel) }}">Ergebnis {{ 'ändern' if m.is_completed else 'eintragen' }}</a>
+{% endmacro %}
+
+{% macro ansicht(aktiv) %}
+<nav class="umschalter" aria-label="Ansicht des Spielplans">
+  <a href="{{ url_for('schedule.schedule') }}"{% if aktiv == 'zeit' %} aria-current="page"{% endif %}>Nach Zeit</a>
+  <a href="{{ url_for('schedule.schedule_board') }}"{% if aktiv == 'gruppe' %} aria-current="page"{% endif %}>Nach Gruppe</a>
+</nav>
+{% endmacro %}

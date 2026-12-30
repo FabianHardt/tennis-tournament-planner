@@ -1,0 +1,363 @@
+{% extends "layout.html" %}
+
+{% block title %}Anzeigetafel{% endblock %}
+
+{% block kopf %}<link rel="stylesheet" href="{{ url_for('static', filename='anzeigetafel.css') }}">{% endblock %}
+{% block schriftschalter %}{% endblock %}
+{% block content %}
+{% from "_partie.html" import team_zeilen with context %}
+
+{# Am Handy tritt dieser Hinweis an die Stelle der Tafel. #}
+<div class="atz-nur-grosser-schirm">
+  <h1>Anzeigetafel</h1>
+  <p>
+    Die Anzeigetafel ist für Beamer und Fernseher gebaut und am Handy nicht zu
+    gebrauchen. Dieselben Ergebnisse stehen hier, in einer Form, die auf ein Handy passt:
+  </p>
+  <div class="aktionen">
+    <a href="{{ url_for('schedule.my_schedule') }}" role="button">Mein Spielplan</a>
+    <a href="{{ url_for('main.index') }}" role="button" class="secondary">Startseite</a>
+    <a href="{{ url_for('schedule.schedule_board') }}" role="button" class="secondary">Spielplan</a>
+  </div>
+</div>
+
+{% macro spielkarte(f, z) %}
+{# „gespielt“ statt der Sätze: Das Ergebnis steht in diesem Durchlauf schon auf einer anderen Folie. #}
+{% set mit_ergebnis = z.score and not z.status %}
+<article class="tafel{% if z.score %} fertig{% elif z.laeuft %} laeuft{% elif not z.match %} platzhalter{% endif %}{% if z.label == 'Finale' %} finale{% endif %}">
+  <div class="tafel-kopf">
+    {% if f.typ == 'jetzt' %}<b>{{ z.zeit }}</b>{% if z.court %}<b>{{ z.court }}</b>{% endif %}{% endif %}
+    {% if f.kategorie %}<b>{{ z.label }}</b>
+    {% else %}<span><span class="farbpunkt" style="--punkt: {{ z.color }};"></span> {{ z.division }} · {{ z.label }}</span>{% endif %}
+    {% if z.status %}<span class="{{ 'tafel-status' if z.laeuft else 'atz-status' }}">{{ z.status }}</span>
+    {% elif f.typ == 'ergebnisse' and z.seit %}<span>{{ z.seit }}</span>{% endif %}
+  </div>
+  {{ team_zeilen((z.team1, z.team2), z.winner, z.match if mit_ergebnis, z.score if mit_ergebnis) }}
+</article>
+{% endmacro %}
+
+<div id="anzeigetafel-wrap">
+  <div id="atz-schirm">
+
+    <header id="atz-kopf">
+      <img src="{{ url_for('static', filename='logo-zeichen.png') }}" alt="">
+      <div class="atz-turnier">
+        <h1>{{ tournament_name }}</h1>
+        <p id="atz-stand">{{ stand or '' }}</p>
+      </div>
+      <time id="atz-uhr"></time>
+      <div id="atz-qr">
+        <p><strong>Dein Spielplan aufs Handy</strong> {{ host }}/mein-spielplan</p>
+        {{ qr_svg | safe }}
+      </div>
+    </header>
+    <div id="atz-progress"><div id="atz-progress-bar"></div></div>
+
+    {% include "_durchsage_kasten.html" %}
+
+    <div id="atz-slides">
+      {% for f in folien %}
+      <section class="atz-slide" data-slide-type="{{ f.typ }}"{% if f.typ in ('sieger', 'termine', 'zahlen') %} data-rund{% endif %}>
+        <div class="atz-titel">
+          <h2>{{ f.titel }}</h2>
+          {% if f.kategorie %}<span><span class="farbpunkt" style="--punkt: {{ f.farbe or 'var(--akzent)' }};"></span> {{ f.kategorie }}</span>{% endif %}
+          {% if f.info %}<span>{{ f.info }}</span>{% endif %}
+          {% if f.seite %}<span class="atz-seite">{{ f.seite }}</span>{% endif %}
+        </div>
+
+        {% if f.typ == 'tabelle' %}
+        <div class="table-scroll-wrapper">
+          <table class="atz-table">
+            <thead><tr><th>Platz</th><th>Team</th><th>Spiele</th><th>Punkte</th><th>Sätze</th></tr></thead>
+            <tbody>
+              {% for z in f.zeilen %}
+              <tr{% if z.platz == 1 %} class="erster"{% endif %}>
+                <td>{{ z.platz }}</td><td>{{ z.team }}</td><td>{{ z.spiele }}</td><td>{{ z.punkte }}</td><td>{{ z.saetze }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+
+        {% elif f.typ == 'zahlen' %}
+        <div class="atz-raster">
+          {% for k in f.zeilen %}
+          <div class="atz-zahl">
+            <p>{{ k.titel }}</p>
+            <strong>{{ k.wert }}</strong>
+            {% if k.untertitel %}<p>{{ k.untertitel }}</p>{% endif %}
+          </div>
+          {% endfor %}
+        </div>
+
+        {% elif f.typ == 'sieger' %}
+        <ol class="atz-liste">
+          {% for z in f.zeilen %}
+          <li{% if z.platz == 1 %} class="atz-erster"{% endif %}>
+            <b>{{ z.platz }}.</b>
+            <div>{{ z.team }}<small>{{ z.entschieden_durch }}</small></div>
+          </li>
+          {% endfor %}
+        </ol>
+
+        {% elif f.typ == 'termine' %}
+        <ul class="atz-liste">
+          {% for z in f.zeilen %}
+          <li><div>{{ z.text }}</div><b>{{ z.datum }}{% if z.uhrzeit %} {{ z.uhrzeit }}{% endif %}</b></li>
+          {% endfor %}
+        </ul>
+
+        {% else %}
+        <div class="atz-raster{% if f.zeilen | length <= 2 %} atz-breit{% endif %}">
+          {% for z in f.zeilen %}{{ spielkarte(f, z) }}{% endfor %}
+        </div>
+        {% endif %}
+      </section>
+      {% else %}
+      <section class="atz-slide active"><p class="atz-leer">Noch keine Daten vorhanden.</p></section>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div id="atz-controls">
+    <button type="button" class="secondary" id="atz-prev" title="Vorherige Folie (Pfeil links)">Zurück</button>
+    <button type="button" class="secondary" id="atz-playpause" title="Anhalten oder weiterlaufen (Leertaste)">Pause</button>
+    <button type="button" class="secondary" id="atz-next" title="Nächste Folie (Pfeil rechts)">Weiter</button>
+    <select id="atz-speed" aria-label="Standzeit je Folie">
+      <option value="15000">Langsam (15 s)</option>
+      <option value="10000" selected>Normal (10 s)</option>
+      <option value="6000">Schnell (6 s)</option>
+    </select>
+    <button type="button" id="atz-fullscreen" title="Vollbild (F)">Vollbild</button>
+    <a href="{{ url_for('schedule.schedule_board') }}" role="button" class="secondary">Zum Spielplan</a>
+    <span id="atz-counter">–</span>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  'use strict';
+
+  const SPEED_KEY  = 'atz_standzeit';
+  const REFRESH_MS = 60000;
+  const slideBox   = document.getElementById('atz-slides');
+  let   slides     = Array.from(document.querySelectorAll('.atz-slide'));
+  const counter    = document.getElementById('atz-counter');
+  const btnPrev    = document.getElementById('atz-prev');
+  const btnNext    = document.getElementById('atz-next');
+  const btnPP      = document.getElementById('atz-playpause');
+  const btnFS      = document.getElementById('atz-fullscreen');
+  const selSpeed   = document.getElementById('atz-speed');
+  const wrap       = document.getElementById('anzeigetafel-wrap');
+  const progressBar = document.getElementById('atz-progress-bar');
+  const uhr        = document.getElementById('atz-uhr');
+
+  if (slides.length === 0) return;
+
+  /* ---- State ---- */
+  let current  = 0;
+  let playing  = true;
+  let interval = null;
+  let refreshPending = false;
+  let rund = 0;
+  let rundGezeigt = false;
+  const gespeichert = localStorage.getItem(SPEED_KEY);
+  if (Array.from(selSpeed.options).some(o => o.value === gespeichert)) selSpeed.value = gespeichert;
+  let speed = parseInt(selSpeed.value, 10);
+
+  /* ---- Lange Namen verkleinern, bis die Folie passt ---- */
+  function passeEin() {
+    slides.forEach(function (s) {
+      let groesse = 1;
+      s.style.removeProperty('--passend');
+      while (groesse > 0.5 && (s.scrollHeight > s.clientHeight || s.scrollWidth > s.clientWidth)) {
+        groesse -= 0.05;
+        s.style.setProperty('--passend', groesse.toFixed(2));
+      }
+    });
+  }
+  new ResizeObserver(passeEin).observe(slideBox);
+  document.fonts.ready.then(passeEin);
+
+  function stelleUhr() {
+    uhr.textContent = new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+  }
+  stelleUhr();
+  setInterval(stelleUhr, 1000);
+
+  /* ---- Show slide ---- */
+  function showSlide(idx) {
+    slides[current].classList.remove('active');
+    current = (idx + slides.length) % slides.length;
+    const slide = slides[current];
+    slide.classList.add('active');
+    if ('rund' in slide.dataset) rundGezeigt = true;
+    counter.textContent = (current + 1) + ' / ' + slides.length;
+    resetProgress();
+  }
+
+  /* ---- Progress bar animation ---- */
+  function resetProgress() {
+    progressBar.style.transition = 'none';
+    progressBar.style.width = '0%';
+    // Force reflow so the transition reset takes effect
+    void progressBar.offsetWidth;
+    if (playing) {
+      progressBar.style.transition = 'width ' + speed + 'ms linear';
+      progressBar.style.width = '100%';
+    }
+  }
+
+  /* ---- Autoplay ---- */
+  function startPlay() {
+    clearInterval(interval);
+    interval = setInterval(function () {
+      if (refreshPending) { refreshSlides(); return; }
+      showSlide(current + 1);
+    }, speed);
+    resetProgress();
+  }
+
+  function stopPlay() {
+    clearInterval(interval);
+    interval = null;
+    progressBar.style.transition = 'none';
+    progressBar.style.width = '0%';
+  }
+
+  function setPlaying(val) {
+    playing = val;
+    if (playing) {
+      btnPP.innerHTML = 'Pause';
+      btnPP.classList.remove('active-ctrl');
+      startPlay();
+    } else {
+      btnPP.innerHTML = 'Weiterlaufen';
+      btnPP.classList.add('active-ctrl');
+      stopPlay();
+    }
+  }
+
+  /* ---- Controls ---- */
+  btnPrev.addEventListener('click', function () {
+    showSlide(current - 1);
+    if (playing) startPlay();
+  });
+
+  btnNext.addEventListener('click', function () {
+    showSlide(current + 1);
+    if (playing) startPlay();
+  });
+
+  btnPP.addEventListener('click', function () {
+    setPlaying(!playing);
+  });
+
+  selSpeed.addEventListener('change', function () {
+    speed = parseInt(this.value, 10);
+    localStorage.setItem(SPEED_KEY, speed);
+    if (playing) startPlay();
+  });
+
+  /* ---- Pause on hover ----
+     Nicht im Vollbild: Dort liegt der Mauszeiger immer auf der Folie und hielte die Tafel an. */
+  slideBox.addEventListener('mouseenter', function () {
+    if (playing && !imVollbild()) stopPlay();
+  });
+  slideBox.addEventListener('mouseleave', function () {
+    if (playing && !imVollbild()) startPlay();
+  });
+
+  /* ---- Im Vollbild erscheinen Knöpfe und Mauszeiger nur bei Mausbewegung ---- */
+  let ruhe = null;
+  wrap.addEventListener('mousemove', function () {
+    wrap.classList.add('atz-bedienen');
+    clearTimeout(ruhe);
+    ruhe = setTimeout(function () { wrap.classList.remove('atz-bedienen'); }, 3000);
+  });
+
+  /* ---- Fullscreen ---- */
+  btnFS.addEventListener('click', toggleFullscreen);
+
+  function imVollbild() {
+    return document.body.classList.contains('atz-fullscreen');
+  }
+
+  function toggleFullscreen() {
+    if (!document.fullscreenElement) {
+      wrap.requestFullscreen().catch(function () {});
+      document.body.classList.add('atz-fullscreen');
+    } else {
+      document.exitFullscreen().catch(function () {});
+      document.body.classList.remove('atz-fullscreen');
+    }
+  }
+
+  document.addEventListener('fullscreenchange', function () {
+    if (!document.fullscreenElement) {
+      document.body.classList.remove('atz-fullscreen');
+      btnFS.innerHTML = 'Vollbild';
+    } else {
+      btnFS.innerHTML = 'Beenden';
+    }
+    if (playing) startPlay();
+  });
+
+  /* ---- Keyboard ---- */
+  document.addEventListener('keydown', function (e) {
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+    if (e.key === 'ArrowLeft')  { showSlide(current - 1); if (playing) startPlay(); }
+    if (e.key === 'ArrowRight') { showSlide(current + 1); if (playing) startPlay(); }
+    if (e.key === ' ')          { e.preventDefault(); setPlaying(!playing); }
+    if (e.key === 'f' || e.key === 'F') toggleFullscreen();
+  });
+
+  /* ---- Auffrischen ----
+     Die Tafel rendert serverseitig; frische Ergebnisse kommen also nur, wenn wir sie holen.
+     Bewusst wird die Seite dabei NICHT neu geladen: eine Navigation beendet den
+     Vollbildmodus, die Tafel wäre am Beamer nach einer Minute wieder ein Fenster im
+     Browser. Stattdessen werden nur die Slides
+     im DOM ausgetauscht – das Dokument bleibt bestehen und damit auch das Vollbild.
+     `rund` zählt nur weiter, wenn die Folie „Rund ums Turnier“ wirklich zu sehen war. Nach der
+     Uhrzeit gewechselt, könnte je nach Länge des Durchlaufs immer dieselbe kommen.
+     Ausgetauscht wird erst beim nächsten Slide-Wechsel, nie mitten im Bild, und nie im
+     Pausenmodus, wenn jemand gerade etwas liest. */
+  async function refreshSlides() {
+    refreshPending = false;
+    planeNaechsteAuffrischung();
+    try {
+      const naechste = rund + (rundGezeigt ? 1 : 0);
+      const antwort = await fetch(window.location.pathname + '?rund=' + naechste, { cache: 'no-store' });
+      if (!antwort.ok) return;
+      const seite = new DOMParser().parseFromString(await antwort.text(), 'text/html');
+      const frisch = seite.getElementById('atz-slides');
+      if (!frisch || !frisch.querySelector('.atz-slide')) return;
+
+      rund = naechste;
+      rundGezeigt = false;
+      slideBox.innerHTML = frisch.innerHTML;
+      slides = Array.from(slideBox.querySelectorAll('.atz-slide'));
+      document.getElementById('atz-stand').textContent = seite.getElementById('atz-stand').textContent;
+      passeEin();
+      // Slides können dazukommen oder wegfallen – Position begrenzen statt zu springen.
+      current = Math.min(current, slides.length - 1);
+      slides.forEach(function (s) { s.classList.remove('active'); });
+      showSlide(current + 1);
+    } catch (e) {
+      /* Netz weg: alte Slides weiterlaufen lassen und es später erneut versuchen */
+    }
+  }
+
+  function planeNaechsteAuffrischung() {
+    setTimeout(function () { refreshPending = true; }, REFRESH_MS);
+  }
+  planeNaechsteAuffrischung();
+
+  /* ---- Boot ---- */
+  showSlide(0);
+  setPlaying(true);
+})();
+</script>
+{% endblock %}

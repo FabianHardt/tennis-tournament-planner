@@ -1,0 +1,136 @@
+{% extends "layout.html" %}
+{% set kategorie_leiste = false %}
+{% block title %}{{ 'Anmeldung ändern' if anmeldung else 'Neue Anmeldung' }}{% endblock %}
+
+{% macro meldungen(schritt) %}
+{% for f in fehler if f.schritt == schritt %}
+<div class="hinweis" role="alert">
+  <p>{{ f.text }}</p>
+  {% for wert, text in f.antworten %}
+  <label class="an-wahl"><input type="radio" name="p{{ f.frage }}_wahl" value="{{ wert }}"><span>{{ text }}</span></label>
+  {% endfor %}
+</div>
+{% endfor %}
+{% endmacro %}
+
+{% macro feld(nr, name, text, wert, laenge, extra='') %}
+<div class="an-feld">
+  <label for="p{{ nr }}_{{ name }}">{{ text }}</label>
+  <input type="text" id="p{{ nr }}_{{ name }}" name="p{{ nr }}_{{ name }}" value="{{ wert }}" maxlength="{{ laenge }}" autocomplete="off" {{ extra|safe }}>
+</div>
+{% endmacro %}
+
+{% macro person(nr) %}
+{% set p = daten.personen[nr - 1] %}
+<div class="an-person" data-person="{{ nr }}">
+  <input type="hidden" name="p{{ nr }}_id" value="{{ p.id }}">
+  {{ feld(nr, 'vorname', 'Vorname', p.vorname, 120, 'required' if nr == 1 else '') }}
+  {{ feld(nr, 'nachname', 'Nachname', p.nachname, 120, 'required' if nr == 1 else '') }}
+  <div class="an-vorschlaege" aria-live="polite"></div>
+  {{ feld(nr, 'geburtsjahr', 'Geburtsjahr, zum Beispiel 1965', p.geburtsjahr, 4, 'inputmode="numeric" pattern="[0-9]{4}"') }}
+  {{ feld(nr, 'verein', 'Verein', p.verein, 200) }}
+  {{ feld(nr, 'handy', 'Handynummer', p.handy, 50, 'inputmode="tel"') }}
+  <p class="an-handy-frage hinweis" hidden></p>
+  <fieldset class="an-geschlecht">
+    <legend>Mann oder Frau?</legend>
+    {% for wert in ('Mann', 'Frau') %}
+    <label class="an-wahl"><input type="radio" name="p{{ nr }}_geschlecht" value="{{ wert }}"{% if p.geschlecht == wert %} checked{% endif %}><span>{{ wert }}</span></label>
+    {% endfor %}
+  </fieldset>
+  <label class="an-haken"><input type="checkbox" name="p{{ nr }}_loeschen" value="1"{% if p.loeschen %} checked{% endif %}> Auf Wunsch: Daten nach dem Turnier löschen</label>
+  <button type="button" class="leise an-leeren" hidden>Jemand anderes eintragen</button>
+</div>
+{% endmacro %}
+
+{% block buehne %}
+<h1>{{ 'Anmeldung ändern' if anmeldung else 'Neue Anmeldung' }}</h1>
+{% endblock %}
+{% block content %}
+<form method="post" class="an an-formular" id="anmeldung"
+      data-entwurf="{{ anmeldung.id if anmeldung else 'neu' }}"
+      data-suche="{{ url_for('anmeldungen.spieler_suche') }}"
+      {% if fehler %}data-fehler="{{ fehler[0].schritt }}"{% endif %}>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+  <div class="hinweis" id="entwurf-hinweis" hidden>
+    <p>Ihre angefangene Eingabe ist noch da. Sie können einfach weitermachen.</p>
+    <button type="button" class="secondary" id="entwurf-weg">Verwerfen und neu beginnen</button>
+  </div>
+
+  <section class="an-schritt" data-schritt="1">
+    <h2 tabindex="-1">Welche Konkurrenz?</h2>
+    {{ meldungen(1) }}
+    <p class="an-fehlt" role="alert" hidden>Bitte eine Konkurrenz antippen.</p>
+    {% for d, steht in konkurrenzen %}
+    {% set gewaehlt = daten.konkurrenz == d.id|string %}
+    <label class="an-wahl"><input type="radio" name="konkurrenz" value="{{ d.id }}" required
+      data-name="{{ d.name }}"{% if d.discipline == 'Mixed' %} data-mixed{% endif %}{% if d.discipline in ('Einzel', 'Herren Einzel', 'Damen Einzel') %} data-einzel{% endif %}
+      {%- if gewaehlt %} checked{% endif %}{% if steht and not (gewaehlt and anmeldung) %} disabled{% endif %}><span>{{ d.name }}{% if steht %} – Spielplan steht schon{% endif %}</span></label>
+    {% endfor %}
+  </section>
+
+  <section class="an-schritt" data-schritt="2">
+    <h2 tabindex="-1">Wer spielt?</h2>
+    {{ meldungen(2) }}
+    <p class="an-fehlt" role="alert" hidden>Bitte Vorname und Nachname eintragen.</p>
+    {{ person(1) }}
+  </section>
+
+  <section class="an-schritt" data-schritt="3">
+    <h2 tabindex="-1">Mit wem?</h2>
+    {{ meldungen(3) }}
+    <p class="an-fehlt" role="alert" hidden>Bitte Vorname und Nachname eintragen oder „Sucht noch einen Partner“ antippen.</p>
+    <button type="button" class="secondary an-gross" id="sucht-partner" hidden>Sucht noch einen Partner</button>
+    <div class="an-vorschlaege" id="wieder-mit"></div>
+    {{ person(2) }}
+    <details class="an-dritter"{% if daten.personen[2].nachname %} open{% endif %}>
+      <summary>Dritten Spieler eintragen</summary>
+      {{ person(3) }}
+    </details>
+  </section>
+
+  <section class="an-schritt" data-schritt="4">
+    <h2 tabindex="-1">Kann jemand an einem Tag nicht?</h2>
+    {{ meldungen(4) }}
+    {% if tage %}
+    <p>Tage antippen, an denen es gar nicht geht. Sonst einfach „Weiter“.</p>
+    {% for nr in (1, 2, 3) %}
+    <fieldset class="an-tage" data-tage="{{ nr }}">
+      <legend>{{ nr }}. Spieler</legend>
+      {% for tag in tage %}
+      <label class="an-wahl"><input type="checkbox" name="p{{ nr }}_tage" value="{{ tag.isoformat() }}" data-name="{{ tag|wochentag }} {{ tag.strftime('%d.%m.') }}"{% if tag.isoformat() in daten.personen[nr - 1].tage %} checked{% endif %}><span>{{ tag|wochentag }}, {{ tag.strftime('%d.%m.') }}</span></label>
+      {% endfor %}
+    </fieldset>
+    {% endfor %}
+    {% else %}
+    <p>Die Turniertage stehen noch nicht fest. Wünsche bitte unten eintragen.</p>
+    {% endif %}
+    <div class="an-feld">
+      <label for="bemerkung">Bemerkung, zum Beispiel „Freitag erst ab 18 Uhr“</label>
+      <textarea id="bemerkung" name="bemerkung" rows="3" maxlength="1000">{{ daten.bemerkung }}</textarea>
+    </div>
+  </section>
+
+  <section class="an-schritt" data-schritt="5">
+    <h2 tabindex="-1">Stimmt alles?</h2>
+    {{ meldungen(5) }}
+    <div id="zusammenfassung"></div>
+    <p>Bitte dazu sagen: „Wir heben Ihre Daten bis zu zwei Jahre auf, dann geht es nächstes Mal schneller.“ Wer das nicht möchte, bekommt bei seinen Angaben den Haken „Daten nach dem Turnier löschen“.</p>
+    {% if frist %}
+    <label class="an-haken"><input type="checkbox" name="trotzdem" value="1" required> Die Meldefrist ist am {{ frist.strftime('%d.%m.%Y um %H:%M') }} Uhr abgelaufen. Trotzdem anmelden</label>
+    <p class="an-fehlt" role="alert" hidden>Bitte zuerst „Trotzdem anmelden“ ankreuzen.</p>
+    {% endif %}
+    <button type="submit" class="an-gross">{{ 'Änderung speichern' if anmeldung else 'Anmeldung speichern' }}</button>
+  </section>
+
+  <div class="an-knoepfe" hidden>
+    <button type="button" class="secondary" id="zurueck">Zurück</button>
+    <button type="button" id="weiter">Weiter</button>
+  </div>
+</form>
+<div class="an an-ausgang">
+  <a href="{{ url_for('anmeldungen.liste') }}" class="ziel">Zur Liste der Anmeldungen</a>
+  {% if anmeldung %}<a href="{{ url_for('anmeldungen.abmelden', aid=anmeldung.id) }}" class="ziel">Vom Turnier abmelden</a>{% endif %}
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='anmeldung.js') }}"></script>{% endblock %}

@@ -1,0 +1,112 @@
+{% extends "layout.html" %}
+{% set kategorie_leiste = false %}
+{% block title %}Anmeldungen{% endblock %}
+{% block kopf %}
+<link rel="manifest" href="{{ url_for('anmeldungen.manifest') }}">
+<link rel="apple-touch-icon" href="{{ url_for('static', filename='favicon.png') }}">
+<meta name="apple-mobile-web-app-title" content="Anmeldungen">
+{% endblock %}
+
+{% macro eintrag(e, darf_aendern) %}
+<li class="an-eintrag">
+  {% if darf_aendern %}<a href="{{ url_for('anmeldungen.bearbeiten', aid=e.a.id) }}">{% else %}<div>{% endif %}
+    <span class="an-namen">{{ e.spieler|map(attribute='name')|join(' und ') }}</span>
+    <span class="an-konkurrenz">{{ e.division.name if e.division else 'Ohne Konkurrenz' }}{% if darf("anmeldungen_pruefen") and e.a.ist_neu %} <strong class="an-marke">Neu</strong>{% elif darf("anmeldungen_pruefen") and e.a.ist_geaendert %} <strong class="an-marke">Geändert</strong>{% endif %}</span>
+    {% for punkt in e.offen %}<span class="an-offen">{{ punkt }}</span>{% endfor %}
+    {% for p, tage in e.tage if tage %}<span>{{ p.name }} kann nicht: {{ tage }}</span>{% endfor %}
+    {% if e.a.bemerkung %}<span class="an-bemerkung">Bemerkung: {{ e.a.bemerkung }}</span>{% endif %}
+    {% if darf_aendern %}<span class="an-aendern">Ansehen und ändern</span>{% endif %}
+  {% if darf_aendern %}</a>{% else %}</div>{% endif %}
+</li>
+{% endmacro %}
+
+{% block buehne %}
+<h1>Anmeldungen</h1>
+<p class="buehne-unter">
+  {%- if abgelaufen %}Die Meldefrist ist abgelaufen
+  {%- elif frist %}Anmelden ist möglich bis {{ frist|tag_label }}, {{ frist.strftime('%H:%M') }} Uhr
+  {%- else %}{{ tournament_name }}{% endif -%}
+</p>
+{% endblock %}
+
+{% block content %}
+{% set darf_aendern = not abgelaufen or darf("anmeldungen_pruefen") %}
+<div class="an nicht-drucken">
+  {% if abgelaufen %}
+  <div class="hinweis gesperrt">
+    <p>Die Meldefrist ist am {{ abgelaufen.strftime('%d.%m.%Y um %H:%M') }} Uhr abgelaufen.
+    {% if darf("anmeldungen_pruefen") %}Nur die Turnierleitung kann noch anmelden und ändern.{% else %}Neue Anmeldungen und Änderungen sind nicht mehr möglich. Nachzügler wenden sich bitte an die Turnierleitung.{% endif %}</p>
+  </div>
+  {% endif %}
+  {% if darf_aendern %}
+  <a href="{{ url_for('anmeldungen.neu') }}" role="button" class="an-gross">Neue Anmeldung</a>
+  {% endif %}
+
+  {% if darf("anmeldungen_pruefen") and ungesehen %}
+  <form method="post" action="{{ url_for('anmeldungen.gesehen') }}" class="schlicht an-gesehen">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="stand" value="{{ jetzt.isoformat() }}">
+    <p>{{ ungesehen }} neu oder geändert seit dem letzten Mal.</p>
+    <button type="submit" class="secondary">Alle als gesehen markieren</button>
+  </form>
+  {% endif %}
+
+  {% if klaeren %}
+  <h2>Noch zu klären ({{ klaeren|length }})</h2>
+  <ul class="an-liste">{% for e in klaeren %}{{ eintrag(e, darf_aendern) }}{% endfor %}</ul>
+  {% endif %}
+  {% if fertig %}
+  <h2>{% if klaeren %}Vollständig{% else %}Angemeldet{% endif %} ({{ fertig|length }})</h2>
+  <ul class="an-liste">{% for e in fertig %}{{ eintrag(e, darf_aendern) }}{% endfor %}</ul>
+  {% endif %}
+  {% if not klaeren and not fertig %}
+  <p class="an-leer">Es ist noch niemand angemeldet.</p>
+  {% else %}
+  <button type="button" class="secondary an-gross" onclick="window.print()">Liste drucken</button>
+  {% endif %}
+
+  {% if abgemeldet %}
+  <h2>Abgemeldet ({{ abgemeldet|length }})</h2>
+  <ul class="an-liste">
+    {% for a in abgemeldet %}
+    <li class="an-eintrag"><div>
+      <span class="an-namen">{{ a.spieler|map(attribute='name')|join(' und ') }}</span>
+      <span>{{ a.division.name if a.division else 'Ohne Konkurrenz' }}, abgemeldet am {{ a.abgemeldet_am.strftime('%d.%m.%Y') }}</span>
+      {% if darf_aendern %}
+      <form method="post" action="{{ url_for('anmeldungen.wieder_anmelden', aid=a.id) }}" class="schlicht">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        {% if abgelaufen %}<label class="an-haken"><input type="checkbox" name="trotzdem" value="1" required> Die Meldefrist ist abgelaufen. Trotzdem anmelden</label>{% endif %}
+        <button type="submit" class="secondary">Doch wieder anmelden</button>
+      </form>
+      {% endif %}
+    </div></li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+
+  {% if not darf("anmeldungen_pruefen") %}
+  <form method="post" action="{{ url_for('auth.logout') }}" class="schlicht an-abmelden">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit" class="leise">Zugang auf diesem Gerät beenden</button>
+  </form>
+  {% endif %}
+</div>
+
+<div class="nur-druck">
+  <p>Stand {{ jetzt.strftime('%d.%m.%Y %H:%M') }} Uhr</p>
+  {% for name, gruppe in druckliste %}
+  <h2>{{ name }} ({{ gruppe|length }})</h2>
+  <table>
+    <thead><tr><th>Name</th><th>Jahrgang</th><th>Verein</th><th>Handynummer</th><th>Kann nicht</th><th>Noch offen, Bemerkung</th></tr></thead>
+    {% for e in gruppe %}
+    <tbody>
+      {% for p, tage in e.tage %}
+      <tr><td>{{ p.name }}</td><td>{{ p.birth_year or '' }}</td><td>{{ p.club_name or '' }}</td><td>{{ p.mobile_phone or '' }}</td><td>{{ tage }}</td>
+        {% if loop.first %}<td rowspan="{{ e.tage|length }}">{{ (e.offen + ([e.a.bemerkung] if e.a.bemerkung else []))|join('. ') }}</td>{% endif %}</tr>
+      {% endfor %}
+    </tbody>
+    {% endfor %}
+  </table>
+  {% endfor %}
+</div>
+{% endblock %}

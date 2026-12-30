@@ -1,0 +1,117 @@
+{# Der Live-Block der Startseite. Wird auch einzeln unter /startseite/heute
+   ausgeliefert, damit die Seite ihn ohne Reload austauschen kann – deshalb hier
+   kein `extends` und keine Abhängigkeit von Seiten-Kontext außerhalb von
+   `heute` und `status`. #}
+{% if not status.tag_label %}
+  <p class="muted" style="margin: 0;">
+    Es steht noch kein Spielplan – sobald die Partien eingeteilt sind, steht hier,
+    was gerade läuft.
+  </p>
+{% else %}
+
+  {% if not heute.ist_heute %}
+    <p class="muted" style="margin: 0 0 16px;">
+      {% if heute.naechster_spieltag == heute.heute %}
+        Heute wird gespielt – die Paarungen stehen noch nicht fest.
+      {% elif heute.naechster_spieltag %}
+        Heute wird nicht gespielt. Der nächste Spieltag ist
+        <strong>{{ heute.naechster_spieltag | tag_label }}</strong>.
+      {% else %}
+        Das Turnier ist gespielt. Der letzte Spieltag war <strong>{{ status.tag_label }}</strong>.
+      {% endif %}
+    </p>
+  {% endif %}
+
+  {% if heute.laufend %}
+    <h3 class="st-abschnitt">Jetzt auf den Plätzen</h3>
+    <div class="plaetze">
+      {% for z in heute.laufend %}
+      <div class="platz">
+        <div class="platz-kopf"><b>{% if z.court %}{{ z.court }}{% else %}{{ 'Gleich' if z.aufgerufen else 'Läuft' }}{% endif %}</b><span>{{ z.division }} · {{ 'aufgerufen um' if z.aufgerufen else 'seit' }} {{ z.laeuft_seit.strftime('%H:%M') }} Uhr</span></div>
+        <div class="platz-feld"><span>{{ z.team1 }}</span><span class="nur-vorlesen">gegen</span><span>{{ z.team2 }}</span></div>
+      </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  {% if heute.kommend %}
+    <h3 class="st-abschnitt">
+      Als Nächstes
+    </h3>
+    <div class="st-liste">
+      {% for z in heute.kommend[:8] %}
+        <div class="st-zeile">
+          <div class="st-zeit">{{ ca }}{{ z.start_time.strftime('%H:%M') }}</div>
+          <div class="st-partie">
+            <div class="st-teams">{{ z.team1 }} <span class="muted">gegen</span> {{ z.team2 }}</div>
+            <div class="st-meta">
+              <span class="farbpunkt" style="--punkt: {{ z.color }};"></span>{{ z.division }}
+              {%- if z.court %} · <span class="nowrap">{{ z.court }}</span>{% endif %}
+            </div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+    {% if heute.kommend | length > 8 %}
+      <p class="muted" style="margin: 12px 0 0;">
+        … und {{ heute.kommend | length - 8 }} weitere.
+        <a class="ziel" href="{{ url_for('schedule.schedule_board') }}">Ganzer Spielplan</a>
+      </p>
+    {% endif %}
+  {% endif %}
+
+  {% if not heute.laufend and not heute.kommend %}
+    <p class="muted" style="margin: 0;">
+      {% if heute.erledigt %}Für {{ status.tag_label }} sind alle Spiele durch.
+      {% else %}Für {{ status.tag_label }} ist noch nichts eingeteilt.{% endif %}
+    </p>
+  {% endif %}
+
+  {% if heute.ticker %}
+    <h3 class="st-abschnitt">Gerade eingetragen</h3>
+    <div class="st-liste">
+      {% for z in heute.ticker %}
+        <div class="st-zeile">
+          <div class="st-zeit st-score">{{ z.score }}</div>
+          <div class="st-partie">
+            <div class="st-teams">
+              <strong{% if z.winner == 'team1' %} class="st-sieger"{% endif %}>{{ z.team1 }}</strong>
+              <span class="muted">gegen</span>
+              <strong{% if z.winner == 'team2' %} class="st-sieger"{% endif %}>{{ z.team2 }}</strong>
+            </div>
+            <div class="st-meta">
+              <span class="farbpunkt" style="--punkt: {{ z.color }};"></span>{{ z.division }}
+              {%- if z.seit %} · {{ z.seit }}{% endif %}
+            </div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  {% if heute.erledigt %}
+    <details style="margin-top: 20px;">
+      <summary>
+        {{ heute.erledigt | length }} gespielte Spiele anzeigen
+      </summary>
+      <div class="st-liste" style="margin-top: 12px;">
+        {% for z in heute.erledigt %}
+          <div class="st-zeile">
+            <div class="st-zeit st-score">{{ z.score }}</div>
+            <div class="st-partie">
+              <div class="st-teams">
+                <strong{% if z.winner == 'team1' %} class="st-sieger"{% endif %}>{{ z.team1 }}</strong>
+                <span class="muted">gegen</span>
+                <strong{% if z.winner == 'team2' %} class="st-sieger"{% endif %}>{{ z.team2 }}</strong>
+              </div>
+              <div class="st-meta">
+                <span class="farbpunkt" style="--punkt: {{ z.color }};"></span>{{ z.division }}
+                {%- if z.start_time %} · {{ z.start_time.strftime('%H:%M') }} Uhr{% endif %}
+              </div>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    </details>
+  {% endif %}
+{% endif %}

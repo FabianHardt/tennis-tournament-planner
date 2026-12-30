@@ -1,0 +1,6 @@
+{% macro anschrift(b) %}
+{% if b.name and b.strasse and b.ort %}{{ b.name }}<br>{{ b.strasse }}<br>{{ b.ort }}{% else %}Die Angaben zum Betreiber fehlen noch.{% endif %}
+{% endmacro %}
+{% macro email(b) %}
+{% if b.email %}E-Mail: <a class="ziel" href="mailto:{{ b.email }}">{{ b.email }}</a>{% else %}E-Mail: noch nicht angegeben{% endif %}
+{% endmacro %}

@@ -1,0 +1,100 @@
+/* Angleichung an das Look & Feel der Tennis-Turnier-App
+   (Vereinsfarben, eckige Kanten). */
+
+:root {
+  --md-primary-fg-color: #006b73;
+  --md-primary-fg-color--light: #006b73;
+  --md-primary-fg-color--dark: #233452;
+  --md-accent-fg-color: #006b73;
+  --md-typeset-a-color: #006b73;
+  --tt-cyan: #1bb4ba;
+  --tt-teal-dark: #233452;
+}
+
+/* Kopfzeile wie die App-Navbar: dunkler Teal-Verlauf + Schatten */
+.md-header {
+  background: linear-gradient(100deg, #0a5f8a, #00747b 48%, #2c7550);
+}
+.md-header__title {
+  font-weight: 800;
+  letter-spacing: 0.3px;
+}
+
+/* Suchfeld dezent an den Header angepasst */
+.md-search__form {
+  border-radius: 3px;
+}
+
+/* Leerer Platz für einen Repo-Link rückt sonst die Suche nach links */
+.md-header__source {
+  display: none;
+}
+
+/* Links: Teal, beim Hover Cyan wie in der App */
+.md-typeset a:hover {
+  color: var(--tt-cyan);
+}
+
+/* Überschriften im hellen Design in App-Dunkeltürkis */
+[data-md-color-scheme="default"] .md-typeset h1,
+[data-md-color-scheme="default"] .md-typeset h2,
+[data-md-color-scheme="default"] .md-typeset h3 {
+  color: var(--tt-teal-dark);
+}
+
+/* Aktiver Navigationspunkt in Teal hervorheben */
+.md-nav__link--active,
+.md-nav__item .md-nav__link--active {
+  color: var(--md-primary-fg-color--light);
+  font-weight: 700;
+}
+
+/* Karten-Optik (runde Ecken + weicher Schatten) wie die App-Kacheln */
+.md-typeset .admonition,
+.md-typeset details {
+  border-radius: 3px;
+}
+.md-typeset table:not([class]) {
+  border-radius: 3px;
+  overflow: hidden;
+}
+.md-typeset table:not([class]) th {
+  background: var(--md-primary-fg-color--dark);
+  color: #ffffff;
+}
+
+/* „tip"-Hinweise in der App-Cyan-Farbe akzentuieren */
+.md-typeset .admonition.tip,
+.md-typeset details.tip {
+  border-color: var(--tt-cyan);
+}
+.md-typeset .tip > .admonition-title,
+.md-typeset .tip > summary {
+  background-color: rgba(27, 180, 186, 0.1);
+}
+
+/* „Zurück zur Anwendung"-Leiste (announce) im App-Teal */
+.md-banner {
+  background: #18263f;
+  color: #ffffff;
+}
+.md-banner .tt-back-to-app {
+  color: #ffffff;
+  font-weight: 600;
+  text-decoration: none;
+}
+.md-banner .tt-back-to-app:hover {
+  color: var(--tt-cyan);
+}
+
+/* Fußzeile passend zum dunklen Teal */
+.md-footer {
+  background: linear-gradient(100deg, #0a5f8a, #00747b 48%, #2c7550);
+}
+.md-footer-meta {
+  background: #18263f;
+}
+
+.md-typeset img {
+  border: 1px solid #d8dfe6;
+}

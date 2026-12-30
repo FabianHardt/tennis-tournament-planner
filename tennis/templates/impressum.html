@@ -1,0 +1,38 @@
+{% extends "layout.html" %}
+{% from "_betreiber.html" import anschrift, email %}
+{% set b = config.BETREIBER %}
+{% block buehne %}
+<h1>Impressum</h1>
+{% endblock %}
+{% block content %}
+
+<div class="fliesstext">
+
+  <h2>Angaben gemäß § 5 TMG</h2>
+  <p>{{ anschrift(b) }}</p>
+
+  <h2>Kontakt</h2>
+  <p>
+    {{ email(b) }}
+    {% if b.telefon %}<br>Telefon: {{ b.telefon }}{% endif %}
+  </p>
+
+  <h2>Verantwortlich für den Inhalt nach § 55 Abs. 2 RStV</h2>
+  <p>{% if b.name %}{{ b.name }}, {% endif %}Anschrift wie oben.</p>
+
+  <h2>Haftung für Inhalte</h2>
+  <p>Als Diensteanbieter sind wir gemäß § 7 Abs. 1 TMG für eigene Inhalte auf diesen Seiten nach den allgemeinen Gesetzen verantwortlich. Nach §§ 8 bis 10 TMG sind wir als Diensteanbieter jedoch nicht verpflichtet, übermittelte oder gespeicherte fremde Informationen zu überwachen oder nach Umständen zu forschen, die auf eine rechtswidrige Tätigkeit hinweisen.</p>
+  <p>Verpflichtungen zur Entfernung oder Sperrung der Nutzung von Informationen nach den allgemeinen Gesetzen bleiben hiervon unberührt. Eine diesbezügliche Haftung ist jedoch erst ab dem Zeitpunkt der Kenntnis einer konkreten Rechtsverletzung möglich. Bei Bekanntwerden von entsprechenden Rechtsverletzungen werden wir diese Inhalte umgehend entfernen.</p>
+
+  <h2>Von Teilnehmern eingegebene Inhalte</h2>
+  <p>Diese App ermöglicht es Spielern, sich selbst mit eigenen Angaben zu registrieren. Für die Richtigkeit dieser Angaben sind die jeweiligen Teilnehmer verantwortlich. Hinweise auf fehlerhafte oder rechtsverletzende Einträge senden Sie bitte an die oben genannte E-Mail-Adresse — wir prüfen sie umgehend und korrigieren bzw. entfernen sie bei Bedarf.</p>
+
+  <h2>Haftung für Links</h2>
+  <p>Unser Angebot enthält gegebenenfalls Links zu externen Webseiten Dritter, auf deren Inhalte wir keinen Einfluss haben. Deshalb können wir für diese fremden Inhalte auch keine Gewähr übernehmen. Für die Inhalte der verlinkten Seiten ist stets der jeweilige Anbieter oder Betreiber der Seiten verantwortlich.</p>
+
+  <h2>Urheberrecht</h2>
+  <p>Die durch die Seitenbetreiber erstellten Inhalte und Werke auf diesen Seiten unterliegen dem deutschen Urheberrecht.</p>
+
+</div>
+
+{% endblock %}

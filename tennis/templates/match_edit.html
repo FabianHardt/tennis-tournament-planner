@@ -1,0 +1,187 @@
+
+{% extends "layout.html" %}
+{% block buehne %}
+<h1>Ergebnis</h1>
+<p class="buehne-unter">{{ match.team1.name }} gegen {{ match.team2.name }}</p>
+{% endblock %}
+{% block content %}
+{% from "_ergebnis.html" import ergebnisart_optionen, ergebnis_skript %}
+{{ ergebnis_skript() }}
+{% if darf("ergebnisse") %}
+<form method="post" class="spiel-formular">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="next" value="{{ next_url }}">
+  {# Ergebnistyp: Walkover / Aufgabe #}
+  {% set rt = match.result_type or 'normal' %}
+  <div class="form-group">
+    <label for="result_type">Ergebnistyp</label>
+    <select name="result_type" id="result_type"
+            onchange="toggleScores(this.value)">
+      {{ ergebnisart_optionen(match, match.team1.name, match.team2.name) }}
+    </select>
+  </div>
+
+  <div id="score-section" {% if rt != 'normal' %}style="opacity:0.4; pointer-events:none;"{% endif %}>
+  <table class="spiel-saetze">
+    <thead>
+      <tr>
+        <th>{{ match.team1.name }}</th>
+        <th>:</th>
+        <th>{{ match.team2.name }}</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><input type="number" inputmode="numeric" class="satz-eingabe" min="0" step="1" name="satz1score1" value="{{ match.satz1score1 if match.satz1score1 is not none }}" autocomplete="off" aria-label="Satz 1, {{ match.team1.name }}"></td>
+        <td><strong>Satz 1</strong></td>
+        <td><input type="number" inputmode="numeric" class="satz-eingabe" min="0" step="1" name="satz1score2" value="{{ match.satz1score2 if match.satz1score2 is not none }}" autocomplete="off" aria-label="Satz 1, {{ match.team2.name }}"></td>
+      </tr>
+      {# Auch bei nur einem Satz bleiben die übrigen erreichbar: Es wurde schon länger gespielt als geplant. #}
+      {% set eingeklappt = scoring_format in ('one_set', 'long_to_9') and match.satz2score1 is none and match.satz3score1 is none %}
+      {% if eingeklappt %}
+      <tr id="weitere-saetze">
+        <td colspan="3"><button type="button" class="secondary" onclick="weitereSaetze()">Weitere Sätze eintragen</button></td>
+      </tr>
+      {% endif %}
+      <tr class="weiterer-satz"{% if eingeklappt %} hidden{% endif %}>
+        <td><input type="number" inputmode="numeric" class="satz-eingabe" min="0" step="1" name="satz2score1" value="{{ match.satz2score1 if match.satz2score1 is not none }}" autocomplete="off" aria-label="Satz 2, {{ match.team1.name }}"></td>
+        <td><strong>Satz 2</strong></td>
+        <td><input type="number" inputmode="numeric" class="satz-eingabe" min="0" step="1" name="satz2score2" value="{{ match.satz2score2 if match.satz2score2 is not none }}" autocomplete="off" aria-label="Satz 2, {{ match.team2.name }}"></td>
+      </tr>
+      <tr class="weiterer-satz"{% if eingeklappt %} hidden{% endif %}>
+        <td><input type="number" inputmode="numeric" class="satz-eingabe" min="0" step="1" name="satz3score1" value="{{ match.satz3score1 if match.satz3score1 is not none }}" autocomplete="off" aria-label="Satz 3, {{ match.team1.name }}"></td>
+        <td><strong>{% if scoring_format == 'match_tiebreak' %}Match-Tiebreak{% else %}Satz 3{% endif %}</strong></td>
+        <td><input type="number" inputmode="numeric" class="satz-eingabe" min="0" step="1" name="satz3score2" value="{{ match.satz3score2 if match.satz3score2 is not none }}" autocomplete="off" aria-label="Satz 3, {{ match.team2.name }}"></td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+
+  <div id="score-warnings" class="hinweis" style="display:none;"></div>
+
+  <div class="spiel-knoepfe">
+    <button type="submit">Speichern</button>
+    <button type="submit" class="secondary" onclick="
+      if (!confirm('Ergebnis wirklich entfernen?')) return false;
+      this.form.result_type.value='normal';
+      this.form.satz1score1.value=''; this.form.satz1score2.value='';
+      this.form.satz2score1.value=''; this.form.satz2score2.value='';
+      this.form.satz3score1.value=''; this.form.satz3score2.value='';
+    ">Ergebnis entfernen</button>
+    <a class="secondary" href="{{ next_url }}">Zurück</a>
+  </div>
+{% block scripts %}
+<script>
+function weitereSaetze() {
+  document.querySelectorAll('.weiterer-satz').forEach(function(zeile) { zeile.hidden = false; });
+  document.getElementById('weitere-saetze').remove();
+  document.querySelector('[name="satz2score1"]').focus();
+}
+
+function toggleScores(val) {
+  var s = document.getElementById('score-section');
+  if (val === 'normal') {
+    s.style.opacity = '1';
+    s.style.pointerEvents = 'auto';
+  } else {
+    s.style.opacity = '0.4';
+    s.style.pointerEvents = 'none';
+  }
+  validateScores();
+}
+
+function validateScores() {
+  var warnings = [];
+  var fmt = '{{ scoring_format }}';
+  var rt = document.getElementById('result_type').value;
+  if (rt !== 'normal') {
+    document.getElementById('score-warnings').style.display = 'none';
+    return;
+  }
+
+  function val(name) {
+    var v = document.querySelector('[name="' + name + '"]');
+    return (v && v.value !== '') ? parseInt(v.value, 10) : null;
+  }
+
+  var s1a = val('satz1score1'), s1b = val('satz1score2');
+  var s2a = val('satz2score1'), s2b = val('satz2score2');
+  var s3a = val('satz3score1'), s3b = val('satz3score2');
+
+  // Mehrere Sätze heißt: Es wurde doch nicht der eine lange Satz gespielt. Umgekehrt wird auch
+  // in der Endrunde manchmal ein langer Satz gespielt, wenn die Zeit knapp ist.
+  var einSatz = s2a === null && s2b === null && s3a === null && s3b === null;
+  var langerSatz = einSatz && (fmt === 'long_to_9' || Math.max(s1a, s1b) === 9);
+
+  // Satzgewinner ermitteln
+  function setWinner(a, b, isTiebreak) {
+    if (a === null || b === null) return null;
+    if (a > b) return 1;
+    if (b > a) return 2;
+    return 0; // Gleichstand
+  }
+
+  function checkSet(a, b, label, isTiebreak) {
+    if (a === null || b === null) return;
+    if (a === b) {
+      warnings.push(label + ': Gleichstand (' + a + ':' + b + ') – kein Gewinner bestimmbar.');
+      return;
+    }
+    if (langerSatz) {
+      if (Math.max(a, b) !== 9) warnings.push(label + ': Score ' + a + ':' + b + ' – ein langer Satz geht bis 9.');
+    } else if (isTiebreak) {
+      var sieger = Math.max(a, b), abstand = Math.abs(a - b);
+      if (sieger >= 10 && (abstand < 2 || (sieger > 10 && abstand > 2)))
+        warnings.push(label + ': Score ' + a + ':' + b + ' – ein Match-Tiebreak geht bis 10, danach bis zu zwei Punkten Vorsprung.');
+    } else {
+      // Für normale Sätze: min(winner)=6, max(loser)<6 oder 7-5, 7-6
+      var hi = Math.max(a, b), lo = Math.min(a, b);
+      if (hi > 7) warnings.push(label + ': Score ' + a + ':' + b + ' – mehr als 7 Spiele ungewöhnlich.');
+      else if (hi === 7 && lo !== 5 && lo !== 6) warnings.push(label + ': Score ' + a + ':' + b + ' – bei 7 Spielen nur 7:5 oder 7:6 möglich.');
+      else if (hi === 6 && lo > 4 && lo !== 5 && lo !== 4) warnings.push(label + ': Score ' + a + ':' + b + ' – bei 6:x nur bis 6:4 normal (außer 7:5/7:6).');
+    }
+  }
+
+  var isMTB = (fmt === 'match_tiebreak');
+  checkSet(s1a, s1b, 'Satz 1', false);
+  checkSet(s2a, s2b, 'Satz 2', false);
+  if (s3a !== null || s3b !== null) {
+    // Der dritte Satz wird oft als Match-Tiebreak gespielt, auch bei „Best of 3“.
+    var alsMTB = isMTB || Math.max(s3a, s3b) >= 10;
+    checkSet(s3a, s3b, alsMTB ? 'Match-Tiebreak' : 'Satz 3', alsMTB);
+  }
+
+  // Satz 3 unnötig wenn 2:0
+  if (s3a !== null && s3b !== null) {
+    var w1 = setWinner(s1a, s1b, false);
+    var w2 = setWinner(s2a, s2b, false);
+    if (w1 !== null && w2 !== null && w1 !== 0 && w2 !== 0 && w1 === w2) {
+      warnings.push((isMTB ? 'Match-Tiebreak' : 'Satz 3') + ' eingetragen, obwohl ein Team bereits 2:0 Sätze führt.');
+    }
+  }
+
+  var box = document.getElementById('score-warnings');
+  if (warnings.length) {
+    box.innerHTML = '<strong>Hinweise:</strong><ul>' +
+      warnings.map(function(w) { return '<li>' + w + '</li>'; }).join('') + '</ul>';
+    box.style.display = 'block';
+  } else {
+    box.style.display = 'none';
+  }
+}
+
+// Score-Inputs beobachten
+document.querySelectorAll('#score-section input[type="number"]').forEach(function(inp) {
+  inp.addEventListener('input', validateScores);
+});
+validateScores();
+</script>
+{% endblock %}
+</form>
+{% else %}
+<p class="hinweis">
+  Sie müssen angemeldet sein, um Ergebnisse zu bearbeiten.
+</p>
+<a class="secondary" href="{{ next_url }}">Zurück</a>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,59 @@
+{% extends "layout.html" %}
+{% set kategorie_leiste = false %}
+{% block title %}Spiele verschieben{% endblock %}
+{% block buehne %}
+<h1>So verschieben?</h1>
+<p class="buehne-unter">Noch ist nichts gespeichert</p>
+{% endblock %}
+{% block content %}
+{% macro stehen(wert) %}<label class="vs-wahl"><input type="checkbox" name="bleibt" value="{{ wert }}"{% if wert in herausgenommen %} checked{% endif %}> Nicht verschieben</label>{% endmacro %}
+<form method="post" class="an vs-vorschau" action="{{ url_for('verschieben.vorschau') }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="bestaetigt" value="{{ pruefung.kennung }}">
+  {% for name, wert in felder %}<input type="hidden" name="{{ name }}" value="{{ wert }}">
+  {% endfor %}
+  {% if inzwischen_geaendert %}
+  <div class="hinweis" role="alert">Der Plan oder deine Auswahl hat sich geändert. Bitte noch einmal prüfen, gespeichert ist noch nichts.</div>
+  {% endif %}
+  {% if unmoeglich %}
+  <div class="hinweis" role="alert"><strong>{{ 'Ein Spiel passt' if unmoeglich | length == 1 else unmoeglich | length ~ ' Spiele passen' }} nirgends hin.</strong>
+    Nimm {{ 'es' if unmoeglich | length == 1 else 'sie' }} heraus oder wähle eine andere Verschiebung, erst dann lässt sich speichern.</div>
+  <ul class="vs-liste">
+    {% for wert, name, bisher, grund in unmoeglich %}
+    <li class="vs-problem"><strong>{{ name }}</strong><span>Bisher: {{ bisher }}</span><span>{{ grund }}</span>{{ stehen(wert) }}</li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+  {% if pruefung.gesperrt and not unmoeglich %}
+  <div class="hinweis" role="alert"><strong>So lässt es sich nicht speichern:</strong>
+    <ul>{% for satz in pruefung.gesperrt %}<li>{{ satz }}</li>{% endfor %}</ul></div>
+  {% endif %}
+  {% if pruefung.warnungen %}
+  <div class="hinweis" role="status"><strong>Bitte beachten:</strong>
+    <ul>{% for satz in pruefung.warnungen %}<li>{{ satz }}</li>{% endfor %}</ul>
+    Die angekündigte Uhrzeit wird mit geändert.</div>
+  {% endif %}
+
+  {% if zeilen %}
+  <h2>{{ 'Ein Termin ändert' if zeilen | length == 1 else zeilen | length ~ ' Termine ändern' }} sich</h2>
+  <ul class="vs-liste">
+    {% for wert, name, bisher, neu, hinweis in zeilen %}
+    <li{% if hinweis %} class="vs-anders"{% endif %}><strong>{{ name }}</strong><span>Bisher: {{ bisher }}</span><span>Neu: <b>{{ neu }}</b></span>
+      {% if hinweis %}<span>{{ hinweis }}</span>{% endif %}{{ stehen(wert) }}</li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+  {% if bleibt %}
+  <h2>Bleibt stehen</h2>
+  <ul class="vs-liste">
+    {% for wert, name, bisher, grund in bleibt %}
+    <li><strong>{{ name }}</strong><span>{{ bisher }}</span><span>{{ grund }}</span>{% if wert in herausgenommen %}{{ stehen(wert) }}{% endif %}</li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+
+  {% if geht %}<button type="submit" name="speichern" value="1" class="an-gross">{{ 'Termin' if zeilen | length == 1 else zeilen | length ~ ' Termine' }} verschieben</button>{% endif %}
+  <button type="submit" class="secondary an-gross">Vorschau aktualisieren</button>
+  <button type="submit" name="zurueck" value="1" class="secondary an-gross">Zurück zur Auswahl</button>
+</form>
+{% endblock %}
