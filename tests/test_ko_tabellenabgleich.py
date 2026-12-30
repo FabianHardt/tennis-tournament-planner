@@ -258,3 +258,28 @@ def test_gegnertausch_laesst_offene_warnung_stehen(ausgelost, auth_client):
     vorher = _paarungen()
     _tausche_gegner(auth_client)
     assert _paarungen() != vorher and _abweichung() is not None
+
+
+def _grundlage():
+    db.session.expire_all()
+    return Division.query.filter_by(name="Test").one().ko_grundlage
+
+
+def test_abgleich_aendert_nichts_wenn_die_tabelle_wieder_passt(ausgelost, auth_client):
+    vorher, grundlage = (_paarungen(), _termine()), _grundlage()
+    _letztes_ergebnis(auth_client)
+    stand = _abweichung()["stand"]
+    _letztes_ergebnis(auth_client, "", "")
+    assert _abweichung() is None
+    assert "passen schon zur Gruppentabelle" in _gleiche_ab(auth_client, "anpassen", stand)
+    assert (_paarungen(), _termine()) == vorher and _grundlage() == grundlage
+
+
+def test_abgleich_passt_kein_tableau_mit_anderem_aufbau_an(ausgelost, auth_client):
+    """Kommen je Gruppe vier statt zwei Teams weiter, gäbe es ein Viertelfinale."""
+    vorher, grundlage = (_paarungen(), _termine()), _grundlage()
+    Division.query.filter_by(name="Test").one().ko_per_group = 4
+    db.session.commit()
+    assert "einen anderen Aufbau" in _gleiche_ab(auth_client, "anpassen")
+    assert (_paarungen(), _termine()) == vorher and _grundlage() == grundlage
+    assert _abweichung() is not None
