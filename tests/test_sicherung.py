@@ -143,6 +143,121 @@ def test_kein_passwort_in_der_befehlszeile(ordner, monkeypatch):
     assert "geheim" not in " ".join(befehl) and umgebung["PGPASSWORD"] == "geheim"
 
 
+# --- Dienst und Kommandozeile ---
+
+class Schluss(Exception):
+    """Beendet die Endlosschleife des Dienstes."""
+
+
+@pytest.fixture
+def dienst(app, ordner, postgres, monkeypatch):
+    """Lässt den Dienst `runden` Mal laufen und liefert, wie lange er jeweils gewartet hat."""
+    monkeypatch.setattr("tennis.create_app", lambda: app)
+    monkeypatch.setattr(sicherung, "im_turnier", lambda jetzt: False)
+
+    def starte(runden, nach_runde=lambda: None):
+        gewartet = []
+
+        def warte(sekunden):
+            gewartet.append(sekunden)
+            nach_runde()
+            if len(gewartet) == runden:
+                raise Schluss
+
+        monkeypatch.setattr(sicherung.time, "sleep", warte)
+        with pytest.raises(Schluss):
+            sicherung.dienst()
+        return gewartet
+
+    return starte
+
+
+def test_dienst_sichert_nur_wenn_faellig(dienst, capsys):
+    assert dienst(3) == [60, 60, 60]
+    assert len(sicherung.vorhandene()) == 1
+    assert capsys.readouterr().out.count("gesichert und geprüft") == 1
+
+
+def test_dienst_meldet_beim_start_die_vorhandene_sicherung(dienst):
+    letzte = datetime.now().replace(microsecond=0)
+    _lege_an(letzte)
+    dienst(1)
+    assert sicherung.vorhandene() == [letzte]
+    assert sicherung.warnung() is None
+
+
+def test_dienst_laeuft_nach_einem_fehler_weiter(dienst, postgres, capsys):
+    postgres.kaputt = "pg_dump"
+
+    def repariere():
+        postgres.kaputt = None
+
+    assert dienst(2, nach_runde=repariere) == [sicherung.NEUER_VERSUCH, 60]
+    assert "FEHLER pg_dump: kaputt" in capsys.readouterr().out
+    assert len(sicherung.vorhandene()) == 1
+
+
+def test_dienst_ueberlebt_eine_fehlende_nas(dienst, ordner):
+    ordner.rmdir()
+    assert dienst(2) == [sicherung.NEUER_VERSUCH] * 2
+
+
+@pytest.mark.parametrize("turnier, anzahl", [(False, 1), (True, 2), (None, 2)])
+def test_dienst_sichert_im_turnier_stuendlich_und_im_zweifel_auch(dienst, monkeypatch, turnier, anzahl):
+    def im_turnier(jetzt):
+        if turnier is None:
+            raise RuntimeError("Datenbank nicht erreichbar")
+        return turnier
+
+    # Die Uhrzeit darf nicht mitentscheiden, ob die tägliche Sicherung fällig ist.
+    jetzt = datetime.now().replace(hour=14, minute=0, second=0, microsecond=0)
+
+    class Uhr(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return jetzt
+
+    monkeypatch.setattr(sicherung, "datetime", Uhr)
+    monkeypatch.setattr(sicherung, "im_turnier", im_turnier)
+    _lege_an(jetzt - timedelta(hours=2))
+    dienst(1)
+    assert len(sicherung.vorhandene()) == anzahl
+
+
+def test_befehle_jetzt_und_liste(ordner, postgres, capsys):
+    assert sicherung.main(["jetzt"]) == 0
+    name = sicherung._pfad(sicherung.vorhandene()[0]).name
+    assert f"{name} gesichert und geprüft, 0 alte gelöscht" in capsys.readouterr().out
+    assert sicherung.main(["liste"]) == 0
+    assert name in capsys.readouterr().out
+
+
+def test_befehl_dienst_startet_den_dienst(monkeypatch):
+    gestartet = []
+    monkeypatch.setattr(sicherung, "dienst", lambda: gestartet.append(True))
+    assert sicherung.main(["dienst"]) == 0 and gestartet
+
+
+def test_befehl_wiederherstellen_nennt_den_stand_davor(monkeypatch, capsys):
+    monkeypatch.setattr(sicherung, "stelle_wieder_her", lambda name: Path("tennis-20260815-140000.dump"))
+    assert sicherung.main(["wiederherstellen", "tennis-20260814-140000.dump"]) == 0
+    ausgabe = capsys.readouterr().out
+    assert "tennis-20260814-140000.dump ist eingespielt" in ausgabe
+    assert "liegt in tennis-20260815-140000.dump" in ausgabe
+
+
+@pytest.mark.parametrize("fehler", [
+    sicherung.Fehler("kaputt"), OSError("kaputt"), sicherung.psycopg.OperationalError("kaputt")])
+def test_befehle_melden_fehler_mit_rueckgabewert_1(monkeypatch, capsys, fehler):
+    def scheitert(name):
+        raise fehler
+
+    monkeypatch.setattr(sicherung, "stelle_wieder_her", scheitert)
+    assert sicherung.main(["wiederherstellen", "x"]) == 1
+    ausgabe = capsys.readouterr()
+    assert "FEHLER kaputt" in ausgabe.err and not ausgabe.out
+
+
 # --- Hinweis in der App ---
 
 def test_ohne_eingerichtete_sicherung_kein_hinweis(app, monkeypatch):

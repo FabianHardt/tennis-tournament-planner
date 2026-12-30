@@ -16,9 +16,11 @@ while read -r datei; do dateien+=("$datei"); done < <(
 [ "${#dateien[@]}" -gt 0 ] || { echo "Keine Tests für TEIL=$teil." >&2; exit 1; }
 image="$(sed -n 's/^ *image: \(postgres:.*\)$/\1/p' deploy/docker-compose.prod.yml)"
 
-container="$(docker run -d --rm -e POSTGRES_PASSWORD=test --tmpfs /var/lib/postgresql/data \
+ablage="$(cd "$(mktemp -d)" && pwd -P)"
+trap 'rm -rf "$ablage"' EXIT
+container="$(docker run -d --rm -v "$ablage:$ablage" -e POSTGRES_PASSWORD=test --tmpfs /var/lib/postgresql/data \
   -p 127.0.0.1::5432 "$image" -c fsync=off -c synchronous_commit=off -c full_page_writes=off)"
-trap 'docker rm -f "$container" >/dev/null' EXIT
+trap 'docker rm -f "$container" >/dev/null; rm -rf "$ablage"' EXIT
 
 bereit=0
 for _ in $(seq 60); do
@@ -36,4 +38,13 @@ DATABASE_URL="$server/migration" flask --app app db check
 for ((i = 0; i < prozesse; i++)); do
   docker exec "$container" createdb -U postgres "test_gw$i"
 done
-TEST_DATABASE_URL="$server/test" pytest -q -n "$prozesse" --dist loadgroup --disable-warnings "${dateien[@]}"
+# pg_dump und pg_restore aus dem Container, damit sie zur Version des Servers passen.
+mkdir "$ablage/bin"
+for programm in pg_dump pg_restore; do
+  cat > "$ablage/bin/$programm" <<EOF
+#!/bin/sh
+exec docker exec -u $(id -u):$(id -g) -e PGHOST=127.0.0.1 -e PGPORT=5432 -e PGUSER -e PGPASSWORD $container $programm "\$@"
+EOF
+  chmod +x "$ablage/bin/$programm"
+done
+PATH="$ablage/bin:$PATH" TEST_DATABASE_URL="$server/test" pytest --basetemp="$ablage/tests" -q -n "$prozesse" --dist loadgroup --disable-warnings "${dateien[@]}"
