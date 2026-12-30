@@ -86,15 +86,12 @@ Die Suite liegt unter `tests/` und läuft standardmäßig gegen ein SQLite im Sp
 Kontrast (4,5:1) und Trefferflächen (mind. 48 px). Neue Spielerseiten dort in `SEITEN`
 eintragen; Textlinks bekommen `class="ziel"`.
 
-**Vor jedem Push `make test` ausführen**: SQLite und Postgres (braucht Docker). Die CI prüft
-Postgres nicht von selbst.
+**Vor jedem Push `make test` ausführen**: SQLite und Postgres (braucht Docker).
 
-**CI**: Bei jedem Pull Request und auf `main` laufen die Tests mit SQLite und im Browser
-(`.github/workflows/tests.yml`), bei Änderungen am Handbuch dessen Bau (`handbuch.yml`). Die
-Postgres-Tests startet man bei Bedarf von Hand: `gh workflow run postgres.yml --ref <branch>`.
-Von selbst läuft dort nur die Migrationsprüfung, wenn sich Modelle oder Migrationen ändern:
-Sie baut eine leere Datenbank mit `flask db upgrade` auf und meldet mit `flask db check`, wenn zu
-einem Modell eine Migration fehlt.
+**CI**: Bei jedem Pull Request laufen die Tests mit SQLite, im Browser (`.github/workflows/tests.yml`)
+und mit Postgres (`postgres.yml`), bei Änderungen am Handbuch dessen Bau (`handbuch.yml`). Auf `main`
+laufen SQLite und Browser noch einmal. Der Postgres-Lauf baut zuerst eine leere Datenbank mit
+`flask db upgrade` auf und meldet mit `flask db check`, wenn zu einem Modell eine Migration fehlt.
 
 **Testabdeckung**: Der Check „Testabdeckung“ wird rot, wenn die Abdeckung eines PRs unter der von `main`
 liegt (`scripts/abdeckung_vergleichen.py`); welche Dateien schlechter wurden, steht als
@@ -174,7 +171,7 @@ Pfade in diesem Abschnitt gelten ab `tennis/`, Importe immer absolut (`from tenn
 
 - `main` ist geschützt: Änderungen nur per Pull Request, die Checks „SQLite“ und „Browser“ sind Pflicht (Ruleset „main schützen“). Neue Namen dieser Jobs auch dort eintragen.
 - Always work on a feature branch and merge into `main` via a GitHub pull request (`gh pr create` / `gh pr merge`), even for small changes.
-- Nur mergen, wenn alle Checks grün sind (`gh pr checks`), auch „Testabdeckung“ und „Handbuch“, die GitHub nicht erzwingt.
+- Nur mergen, wenn alle Checks grün sind (`gh pr checks`), auch „Postgres“, „Testabdeckung“ und „Handbuch“, die GitHub nicht erzwingt.
 - Das Repo ist öffentlich: Commits mit Sign-off (`git commit -s`).
 
 ## Release und Deploy
