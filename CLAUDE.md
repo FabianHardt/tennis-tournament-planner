@@ -90,7 +90,7 @@ eintragen; Textlinks bekommen `class="ziel"`.
 
 **CI**: Bei jedem Pull Request laufen die Tests mit SQLite, im Browser (`.github/workflows/tests.yml`)
 und mit Postgres (`postgres.yml`), bei Änderungen am Handbuch dessen Bau (`handbuch.yml`). Auf `main`
-laufen SQLite und Browser noch einmal. Der Postgres-Lauf baut zuerst eine leere Datenbank mit
+laufen SQLite und Browser noch einmal. Der Postgres-Lauf ist auf zwei Jobs verteilt (`TEIL` in `scripts/test_postgres.sh`) und baut zuerst eine leere Datenbank mit
 `flask db upgrade` auf und meldet mit `flask db check`, wenn zu einem Modell eine Migration fehlt.
 
 **Testabdeckung**: Der Check „Testabdeckung“ wird rot, wenn die Abdeckung eines PRs unter der von `main`
