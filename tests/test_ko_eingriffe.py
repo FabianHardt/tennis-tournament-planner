@@ -225,7 +225,7 @@ def test_grosse_trostrunde_laeuft_bis_zu_den_letzten_beiden_spielen(auth_client,
         return [(m.round_label, m.team1_id, m.team2_id) for m in _runde(nummer)]
 
     (s1, _), (s2, _), (s3, _), (s4, _) = spiele_runde(201, (1, 2, 2, 1))
-    assert paarungen(202) == [("Platzierung R2 – 1", s1, s2), ("Platzierung R2 – 2", s3, s4)]
+    assert paarungen(202) == [("Platzierung R2 – 1", s1, s3), ("Platzierung R2 – 2", s2, s4)]
 
     (f1, v1), (f2, v2) = spiele_runde(202, (2, 1))
     # Acht Teams stehen im Viertelfinale, die Trostrunde spielt also ab Platz 9.
@@ -233,3 +233,26 @@ def test_grosse_trostrunde_laeuft_bis_zu_den_letzten_beiden_spielen(auth_client,
 
     spiele_runde(203, (1, 1))
     assert not _runde(204)
+
+
+@pytest.mark.parametrize("gruppen", [4, 8])
+def test_teams_einer_gruppe_treffen_sich_in_der_trostrunde_erst_im_finale_wieder(auth_client, gruppen):
+    div = _division_mit_gruppen(gruppen, 4)
+    _gruppenphase(div)
+    _aktiv(auth_client, div)
+    auth_client.post("/ko/generate")
+    gruppe = {t.id: t.group_id for t in Team.query}
+
+    def gewinnt(m):
+        """Die beiden Teams aus der ersten Gruppe gewinnen immer, das bringt sie am frühesten zusammen."""
+        return 2 if gruppe[m.team2_id] == erste_gruppe else 1
+
+    erste_gruppe = min(gruppe.values())
+    nummer = 201
+    while not any(m.round_label == "Platzierung Finale" for m in _runde(nummer)):
+        spiele = _runde(nummer)
+        assert spiele and all(gruppe[m.team1_id] != gruppe[m.team2_id] for m in spiele)
+        _gesammelt(auth_client, [m.id for m in spiele], {m.id: gewinnt(m) for m in spiele})
+        nummer += 1
+    finale = _runde(nummer)[0]
+    assert gruppe[finale.team1_id] == gruppe[finale.team2_id] == erste_gruppe

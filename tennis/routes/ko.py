@@ -1313,18 +1313,17 @@ def lege_trostrunde_fort(division_id):
                 round_label=f"Spiel um Platz {platz}" if platz else "Platzierung Verlierer",
             ))
         elif len(winners) >= 2 and len(winners) % 2 == 0:
-            # Intermediate round: pair adjacent winners
-            match_counter = 0
-            round_index = next_round_no - 200
-            for i in range(0, len(winners), 2):
-                match_counter += 1
+            # Über Kreuz wie in der Endrunde: Spiel 1 und 2 kommen aus demselben Gruppenpaar,
+            # nebeneinander träfen sich zwei Teams einer Gruppe gleich wieder.
+            haelfte = len(winners) // 2
+            for i in range(haelfte):
                 db.session.add(Match(
                     round_no=next_round_no,
                     division_id=division_id,
                     team1_id=winners[i].id,
-                    team2_id=winners[i + 1].id,
+                    team2_id=winners[i + haelfte].id,
                     is_ko=False,
-                    round_label=f"Platzierung R{round_index} – {match_counter}",
+                    round_label=f"Platzierung R{next_round_no - 200} – {i + 1}",
                 ))
 
         db.session.commit()
