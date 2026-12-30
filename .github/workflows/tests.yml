@@ -2,15 +2,15 @@ name: Tests
 
 on:
   workflow_call:
+  # Ohne Filter: Ein übersprungener Pflichttest würde den Merge für immer sperren.
   pull_request:
-    paths-ignore: &nur_handbuch
+  push:
+    branches: [main]
+    paths-ignore:
       - "docs/**"
       - "docs_spieler/**"
       - "overrides/**"
       - "mkdocs*.yml"
-  push:
-    branches: [main]
-    paths-ignore: *nur_handbuch
 
 permissions:
   contents: read

@@ -116,6 +116,7 @@ def test_angefangene_eingabe_uebersteht_das_schliessen(seite):
     seite.go_back()
     expect(seite.locator("h2:visible")).to_have_text("Wer spielt?")
     _weiter(seite)
+    expect(seite.locator("h2:visible")).to_have_text("Mit wem?")
     seite.goto("/anmeldungen")
     seite.goto("/anmeldungen/neu")
     expect(seite.locator("#entwurf-hinweis")).to_be_visible()
