@@ -172,9 +172,10 @@ Pfade in diesem Abschnitt gelten ab `tennis/`, Importe immer absolut (`from tenn
 
 ## Git Workflow
 
-- `main` is **not** technically branch-protected (GitHub branch protection requires a paid plan for private repos on the `HSH-WP` org), but treat it as protected by convention: never commit or push directly to `main`.
+- `main` ist geschützt: Änderungen nur per Pull Request, die Checks „SQLite“ und „Browser“ sind Pflicht (Ruleset „main schützen“). Neue Namen dieser Jobs auch dort eintragen.
 - Always work on a feature branch and merge into `main` via a GitHub pull request (`gh pr create` / `gh pr merge`), even for small changes.
-- Nur mit grünen Tests mergen (`gh pr checks`). GitHub verhindert einen Merge mit roten Tests nicht.
+- Nur mergen, wenn alle Checks grün sind (`gh pr checks`), auch „Testabdeckung“ und „Handbuch“, die GitHub nicht erzwingt.
+- Das Repo ist öffentlich: Commits mit Sign-off (`git commit -s`).
 
 ## Release und Deploy
 
@@ -195,7 +196,7 @@ VERSION=v1.2.0` bringt das veröffentlichte Release auf Portainer. Ablauf und Zu
 - Real participant data belongs in `daten/` (ignored by Git and Docker); use invented names in tests, docs and examples
 - `SECRET_KEY` hat nur im Debug-Modus einen Standardwert. Mit `FLASK_DEBUG=false` startet die App mit einem Beispielwert aus dem Repo nicht (`OEFFENTLICHE_SCHLUESSEL`); neue Beispielwerte dort eintragen.
 - Name und Anschrift für Impressum und Datenschutzerklärung kommen aus `BETREIBER_*` (Umgebung), nie in den Quelltext.
-- Das Repo soll öffentlich werden: keine echten Namen, Zugangsdaten, internen Adressen oder Rechnerpfade in Code, Tests, Commit-Texten, Issues, PRs und Screenshots.
+- Das Repo ist öffentlich: keine echten Namen, Zugangsdaten, internen Adressen oder Rechnerpfade in Code, Tests, Commit-Texten, Issues, PRs und Screenshots.
 - The app runs in debug mode by default (`app.run(debug=True)`)
 
 ## Berechtigungen
