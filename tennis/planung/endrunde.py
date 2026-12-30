@@ -1,4 +1,5 @@
 """Termine für KO- und Platzierungsrunden, auch als Reservierung vor der Auslosung."""
+from collections import Counter
 from datetime import datetime, timedelta
 
 from tennis.division_utils import get_divisions
@@ -701,6 +702,28 @@ def _fruehestens(eintrag, schritt, sonst):
     return max((e.start_time + schritt for e in davor), default=sonst)
 
 
+def _ende_der_trostrunden(eintraege, division_ids, dauer_min, schritt, courts):
+    """Geschätzter Beginn des letzten Trostspiels: Spätere Runden werden erst noch ausgelost.
+
+    Alle Kategorien teilen sich die Plätze, deshalb zählen ihre Spiele zusammen, und was
+    sonst noch danach liegt.
+    """
+    erste = [e for e in eintraege if e.round_no == 201 and e.division_id in division_ids]
+    if not erste:
+        return None
+    zeit = max(e.start_time for e in erste)
+    sonst = sum(e.start_time > zeit for e in eintraege)
+    spiele = Counter(e.division_id for e in erste).values()
+    for runde in range(1, max(spiele).bit_length()):
+        noch = sum(n for n in spiele if n.bit_length() > runde) + (sonst if runde == 1 else 0)
+        for _ in range(-(-noch // max(len(courts), 1))):
+            danach = _im_zeitfenster(zeit + schritt, dauer_min)
+            if danach is None:
+                return zeit
+            zeit = danach
+    return zeit
+
+
 def setze_finals_ans_ende(division_ids, dauer_min, pause_min, courts):
     """Nicht angekündigte Finals hinter alle anderen Spiele legen, wenn danach noch welche kämen."""
     eintraege = [e for modell in (Match, KoSlot) for e in modell.query.filter(modell.start_time.isnot(None))]
@@ -709,13 +732,8 @@ def setze_finals_ans_ende(division_ids, dauer_min, pause_min, courts):
     schritt = timedelta(minutes=dauer_min + pause_min)
 
     def ende():
-        enden = [e.start_time for e in andere]
-        for division_id in division_ids:
-            # Auf die erste Trostrunde folgen weitere, die erst später ausgelost werden.
-            runde = [e.start_time for e in andere if e.division_id == division_id and e.round_no == 201]
-            if runde:
-                enden.append(max(runde) + (len(runde).bit_length() - 1) * schritt)
-        return max(enden, default=None)
+        trost = _ende_der_trostrunden(andere, division_ids, dauer_min, schritt, courts)
+        return max([e.start_time for e in andere] + ([trost] if trost else []), default=None)
 
     beweglich = [e for e in finals if e.division_id in division_ids and not e.division.finale_start
                  and not (isinstance(e, Match) and e.is_completed)]

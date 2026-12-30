@@ -1254,6 +1254,31 @@ def ist_trostrundenspiel(match):
     return phasen.NACH_GRUPPENPHASE_AB <= match.round_no < phasen.RESTPLAETZE_AB
 
 
+def _naechste_trostrunde(division_id, round_no, paare, erste_runde):
+    """[(Bezeichnung, Team 1, Team 2)] der nächsten Trostrunde aus den (Sieger, Verlierer) der vorigen.
+
+    Alle spielen weiter: In jedem Feld (siehe `phasen.trost_feld()`) trifft über Kreuz Sieger auf
+    Sieger und Verlierer auf Verlierer, bis jeder Platz ausgespielt ist.
+    """
+    groesse = erste_runde >> (round_no - 202)
+    if groesse < 2 or groesse % 2:
+        return []
+    haelfte = groesse // 2
+    begegnungen = [(feld[i][seite], feld[i + haelfte][seite])
+                   for beginn in range(0, len(paare), groesse) for feld in [paare[beginn:beginn + groesse]]
+                   for seite in (0, 1) for i in range(haelfte)]
+    ab_rang = phasen._erster_platzierungsrang(division_id)
+
+    def bezeichnung(nr):
+        if haelfte > 1:
+            return f"Platzierung R{round_no - 200} – {nr + 1}"
+        if nr == 0:
+            return "Platzierung Finale"
+        return f"Spiel um Platz {ab_rang + 2 * nr}" if ab_rang else "Platzierung Verlierer"
+
+    return [(bezeichnung(nr), *teams) for nr, teams in enumerate(begegnungen)]
+
+
 def lege_trostrunde_fort(division_id):
     """Wie `lege_endrunde_fort`, für die über Kreuz gespielte Trostrunde (201–209)."""
     scoring_format = ergebnisse.spielformat(None, db.session.get(Division, division_id))
@@ -1265,9 +1290,7 @@ def lege_trostrunde_fort(division_id):
 
         if not rnd_matches:
             break
-        # Endrunde erreicht: Finale und Verlierer-Spiel sind die letzten beiden Partien
-        # der Platzierungsschiene. Ohne diese Grenze sähe die Schleife dort wieder zwei
-        # Sieger und baute eine weitere Runde – und danach die nächste.
+        # Mit dem Finale der Trostrunde sind alle Plätze ausgespielt.
         if any((m.round_label or "").startswith("Platzierung Finale") for m in rnd_matches):
             break
         if not all(m.is_completed for m in rnd_matches):
@@ -1283,48 +1306,10 @@ def lege_trostrunde_fort(division_id):
         pairs = _pairs_or_warn(rnd_matches, scoring_format, f"Platzierungsrunde {current_round_no - 200}")
         if not pairs:
             break
-        winners = [w for w, l in pairs]
-
-        if len(winners) == 2:
-            # Final
-            db.session.add(Match(
-                round_no=next_round_no,
-                division_id=division_id,
-                team1_id=winners[0].id,
-                team2_id=winners[1].id,
-                is_ko=False,
-                round_label="Platzierung Finale",
-            ))
-            # Auch die beiden Verlierer spielen ihren Platz aus. Ohne das blieben die
-            # letzten beiden Ränge ungespielt, während die Kategorien mit größerem
-            # Tableau ihre Verlierer-Schiene bis "Spiel um Platz 7" durchziehen.
-            verlierer = [l for _w, l in pairs]
-            ko_teams = {t for m in Match.query.filter_by(
-                            division_id=division_id, is_ko=True).all()
-                        for t in (m.team1_id, m.team2_id)}
-            # Die Sieger spielen um ko+1/ko+2, die Verlierer um ko+3/ko+4.
-            platz = len(ko_teams) + 3 if ko_teams else None
-            db.session.add(Match(
-                round_no=next_round_no,
-                division_id=division_id,
-                team1_id=verlierer[0].id,
-                team2_id=verlierer[1].id,
-                is_ko=False,
-                round_label=f"Spiel um Platz {platz}" if platz else "Platzierung Verlierer",
-            ))
-        elif len(winners) >= 2 and len(winners) % 2 == 0:
-            # Über Kreuz wie in der Endrunde: Spiel 1 und 2 kommen aus demselben Gruppenpaar,
-            # nebeneinander träfen sich zwei Teams einer Gruppe gleich wieder.
-            haelfte = len(winners) // 2
-            for i in range(haelfte):
-                db.session.add(Match(
-                    round_no=next_round_no,
-                    division_id=division_id,
-                    team1_id=winners[i].id,
-                    team2_id=winners[i + haelfte].id,
-                    is_ko=False,
-                    round_label=f"Platzierung R{next_round_no - 200} – {i + 1}",
-                ))
+        erste_runde = Match.query.filter_by(round_no=201, division_id=division_id).count()
+        for label, team1, team2 in _naechste_trostrunde(division_id, next_round_no, pairs, erste_runde):
+            db.session.add(Match(round_no=next_round_no, division_id=division_id, is_ko=False,
+                                 team1_id=team1.id, team2_id=team2.id, round_label=label))
 
         db.session.commit()
         folgerunde = (rnd_matches, next_round_no)

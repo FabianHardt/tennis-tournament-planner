@@ -64,6 +64,8 @@ Für nicht qualifizierte Teams werden automatisch Platzierungsspiele erzeugt:
 - **Überkreuz-KO** (analog Hauptrunde), Langer Satz bis 9, bei 8:8 Tie-Break.
   Mit vier Spielen in der ersten Runde treffen danach die Sieger von Spiel 1 und 3 sowie 2 und 4 aufeinander. Der Dritte
   und der Vierte einer Gruppe sehen sich so frühestens im letzten Spiel der Trostrunde wieder.
+  Die Verlierer spielen genauso weiter, um die hinteren Plätze. So hat jedes Team in der Trostrunde gleich viele
+  Spiele, und jeder Platz wird ausgespielt: bei acht Teams drei Runden mit je vier Spielen.
 - **Jeder-gegen-Jeden-Ersatz** (z. B. bei 3er-Gruppen), mit eigener Trostgruppen-Tabelle.
 
 Die Überschrift **Trostrunde** nennt die Plätze, um die es geht: bei 8 Teams in der

@@ -224,14 +224,16 @@ def test_grosse_trostrunde_laeuft_bis_zu_den_letzten_beiden_spielen(auth_client,
     def paarungen(nummer):
         return [(m.round_label, m.team1_id, m.team2_id) for m in _runde(nummer)]
 
-    (s1, _), (s2, _), (s3, _), (s4, _) = spiele_runde(201, (1, 2, 2, 1))
-    assert paarungen(202) == [("Platzierung R2 – 1", s1, s3), ("Platzierung R2 – 2", s2, s4)]
+    (s1, v1), (s2, v2), (s3, v3), (s4, v4) = spiele_runde(201, (1, 2, 2, 1))
+    assert paarungen(202) == [("Platzierung R2 – 1", s1, s3), ("Platzierung R2 – 2", s2, s4),
+                              ("Platzierung R2 – 3", v1, v3), ("Platzierung R2 – 4", v2, v4)]
 
-    (f1, v1), (f2, v2) = spiele_runde(202, (2, 1))
+    (ss1, sv1), (ss2, sv2), (vs1, vv1), (vs2, vv2) = spiele_runde(202, (2, 1, 1, 2))
     # Acht Teams stehen im Viertelfinale, die Trostrunde spielt also ab Platz 9.
-    assert paarungen(203) == [("Platzierung Finale", f1, f2), ("Spiel um Platz 11", v1, v2)]
+    assert paarungen(203) == [("Platzierung Finale", ss1, ss2), ("Spiel um Platz 11", sv1, sv2),
+                              ("Spiel um Platz 13", vs1, vs2), ("Spiel um Platz 15", vv1, vv2)]
 
-    spiele_runde(203, (1, 1))
+    spiele_runde(203, (1, 1, 2, 2))
     assert not _runde(204)
 
 
