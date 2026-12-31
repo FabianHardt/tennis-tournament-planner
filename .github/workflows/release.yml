@@ -149,6 +149,6 @@ jobs:
       - name: Alte Images in GHCR löschen, die zehn neuesten bleiben
         continue-on-error: true
         run: |
-          pfad="orgs/$GITHUB_REPOSITORY_OWNER/packages/container/$PAKET/versions"
+          pfad="users/$GITHUB_REPOSITORY_OWNER/packages/container/$PAKET/versions"
           gh api "$pfad?per_page=100" --jq 'sort_by(.created_at) | reverse | .[10:][].id' \
             | xargs -r -I{} gh api -X DELETE "$pfad/{}"
