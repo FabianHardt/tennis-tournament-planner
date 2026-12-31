@@ -174,6 +174,7 @@ def test_besucher_sehen_keinen_hinweis(abgelaufen, auth_client):
 
 def test_datenschutzerklaerung_nennt_die_frist_des_programms(client):
     text = client.get("/datenschutz").get_data(as_text=True)
+    assert "Nur Ihren Nachnamen" in text and "zu statistischen Zwecken länger" in text
     assert datenpflege.AUFBEWAHREN_JAHRE == 2 and "zwei Jahre nach Ihrer letzten Teilnahme" in text
     assert "automatisch gelöscht" not in text
     assert "Turniersaison" not in text
