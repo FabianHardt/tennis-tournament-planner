@@ -5,6 +5,7 @@ from flask import Blueprint, flash, redirect, render_template, request, session,
 from tennis.anzeige import texte
 from tennis.planung import vorgaben
 from tennis import utils
+from tennis.wertung import phasen
 from tennis.extensions import db
 from tennis.division_utils import get_active_division, get_divisions
 from tennis.zugriff import braucht, oeffentlich
@@ -162,9 +163,10 @@ def update_division_ko_per_group(division_id):
         flash("Kategorie nicht gefunden.", "error")
         return redirect(url_for("divisions.divisions"))
     val = request.form.get("ko_per_group", type=int) or 2
-    # Muss gerade sein, mindestens 2
-    division.ko_per_group = max(2, (val // 2) * 2)
+    division.ko_per_group = val if val in (2, 3, 4, 6, 8) else min(8, max(2, (val // 2) * 2))
     db.session.commit()
+    if hindernis := phasen.endrunde_hindernis(division):
+        flash(f"{division.name}: {hindernis} So entsteht keine Endrunde.", "warning")
     return redirect(url_for("divisions.divisions"))
 
 

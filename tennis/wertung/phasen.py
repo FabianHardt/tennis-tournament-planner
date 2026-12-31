@@ -35,8 +35,42 @@ KO_ANZEIGE_NAMEN = {
 }
 
 
-#: Platzhalter der Teams mit Freilos in Halbfinale 1 und 2, siehe `freilose()`.
-FREILOS_HINWEISE = ("Bester Gruppensieger", "Zweitbester Gruppensieger")
+#: Endrunden mit Freilosen: (Gruppen, weiter je Gruppe) -> Teams mit Freilos in der ersten Runde.
+FREILOSFELDER = {(3, 2): 2, (2, 3): 2, (4, 3): 4, (3, 4): 4}
+
+
+def endrunde_moeglich(anzahl_gruppen, breite):
+    """Ob sich aus so vielen Gruppen mit so vielen Aufsteigern ein Tableau bilden lässt."""
+    return (anzahl_gruppen, breite) in FREILOSFELDER or (
+        anzahl_gruppen % 2 == 0 and breite % 2 == 0 and anzahl_gruppen * breite in (4, 8, 16))
+
+
+def endrunde_hindernis(division):
+    """Warum aus den Gruppen der Kategorie keine Endrunde wird, als Satz; None, wenn nichts dagegen spricht."""
+    gruppen = Group.query.filter_by(division_id=division.id).order_by(Group.name).all()
+    breite = division.ko_per_group or 2
+    if len(gruppen) < 2:
+        return None
+    if not endrunde_moeglich(len(gruppen), breite):
+        moeglich = [str(b) for b in (2, 3, 4, 8) if endrunde_moeglich(len(gruppen), b)]
+        if not moeglich:
+            return "Eine Endrunde gibt es nur mit zwei, drei, vier oder acht Gruppen."
+        return (f"Bei {len(gruppen)} Gruppen geht „Weiter je Gruppe“ nur mit "
+                f"{' oder '.join([', '.join(moeglich[:-1]), moeglich[-1]] if moeglich[1:] else moeglich)}.")
+    groessen = {g.name: Team.query.filter_by(group_id=g.id).count() for g in gruppen}
+    zu_klein = [f"{name} hat nur {n}" for name, n in groessen.items() if n < breite]
+    if any(groessen.values()) and zu_klein:
+        return f"Es sollen {breite} Teams je Gruppe weiterkommen, aber {', '.join(zu_klein)}."
+    return None
+
+
+def freilos_hinweise(division_id):
+    """Platzhalter der Teams mit Freilos, das erste trifft auf den Sieger des ersten Spiels usw."""
+    gruppen = Group.query.filter_by(division_id=division_id).order_by(Group.name).all()
+    if len(gruppen) == 3:
+        return ("Bester Gruppensieger", "Zweitbester Gruppensieger", "Bester Gruppenzweiter",
+                "Drittbester Gruppensieger")
+    return tuple(f"1. {g.name}" for g in gruppen)
 
 
 def ko_anzeige_name(round_no, round_label):
@@ -90,15 +124,26 @@ def offene_gruppenspiele(division_ids=None):
     return [(d.name, offen[d.id]) for d in get_divisions() if d.id in offen]
 
 
+def _spiele_in_runde(division_id, round_no):
+    return Match.query.filter_by(division_id=division_id, is_ko=True, round_no=round_no).count()
+
+
 def ist_sechserfeld(division_id):
-    """Drei Gruppen: Das Viertelfinale hat nur zwei Spiele, zwei Teams haben ein Freilos."""
-    return Match.query.filter_by(division_id=division_id, is_ko=True, round_no=100).count() == 2
+    """Sechs Teams: Das Viertelfinale hat nur zwei Spiele, zwei Teams haben ein Freilos."""
+    return _spiele_in_runde(division_id, 100) == 2
+
+
+def ist_zwoelferfeld(division_id):
+    """Zwölf Teams: Das Achtelfinale hat nur vier Spiele, vier Teams haben ein Freilos."""
+    return _spiele_in_runde(division_id, 99) == 4
 
 
 def freilose(division_id):
-    """Die beiden Teams mit Freilos, das erste spielt im Halbfinale 1; sonst leer."""
+    """Die Teams mit Freilos in der Reihenfolge von `freilos_hinweise()`; sonst leer."""
     division = db.session.get(Division, division_id) if division_id else None
-    if division is None or not division.ko_freilose or not ist_sechserfeld(division_id):
+    if division is None or not division.ko_freilose:
+        return []
+    if not (ist_sechserfeld(division_id) or ist_zwoelferfeld(division_id)):
         return []
     return [t for t in (db.session.get(Team, tid) for tid in json.loads(division.ko_freilose)) if t]
 
@@ -166,7 +211,7 @@ def trostfelder(gruppengroessen, breite):
     viele Spiele wären.
     """
     anzahl = len(gruppengroessen)
-    if not anzahl or anzahl % 2 or min(gruppengroessen) < 2 * breite:
+    if not anzahl or anzahl % 2 or breite % 2 or min(gruppengroessen) < 2 * breite:
         return 0
     felder = min(gruppengroessen) // breite - 1 if anzahl >= 4 else 1
     if sum(gruppengroessen) - (felder + 1) * breite * anzahl != 1:

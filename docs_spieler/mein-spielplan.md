@@ -38,8 +38,8 @@ einem Sieg im letzten Spiel seid ihr sicher weiter.“
   Finale** mit ungefähren Uhrzeiten. Sie können sich noch ändern.
 
 Der Abschnitt erscheint erst, wenn nur noch wenige Gruppenspiele offen sind. Sobald die
-Endrunde ausgelost ist, verschwindet er wieder. Nur wer im Viertelfinale ein Freilos hat, sieht
-hier noch, wann das Halbfinale ist.
+Endrunde ausgelost ist, verschwindet er wieder. Nur wer in der ersten Runde ein Freilos hat,
+sieht hier noch, wann es weitergeht.
 
 ## Dein Name wird gemerkt
 

@@ -569,12 +569,19 @@ def _reserviere_wellen(wellen, start_dt, duration_min, courts, pause_min, max_we
     return angelegt
 
 
+def gruende(division_ids=None):
+    """Warum es für diese Kategorien keine Endrunde gibt, zum Anhängen an eine Meldung."""
+    saetze = [f" {d.name}: {grund}" for d in get_divisions() if division_ids is None or d.id in division_ids
+              if (grund := phasen.endrunde_hindernis(d))]
+    return "".join(saetze)
+
+
 def _ko_plan_oder_fehler(division, mit_platzierung):
     from tennis.routes.ko import ko_bracket_plan
 
     plan = ko_bracket_plan(division, mit_platzierung=mit_platzierung)
     if not plan:
-        raise ValueError(
+        raise ValueError((division and phasen.endrunde_hindernis(division)) or
             "Das KO-Tableau lässt sich noch nicht ableiten – dafür braucht die Kategorie "
             "zwei, drei, vier oder acht Gruppen und genug Teams je Gruppe."
         )
@@ -634,7 +641,7 @@ def reserve_ko_slots_all_divisions(start_dt, duration_min, courts, pause_min=0,
     if not je_kategorie:
         raise ValueError(
             "Für keine Kategorie lässt sich ein KO-Tableau ableiten – dafür braucht jede "
-            "zwei, drei, vier oder acht Gruppen und genug Teams je Gruppe."
+            "zwei, drei, vier oder acht Gruppen und genug Teams je Gruppe." + gruende()
         )
 
     KoSlot.query.filter(KoSlot.division_id.in_([did for did, _ in je_kategorie])).delete()

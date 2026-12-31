@@ -14,7 +14,7 @@ from tennis.einstellungen import modus_aktiv
 from tennis.models import Group, KoSlot, Match, Team
 from tennis.wertung import phasen, tabellen
 from tennis.wertung.ergebnisse import spielformat
-from tennis.wertung.phasen import FREILOS_HINWEISE, freilose, gruppenphase_filter
+from tennis.wertung.phasen import freilos_hinweise, freilose, gruppenphase_filter
 
 SICHER, UNMOEGLICH, OFFEN = "sicher", "unmoeglich", "offen"
 
@@ -72,10 +72,12 @@ def ausblick(team):
         mit_freilos = freilose(division.id)
         if team not in mit_freilos or team.id in im_ko:
             return None
-        satz = ("Du hast im Viertelfinale ein Freilos und stehst" if texte.is_singles_division(division)
-                else "Ihr habt im Viertelfinale ein Freilos und steht")
-        return {"satz": f"{satz} direkt im Halbfinale.",
-                "wege": _wege(division, [("Ab dem Halbfinale", FREILOS_HINWEISE[mit_freilos.index(team)])])}
+        runde, danach = (("Achtelfinale", "Viertelfinale") if phasen.ist_zwoelferfeld(division.id)
+                         else ("Viertelfinale", "Halbfinale"))
+        satz = (f"Du hast im {runde} ein Freilos und stehst" if texte.is_singles_division(division)
+                else f"Ihr habt im {runde} ein Freilos und steht")
+        hinweis = dict(zip(mit_freilos, freilos_hinweise(division.id))).get(team)
+        return {"satz": f"{satz} direkt im {danach}.", "wege": _wege(division, [(f"Ab dem {danach}", hinweis)])}
     gruppen = _gruppen(division)
     if team.group_id not in gruppen:
         return None
@@ -90,7 +92,7 @@ def ausblick(team):
         if lage.status == UNMOEGLICH:
             satz += _danach(lage, [len(ids) for ids in gruppen.values()], breite,
                             texte.is_singles_division(division))
-    wege = _wege(division, _einstiege(len(gruppen), team.group.name, plaetze))
+    wege = _wege(division, _einstiege(len(gruppen), breite, team.group.name, plaetze))
     return {"satz": satz, "wege": wege} if satz or wege else None
 
 
@@ -108,7 +110,7 @@ def _gruppen(division):
         if team.group_id in gruppen:
             gruppen[team.group_id].append(team.id)
     breite = division.ko_per_group or 2
-    if len(gruppen) < 2 or (len(gruppen) % 2 and (len(gruppen), breite) != (3, 2)) or any(len(ids) < breite for ids in gruppen.values()):
+    if not phasen.endrunde_moeglich(len(gruppen), breite) or any(len(ids) < breite for ids in gruppen.values()):
         return {}
     return gruppen
 
@@ -270,16 +272,17 @@ def _danach(lage, gruppengroessen, breite, einzel):
     return f" Für {fuer_wen} geht es mit Spielen um die weiteren Plätze weiter."
 
 
-def _einstiege(anzahl_gruppen, gruppe, plaetze):
+def _einstiege(anzahl_gruppen, breite, gruppe, plaetze):
     """[(Überschrift, Platzhalter im Tableau)] für die Gruppenplätze."""
     if anzahl_gruppen != 3:
         return [(_als_platz(platz), f"{platz}. {gruppe}") for platz in plaetze]
-    einstiege = []
-    if 1 in plaetze:
-        einstiege += [(f"Als {h[0].lower()}{h[1:]}", h) for h in (*FREILOS_HINWEISE, "Drittbester Gruppensieger")]
-    if 2 in plaetze:
-        einstiege += [("Als Gruppenzweiter", "Gruppenzweiter")]
-    return einstiege
+    hinweise = {1: ["Bester Gruppensieger", "Zweitbester Gruppensieger", "Drittbester Gruppensieger"],
+                2: ["Gruppenzweiter"]}
+    if breite == 4:
+        oben, unten = "Gruppenzweiter oder Gruppendritter", "Gruppendritter oder Gruppenvierter"
+        hinweise |= {2: ["Bester Gruppenzweiter", oben], 3: [oben, unten], 4: [unten]}
+    return [(_als_platz(platz) if " oder " in h or " " not in h else f"Als {h[0].lower()}{h[1:]}", h)
+            for platz in plaetze for h in hinweise[platz]]
 
 
 def _wege(division, einstiege):

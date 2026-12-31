@@ -175,7 +175,7 @@ def test_von_hand_eingesetztes_team_gibt_sein_freilos_ab(auth_client, drei_grupp
         f"team1_{vf2.id}": _team("T10"), f"team2_{vf2.id}": vf2.team2_id})
     db.session.expire_all()
     assert _freilose(drei_gruppen) == ["T20", "T00"]
-    assert "Freilos im Viertelfinale" in auth_client.get("/ko").text
+    assert "Freilos in der ersten Runde" in auth_client.get("/ko").text
 
 
 @pytest.mark.parametrize("aktion, freilose", [("anpassen", ["T00", "T10"]), ("lassen", ["T10", "T00"])])
