@@ -30,7 +30,7 @@ werden sofort gespeichert**, sobald du das Feld verlässt – es gibt keinen Spe
 |---|---|
 | **Farbe** | Farbfeld anklicken und Farbe wählen |
 | **Mindestalter Team** | Mindest-**Alterssumme** der zwei jüngsten Teamspieler (in Jahren); `0` = keine Grenze |
-| **Weiter je Gruppe** | Anzahl der Teams pro Gruppe, die ins KO-Bracket aufsteigen. Gerade Zahl ≥ 2 (2, 4, 6, 8); ungerade Eingaben werden abgerundet |
+| **Weiter je Gruppe** | Anzahl der Teams pro Gruppe, die ins KO-Bracket aufsteigen. Möglich sind 2, 3 und 4, je nach Zahl der Gruppen, siehe [Setzen & Weiterkommen](spielmodi/ko.md#setzen-weiterkommen). Passt der Wert nicht zu den Gruppen, sagt die App das gleich |
 | **Finaltermin** | Datum und Uhrzeit, zu der das Finale dieser Kategorie stattfinden soll – die Zeit, die du ankündigen kannst. Leer lassen (oder ✕) heißt: kein fester Termin, die KO-Phase läuft durch. Siehe [Zeitplan](zeitplan.md#feste-finaltermine-showtime) |
 | **Spielformat Gruppe / Endrunde** | Zwei Auswahlfelder: **Spielformat Gruppe** legt das Format der Gruppenphase (und der Platzierungs-Round-Robins) fest, **Spielformat Endrunde** optional ein abweichendes Format nur für die KO-Bracket-Spiele. *Best of 3*, *Langer Satz bis 9*, *1 Satz*, *Match-Tiebreak* oder *Kurzsets bis 4* (siehe [Ergebnisse eintragen](ergebnisse.md#scoring-formate)). Die Auswahl **„wie Gruppe"** übernimmt das Gruppenformat. So lässt sich z. B. Gruppenphase *Langer Satz bis 9* mit KO *Best of 3* kombinieren |
 | **Disziplin** | *–*, *Herren Einzel*, *Herren Doppel*, *Damen Einzel*, *Damen Doppel*, *Mixed Doppel*. Steuert die Geschlechts- und Team-Regeln |

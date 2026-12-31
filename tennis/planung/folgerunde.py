@@ -109,7 +109,7 @@ class Korrektur:
             if stand and team in stand and folgespiel in paarungstausch.folgerunde(m):
                 return f"{'Sieger' if team == stand[0] else 'Verlierer'} {m.round_label}"
         freilose = phasen.freilose(folgespiel.division_id)
-        return phasen.FREILOS_HINWEISE[freilose.index(team)] if team in freilose else ""
+        return dict(zip(freilose, phasen.freilos_hinweise(folgespiel.division_id))).get(team, "")
 
     def speichere(self):
         """Ohne Commit; gibt den Zusatz für die Erfolgsmeldung zurück."""

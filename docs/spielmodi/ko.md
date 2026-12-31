@@ -26,16 +26,27 @@ vollständig eingetragen ist.
 ## Setzen & Weiterkommen
 
 - Wie viele Teams je Gruppe weiterkommen, steuert die Einstellung **Weiter je Gruppe**
-  (`ko_per_group`) der [Kategorie](../kategorien.md) (Standard 2, in Zweierschritten).
+  (`ko_per_group`) der [Kategorie](../kategorien.md) (Standard 2).
 - Die Erstrunde wird per **Überkreuz-Paarung** gebildet: Platz 1 einer Gruppe trifft auf
-  Platz 2 der Nachbargruppe usw. Das geht mit **zwei, vier oder acht Gruppen**.
-- Mit **drei Gruppen** (und zwei Aufsteigern je Gruppe) gibt es ein [Feld mit sechs Teams](#drei-gruppen).
+  Platz 2 der Nachbargruppe usw.
+- Geht die Zahl der Teams nicht auf, haben die besten in der ersten Runde ein **Freilos**, siehe
+  [Drei Gruppen](#drei-gruppen) und [Sechs oder zwölf Teams](#sechs-oder-zwolf-teams).
 - Der Rundenname der ersten Runde ergibt sich aus der Anzahl der Erstrundenspiele:
   2 → Halbfinale, 4 → Viertelfinale, 8 → Achtelfinale.
 
+| Gruppen | 2 weiter | 3 weiter | 4 weiter |
+|---|---|---|---|
+| **2** | Halbfinale (4 Teams) | Viertelfinale mit 2 Freilosen (6) | Viertelfinale (8) |
+| **3** | Viertelfinale mit 2 Freilosen (6) | – | Achtelfinale mit 4 Freilosen (12) |
+| **4** | Viertelfinale (8) | Achtelfinale mit 4 Freilosen (12) | Achtelfinale (16) |
+| **8** | Achtelfinale (16) | – | – |
+
+Passt die Einstellung nicht zu den Gruppen oder hat eine Gruppe zu wenige Teams, sagt die App das gleich bei der
+Kategorie und noch einmal beim Start der KO-Phase. Reserviert wird dann nichts.
+
 ### Drei Gruppen
 
-Aus drei Gruppen kommen sechs Teams in die Endrunde. Die **zwei besten Gruppensieger haben im Viertelfinale ein
+Kommen je zwei weiter, sind sechs Teams in der Endrunde. Die **zwei besten Gruppensieger haben im Viertelfinale ein
 Freilos** und steigen im Halbfinale ein:
 
 | Runde | Spiele |
@@ -54,6 +65,18 @@ Die Gruppendritten spielen jeder gegen jeden um Platz 7–9, die Vierten um 10�
 der Gruppenphase mindestens zwei Spiele, und Teams aus derselben Gruppe sehen sich frühestens in ihrem letzten Spiel
 wieder. Bei verschieden großen Gruppen kann beides in der Trostrunde anders sein.
 
+### Sechs oder zwölf Teams
+
+- **Zwei Gruppen, je drei weiter:** Beide Gruppensieger haben im Viertelfinale ein Freilos. Die Zweiten spielen gegen
+  den Dritten der anderen Gruppe.
+- **Vier Gruppen, je drei weiter:** Die vier Gruppensieger haben im Achtelfinale ein Freilos. Die Zweiten spielen
+  gegen einen Dritten aus einer anderen Gruppe. Ein Gruppensieger trifft frühestens im Finale auf ein Team seiner
+  Gruppe.
+- **Drei Gruppen, je vier weiter:** Freilos im Achtelfinale haben die drei Gruppensieger und der beste
+  Gruppenzweite. Im Achtelfinale trifft niemand auf ein Team der eigenen Gruppe.
+
+Bei zwölf Teams spielen die Verlierer des Achtelfinales in zwei Runden um Platz 9–12.
+
 ### Nächste Runden
 
 **Automatisches Weiterkommen** (jeweils nach vollständigem Eintragen einer Runde):
@@ -63,7 +86,7 @@ wieder. Bei verschieden großen Gruppen kann beides in der Trostrunde anders sei
 - Viertelfinale → Halbfinale (Sieger) + Verlierer-Halbfinale für Plätze 5–8 (Verlierer)
 - Halbfinale → Finale (Sieger) und Spiel um Platz 3 (Verlierer)
 - Finale + Platz 3 fertig → Spiel um Platz 5 und Platz 7
-- Bei 8 Gruppen zusätzlich eine komplette Verliererschiene für die Plätze 9–16, so hat jedes Team der Endrunde
+- Bei 16 Teams zusätzlich eine komplette Verliererschiene für die Plätze 9–16, so hat jedes Team der Endrunde
   gleich viele Spiele
 
 !!! note "Warum über Kreuz?"
@@ -214,7 +237,7 @@ einzeln oder komplett löschbar.
 - Nächste Runden erscheinen erst, wenn **alle** Spiele der Vorrunde ein eindeutiges (nicht
   unentschiedenes) Ergebnis haben. Ändert sich danach ein Sieger, passt die App sie an, siehe
   [Sieger nachträglich ändern](../ergebnisse.md#sieger-nachtraglich-andern).
-- Eine Endrunde gibt es nur mit zwei, drei, vier oder acht Gruppen. Sonst nennt die Meldung die Kategorie unter
-  „ohne Tableau übersprungen“.
+- Eine Endrunde gibt es nur mit zwei, drei, vier oder acht Gruppen. Sonst nennt die Meldung die Kategorie und den
+  Grund unter „ohne Tableau übersprungen“.
 - Hat bei acht Gruppen genau eine ein Team mehr als die anderen, bleibt es nach der Gruppenphase ohne Spiel und ohne
   Platz.

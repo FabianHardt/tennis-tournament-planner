@@ -1,4 +1,6 @@
 """Die Linien im Endrundenbaum führen dorthin, wo die Teams wirklich weiterspielen."""
+from pathlib import Path
+
 import pytest
 
 from tennis.extensions import db as _db
@@ -90,3 +92,32 @@ def test_linien_bei_drei_gruppen(page, auth_client):
     for m in Match.query.filter_by(round_no=100).all():
         auth_client.post(f"/match/{m.id}", data={"result_type": "normal", "satz1score1": 6, "satz1score2": 1})
     assert linien() == [("100", "101")] * 2 + [("100", "104")] * 2 + [("freilos", "101")] * 2
+
+
+def test_linien_beginnen_in_der_mitte_und_folgen_dem_zwoelferfeld(page, auth_client):
+    div = _division_mit_gruppen(4, 3, 3)
+    _gruppenphase(div)
+    _aktiv(auth_client, div)
+    _start(auth_client, mit_platzierung="on")
+    for m in Match.query.filter_by(round_no=99).all():
+        auth_client.post(f"/match/{m.id}", data={"result_type": "normal", "satz1score1": 6, "satz1score2": 1})
+    page.set_content(auth_client.get("/ko").get_data(as_text=True))
+    page.wait_for_selector("#koConnectors polyline", state="attached")
+    page.add_style_tag(path=str(Path(__file__).parents[2] / "tennis" / "static" / "styles.css"))
+    page.evaluate("drawConnectors()")
+    nummer = {str(m.id): str(m.round_no) for m in Match.query}
+    linien = page.eval_on_selector_all("#koConnectors polyline", """els => els.map(e => {
+        const oben = document.querySelector('.ko-tree-container').getBoundingClientRect().top;
+        const abstand = (id, y) => {
+            const box = document.querySelector(`[data-match-id="${id}"]`);
+            const termin = box.querySelector('.baum-termin'), r = box.getBoundingClientRect();
+            const von = termin ? termin.getBoundingClientRect().bottom : r.top;
+            return y - ((von + r.bottom) / 2 - oben);
+        };
+        return [e.dataset.von, e.dataset.nach, abstand(e.dataset.von, e.points[0].y),
+                abstand(e.dataset.nach, e.points[3].y)];
+    })""")
+    assert sorted((nummer.get(a, "freilos"), nummer[b]) for a, b, *_ in linien) == (
+        [("99", "100")] * 4 + [("99", "112")] * 2 + [("99", "113")] * 2 + [("freilos", "100")] * 4)
+    assert page.locator("#koTree .baum-termin").count(), "auch Spiele mit Terminzeile müssen dabei sein"
+    assert all(abs(x) < 1.5 for *_, von, nach in linien for x in (von, nach)), linien
