@@ -362,8 +362,8 @@ def urkunden_pdf():
             if wahl not in gewaehlt or eintrag.vorlaeufig:
                 continue
             gewaehlt.remove(wahl)
-            gruppen = ([eintrag.namen] if request.args.get("je") == "team"
-                       else [[name] for name in eintrag.namen])
+            spieler = [p.name for p in eintrag.spieler]
+            gruppen = [spieler] if request.args.get("je") == "team" else [[name] for name in spieler]
             blaetter += [Urkunde(division.name, eintrag.platz, namen) for namen in gruppen]
 
     # Übrig bleibt, was sich seit dem Öffnen der Seite geändert hat.

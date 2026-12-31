@@ -99,6 +99,7 @@ GET  /availability
 POST /ko/generate
 GET  /match/1
 POST /match/1
+GET  /ruhmeshalle
 GET  /turniere
 GET  /turniere/neu
 GET  /turniere/loeschfrist

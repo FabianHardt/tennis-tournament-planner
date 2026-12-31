@@ -94,11 +94,12 @@ def create_app(test_config=None):
     from tennis.einstellungen import anmeldephase, einstellung, modus_aktiv, registrierung_gesperrt
     from tennis.anzeige import plaetze, texte
     from tennis.planung import vorgaben
-    from tennis.wertung import ergebnisse, phasen
+    from tennis.wertung import ergebnisse, phasen, ruhmeshalle
     from tennis import datenpflege, duplikate, durchsage, konten, sicherung, turniere, utils, zugriff
     from tennis.models import angesehenes_archiv
 
     app.jinja_env.globals["darf"] = zugriff.darf
+    app.jinja_env.globals["ruhmeshalle_an"] = ruhmeshalle.eingeschaltet
     app.jinja_env.globals["app_version"] = os.environ.get("APP_VERSION", "entwicklung")
     app.jinja_env.globals["durchsage"] = durchsage.aktuelle
     app.jinja_env.filters["wochentag"] = lambda zeitpunkt: texte.WOCHENTAGE[zeitpunkt.weekday()]
@@ -209,6 +210,7 @@ def create_app(test_config=None):
     from tennis.routes.konten import konten_bp
     from tennis.routes.durchsage import durchsage_bp
     from tennis.routes.turniere import turniere_bp
+    from tennis.routes.ruhmeshalle import ruhmeshalle_bp
     from tennis.routes.termine import termine_bp
     from tennis.routes.platzvergabe import platzvergabe_bp
     from tennis.routes.verschieben import verschieben_bp
@@ -231,6 +233,7 @@ def create_app(test_config=None):
     app.register_blueprint(konten_bp)
     app.register_blueprint(durchsage_bp)
     app.register_blueprint(turniere_bp)
+    app.register_blueprint(ruhmeshalle_bp)
     app.register_blueprint(termine_bp)
     app.register_blueprint(platzvergabe_bp)
     app.register_blueprint(verschieben_bp)

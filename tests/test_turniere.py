@@ -12,9 +12,9 @@ from tennis.models import (Anmeldung, Division, FreizeitMatch, Group, KoSlot, Ma
                            PlayerAvailability, Setting, SwissMatch, Team, Turnier, Turnierteilnahme)
 
 MARKE = "Archivmarke"
-MODI = ("ko_enabled", "roundrobin_enabled", "swiss_enabled", "freizeit_enabled")
+MODI = ("ko_enabled", "roundrobin_enabled", "swiss_enabled", "freizeit_enabled", "ruhmeshalle_enabled")
 #: Hier sehen Admins mit Absicht auch andere Turniere: deren Spieler und die Liste der Archive.
-UEBERGREIFEND = {"/players", "/turniere"}
+UEBERGREIFEND = {"/players", "/turniere", "/ruhmeshalle"}
 
 
 def _spiele(division, teams, spieler, zeit, turnier=None):

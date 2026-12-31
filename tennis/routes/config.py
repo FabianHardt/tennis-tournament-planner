@@ -12,7 +12,7 @@ config_bp = Blueprint("config", __name__)
 #: Haken im Formular; ihre Vorgabe steht in `einstellungen.STANDARD_AUS`.
 SCHALTER = ("ko_enabled", "roundrobin_enabled", "swiss_enabled",
             "freizeit_enabled", "self_registration_enabled",
-            "draws_allowed", "multiple_categories_allowed")
+            "draws_allowed", "multiple_categories_allowed", "ruhmeshalle_enabled")
 
 #: Übrige Felder mit ihrer Vorgabe. Die Zeitplan-Vorgaben stehen in `planung.vorgaben`.
 FELDER = {

@@ -30,6 +30,7 @@
     (url_for('divisions.divisions'), 'Kategorien', darf("kategorien")),
     (url_for('config.config'), 'Konfiguration', darf("konfiguration")),
     (url_for('turniere.liste'), 'Turniere', darf("turniere")),
+    (url_for('ruhmeshalle.liste'), 'Ruhmeshalle', darf("ruhmeshalle") and ruhmeshalle_an()),
     (url_for('konten.liste'), 'Konten', darf("konten")),
     (url_for('verschieben.formular'), 'Spiele verschieben', darf("spielplan")),
     (url_for('aenderungen.liste'), 'Änderungen', darf("aenderungen")),
