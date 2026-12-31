@@ -274,30 +274,6 @@ function drawConnectors() {
   svg.setAttribute('width', containerRect.width);
   svg.setAttribute('height', containerRect.height);
   
-  // Zwischen den beiden Teams, die Terminzeile darüber zählt nicht mit.
-  function mitte(box, rect) {
-    const termin = box.querySelector('.baum-termin');
-    return rect.top - containerRect.top + (rect.height + (termin ? messen(termin).height : 0)) / 2;
-  }
-
-  function drawLine(fromMatch, toMatch, color, knick) {
-    const fromRect = messen(fromMatch);
-    const toRect = messen(toMatch);
-    const x1 = fromRect.right - containerRect.left;
-    const y1 = mitte(fromMatch, fromRect);
-    const x2 = toRect.left - containerRect.left;
-    const y2 = mitte(toMatch, toRect);
-
-    const linie = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
-    linie.setAttribute('points', `${x1},${y1} ${x1 + knick},${y1} ${x1 + knick},${y2} ${x2},${y2}`);
-    linie.setAttribute('fill', 'none');
-    linie.setAttribute('stroke', color);
-    linie.setAttribute('stroke-width', '2');
-    linie.dataset.von = fromMatch.dataset.matchId;
-    linie.dataset.nach = toMatch.dataset.matchId;
-    svg.appendChild(linie);
-  }
-
   function boxen(runde) {
     const gefunden = Array.from(koTree.querySelectorAll(`[data-round="${runde}"]`));
     return gefunden.flatMap(el => el.matches('[data-teams]')
@@ -306,33 +282,85 @@ function drawConnectors() {
 
   // Verbunden wird, wer wirklich weiterspielt – nicht, was nebeneinander steht. So stimmen
   // die Linien auch bei älteren oder von Hand geänderten Paarungen.
-  // Alle Linien beginnen zwischen den beiden Teams; `versatz` trennt dahinter Sieger und Verlierer.
-  function verbinde(vonRunde, nachRunde, farbe, versatz) {
+  // Jede Linie gehört zu einem Team und führt von seiner Zeile zu seiner Zeile im nächsten Spiel.
+  const linien = [];
+  function verbinde(vonRunde, nachRunde, farbe) {
     const ziele = boxen(nachRunde);
-    boxen(vonRunde).forEach(von => {
-      const teams = von.dataset.teams.split(' ');
-      ziele.forEach((ziel, idx) => {
-        if (ziel.dataset.teams.split(' ').some(t => teams.includes(t))) {
-          // Je Ziel ein eigener Knick, sonst laufen gekreuzte Linien ineinander.
-          drawLine(von, ziel, farbe, 12 + versatz / 2 + idx * 40 / Math.max(ziele.length, 2));
-        }
+    boxen(vonRunde).forEach(von => von.dataset.teams.split(' ').forEach((team, i) => ziele.forEach(nach => {
+      const j = nach.dataset.teams.split(' ').indexOf(team);
+      if (j < 0) return;
+      const start = messen(von.querySelectorAll('.tafel-zeile')[i] || von);
+      const ziel = messen(nach.querySelectorAll('.tafel-zeile')[j] || nach);
+      linien.push({
+        von, nach, team, farbe,
+        x1: messen(von).right - containerRect.left, y1: start.top + start.height / 2 - containerRect.top,
+        x2: messen(nach).left - containerRect.left, y2: ziel.top + ziel.height / 2 - containerRect.top,
       });
+    })));
+  }
+
+  // Zwei Linien aus derselben Spalte dürfen nicht aufeinanderliegen, weder senkrecht noch waagerecht.
+  function stoeren(a, b) {
+    const [spur, andere] = [a.spur, b.spur];
+    return (spur === andere && Math.min(a.y1, a.y2) < Math.max(b.y1, b.y2) + 4
+              && Math.min(b.y1, b.y2) < Math.max(a.y1, a.y2) + 4)
+      || Math.abs(a.y2 - b.y2) < 4
+      || (Math.abs(a.y1 - b.y2) < 4 && spur >= andere) || (Math.abs(b.y1 - a.y2) < 4 && andere >= spur);
+  }
+
+  function zeichne() {
+    const spalten = {};
+    linien.forEach(l => (spalten[Math.round(l.x1)] ||= []).push(l));
+    Object.values(spalten).forEach(spalte => {
+      spalte.sort((a, b) => Math.abs(a.y1 - a.y2) - Math.abs(b.y1 - b.y2));
+      const treffer = (l, spur) => spalte.filter(
+        v => v !== l && v.spur !== undefined && stoeren({ ...l, spur }, v)).length;
+      const spuren = [0, ...spalte.flatMap((_, i) => [i + 1, -i - 1])];
+      // Mehrere Durchgänge, weil eine später verlegte Linie eine frühere verdrängen kann.
+      const verlege = () => {
+        for (let i = 0; i < 20; i++) {
+          spalte.filter(l => l.spur === undefined || treffer(l, l.spur)).forEach(l => {
+            const kosten = spuren.map(spur => treffer(l, spur));
+            l.spur = spuren[kosten.indexOf(Math.min(...kosten))];
+          });
+        }
+      };
+      verlege();
+      // Tauschen zwei Linien die Höhe oder haben sie dasselbe Ziel, kommt eine etwas tiefer an.
+      spalte.forEach(l => {
+        if (treffer(l, l.spur)) { l.y2 += 6; verlege(); }
+      });
+      const benutzt = [...new Set(spalte.map(l => l.spur))].sort((a, b) => a - b);
+      const abstand = Math.min(8, 40 / Math.max(benutzt.length - 1, 1));
+      spalte.forEach(l => { l.knick = l.x1 + 10 + benutzt.indexOf(l.spur) * abstand; });
+    });
+    linien.forEach(l => {
+      const linie = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
+      linie.setAttribute('points', `${l.x1},${l.y1} ${l.knick},${l.y1} ${l.knick},${l.y2} ${l.x2},${l.y2}`);
+      linie.setAttribute('fill', 'none');
+      linie.setAttribute('stroke', l.farbe);
+      linie.setAttribute('stroke-width', '2');
+      linie.dataset.von = l.von.dataset.matchId;
+      linie.dataset.nach = l.nach.dataset.matchId;
+      linie.dataset.team = l.team;
+      svg.appendChild(linie);
     });
   }
 
   const SIEGER = '#3ecfd4', VERLIERER = '#7388a8', PLATZ9 = '#7388a8';
-  verbinde('achtelfinale', 'vf-verlierer', VERLIERER, 5);
-  if ({{ zwoelferfeld | tojson }}) verbinde('achtelfinale', 'platz9-hf', VERLIERER, 5);
-  verbinde('viertelfinale', 'hf-verlierer', VERLIERER, 5);
-  if ({{ sechserfeld | tojson }}) verbinde('viertelfinale', 'platz56', VERLIERER, 5);
-  verbinde('halbfinale', 'platz3', VERLIERER, 5);
-  verbinde('hf-verlierer', 'platz78', VERLIERER, 5);
-  verbinde('hf-verlierer', 'platz56', SIEGER, -5);
-  verbinde('vf-verlierer', 'platz13-hf', VERLIERER, 5);
-  verbinde('vf-verlierer', 'platz9-hf', PLATZ9, -5);
-  verbinde('achtelfinale', 'viertelfinale', SIEGER, -5);
-  verbinde('viertelfinale', 'halbfinale', SIEGER, -5);
-  verbinde('halbfinale', 'finale', SIEGER, -5);
+  verbinde('achtelfinale', 'vf-verlierer', VERLIERER);
+  if ({{ zwoelferfeld | tojson }}) verbinde('achtelfinale', 'platz9-hf', VERLIERER);
+  verbinde('viertelfinale', 'hf-verlierer', VERLIERER);
+  if ({{ sechserfeld | tojson }}) verbinde('viertelfinale', 'platz56', VERLIERER);
+  verbinde('halbfinale', 'platz3', VERLIERER);
+  verbinde('hf-verlierer', 'platz78', VERLIERER);
+  verbinde('hf-verlierer', 'platz56', SIEGER);
+  verbinde('vf-verlierer', 'platz13-hf', VERLIERER);
+  verbinde('vf-verlierer', 'platz9-hf', PLATZ9);
+  verbinde('achtelfinale', 'viertelfinale', SIEGER);
+  verbinde('viertelfinale', 'halbfinale', SIEGER);
+  verbinde('halbfinale', 'finale', SIEGER);
+  zeichne();
 
   svg.style.display = 'block';
 }

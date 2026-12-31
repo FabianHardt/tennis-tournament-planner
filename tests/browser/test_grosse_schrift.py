@@ -52,14 +52,18 @@ def test_endrundenlinien_treffen_auch_in_grosser_schrift(page, spieler_server): 
     page.goto("/ko")
     page.locator("#schrift-schalter").click()
     page.wait_for_timeout(300)
-    abstand = page.evaluate("""() => Math.max(...[...document.querySelectorAll(
-        '#koConnectors polyline')].map(l => {
-          const p = l.points[l.points.numberOfItems - 1];
-          const s = p.matrixTransform(l.getScreenCTM());
-          const z = document.querySelector(`[data-match-id="${l.dataset.nach}"]`)
+    abstaende = page.evaluate("""() => [...document.querySelectorAll('#koConnectors polyline')].map(l => {
+        const zeile = id => {
+          const box = document.querySelector(`[data-match-id="${id}"]`);
+          return box.querySelectorAll('.tafel-zeile')[box.dataset.teams.split(' ').indexOf(l.dataset.team)]
               .getBoundingClientRect();
-          return Math.abs(s.x - z.left) + Math.abs(s.y - (z.top + z.height / 2)); }))""")
-    assert abstand < 3
+        };
+        const punkt = i => l.points[i].matrixTransform(l.getScreenCTM());
+        const a = zeile(l.dataset.von), z = zeile(l.dataset.nach), start = punkt(0), ende = punkt(3);
+        return [Math.abs(start.x - a.right) + Math.abs(start.y - (a.top + a.height / 2)),
+                Math.abs(ende.x - z.left), Math.abs(ende.y - (z.top + z.height / 2))]; })""")
+    assert abstaende
+    assert all(start < 3 and links < 3 and hoehe < 10 for start, links, hoehe in abstaende), abstaende
 
 
 @pytest.mark.parametrize("pfad", ["/", "/mein-spielplan"])
