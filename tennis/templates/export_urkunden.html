@@ -18,6 +18,9 @@
 {% endmacro %}
 
 <p class="muted">Jede Urkunde ist ein A4-Blatt mit Platz für zwei Unterschriften. Gedruckt werden nur Plätze, die feststehen.</p>
+{% if not mit_logo and darf("konfiguration") %}
+<p class="muted">Soll das Vereinslogo mit darauf? Es lässt sich in der <a class="ziel" href="{{ url_for('config.config') }}">Konfiguration</a> hinterlegen.</p>
+{% endif %}
 
 {% if export_divisions %}
 <form method="get" action="{{ url_for('export_images.urkunden_pdf') }}">

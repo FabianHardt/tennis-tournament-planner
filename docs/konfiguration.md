@@ -15,6 +15,7 @@ für Schweizer System und Freizeitmodus. Alle Änderungen werden mit **Speichern
 | **Turniername** | Name des Turniers (z. B. „Tennis Turnier 2026") |
 | **Willkommenstext** | Freitext für die Startseite; einfache HTML-Tags (`<br>`, `<b>`, `<i>`, `<a href=…>`) sind erlaubt |
 | **Termine auf der Startseite** | Eine Zeile je Termin im Format `TT.MM. HH:MM \| Text`, z. B. `16.08. 18:00 \| Siegerehrung & Grillen`. Die Uhrzeit darf fehlen. Erscheint auf Startseite und Anzeigetafel; die Finaltermine der Kategorien kommen automatisch dazu. Anders als der Willkommenstext **kein HTML** – der Text wird immer als Text ausgegeben. Eine Zeile, die nicht ins Format passt, erscheint als reiner Hinweis ohne Datum, statt verschluckt zu werden |
+| **Vereinslogo für Urkunden** | Freiwillig: PNG oder JPG mit höchstens 5 MB, am besten mit durchsichtigem oder weißem Hintergrund. Erscheint auf den [Urkunden](siegerehrung.md#urkunden) und gilt auch für das nächste Turnier. **Logo entfernen** nimmt es wieder heraus |
 
 ## Turnierzeitraum & Spielzeiten
 

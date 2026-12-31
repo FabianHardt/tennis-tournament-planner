@@ -3,6 +3,7 @@ from collections import namedtuple
 from io import BytesIO
 
 from reportlab.lib.pagesizes import A4
+from reportlab.lib.utils import ImageReader
 from reportlab.pdfbase.pdfmetrics import stringWidth
 from reportlab.pdfgen import canvas
 
@@ -15,7 +16,8 @@ Urkunde = namedtuple("Urkunde", "kategorie platz namen")
 RAND = 60
 BREITE = A4[0] - 2 * RAND
 MITTE = A4[0] / 2
-BAND = 190
+BAND, BAND_MIT_LOGO = 190, 140
+LOGO = (240, 70)
 UNTERSCHRIFTEN = ("Turnierleitung", "Vorstand")
 
 
@@ -35,10 +37,15 @@ def _mittig(c, y, zeilen, schrift, groesse, farbe=stil.TINTE):
     return y
 
 
-def _zeichne(c, urkunde, turnier, datum):
+def _zeichne(c, urkunde, turnier, datum, logo):
     hoehe = A4[1]
-    stil.band_pdf(c, BAND)
-    _mittig(c, hoehe - 120, ["Urkunde"], stil.TITEL, 56, stil.WEISS)
+    band = BAND_MIT_LOGO if logo else BAND
+    stil.band_pdf(c, band)
+    if logo:
+        breite, hoch = LOGO
+        c.drawImage(logo, MITTE - breite / 2, hoehe - band - 14 - hoch, breite, hoch,
+                    mask="auto", preserveAspectRatio=True)
+    _mittig(c, hoehe - band / 2 - 25, ["Urkunde"], stil.TITEL, 56, stil.WEISS)
 
     y = _mittig(c, hoehe - BAND - 65, wrap_text(turnier, stil.FETT, 20, BREITE), stil.FETT, 20)
     _mittig(c, y - 4, wrap_text(urkunde.kategorie, stil.NORMAL, 16, BREITE), stil.NORMAL, 16, stil.LEISE)
@@ -53,13 +60,14 @@ def _zeichne(c, urkunde, turnier, datum):
         stil.text(c, x, 95, wer, farbe=stil.LEISE)
 
 
-def render_urkunden_pdf(urkunden, turnier, datum):
-    """Rückgabe ist ein BytesIO am Anfang, bereit für send_file."""
+def render_urkunden_pdf(urkunden, turnier, datum, logo=None):
+    """`logo` sind PNG-Daten. Rückgabe ist ein BytesIO am Anfang, bereit für send_file."""
     puffer = BytesIO()
     c = canvas.Canvas(puffer, pagesize=A4)
     c.setTitle(f"Urkunden – {turnier}")
+    bild = ImageReader(BytesIO(logo)) if logo else None
     for urkunde in urkunden:
-        _zeichne(c, urkunde, turnier, datum)
+        _zeichne(c, urkunde, turnier, datum, bild)
         c.showPage()
     c.save()
     puffer.seek(0)

@@ -1595,7 +1595,7 @@ form.einstellungen { padding: 0; border: 0; }
 .einstellungen .felder { align-items: start; }
 .einstellungen .haken + .felder { margin: 16px 0; }
 .einstellungen .untereinander { display: grid; gap: 20px; max-width: 800px; }
-.einstellungen .felder input, .untereinander :is(input, textarea), .planung-felder input { width: 100%; }
+.einstellungen .felder input, .untereinander :is(input:not([type="checkbox"]), textarea), .planung-felder input { width: 100%; }
 .einstellungen textarea { min-height: 110px; }
 .feld-name { display: block; margin-bottom: 6px; font-weight: 600; }
 .einstellungen small { display: block; margin-top: 6px; font-size: 16px; }

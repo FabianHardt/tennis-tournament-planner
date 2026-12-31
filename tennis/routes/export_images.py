@@ -12,6 +12,7 @@ from flask import (Blueprint, Response, abort, current_app, flash, redirect, ren
 
 from tennis.anzeige import texte
 from tennis.wertung import endstand, phasen, tabellen
+from tennis.export.logo import logo_base64, logo_png
 from tennis.export.aushang_pdf import render_aushang_pdf
 from tennis.division_utils import get_divisions
 from tennis.export.export_render import (
@@ -339,6 +340,7 @@ def urkunden():
         export_divisions=divisions,
         platzierungen={d.id: endstand.endplatzierungen(d, mit_verein=False) for d in divisions},
         podest=PODEST,
+        mit_logo=bool(logo_base64()),
         turnier=turniername(),
         datum=_urkunden_datum(),
     )
@@ -369,7 +371,7 @@ def urkunden_pdf():
         flash("Ein ausgewählter Platz steht nicht mehr fest. Bitte neu auswählen." if gewaehlt
               else "Bitte mindestens einen Platz auswählen.", "error")
         return redirect(url_for("export_images.urkunden"))
-    return send_file(render_urkunden_pdf(blaetter, turniername(), _urkunden_datum()),
+    return send_file(render_urkunden_pdf(blaetter, turniername(), _urkunden_datum(), logo_png()),
                      as_attachment=True, download_name="urkunden.pdf", mimetype="application/pdf")
 
 

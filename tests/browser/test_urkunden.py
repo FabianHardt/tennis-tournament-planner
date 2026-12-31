@@ -1,7 +1,9 @@
 """Auswahl der Urkunden am Handy und am Rechner."""
 import os
+import pathlib
 
 import pytest
+from playwright.sync_api import expect
 
 from tennis.extensions import db
 from tennis.models import Match, Team
@@ -9,6 +11,8 @@ from tests.browser.conftest import ADMIN_PASS, ADMIN_USER, _turnier_anlegen, bef
 from tests.browser.test_lesbarkeit import SCHIRME, _pruefe_lesbarkeit
 
 pytestmark = pytest.mark.browser
+
+LOGO = pathlib.Path(__file__).resolve().parents[2] / "tennis" / "static" / "logo.png"
 
 
 def _anlegen(app):
@@ -36,6 +40,17 @@ def test_auswaehlen_und_herunterladen(page, schirm):
     page.fill("#password", ADMIN_PASS)
     page.press("#password", "Enter")
     page.wait_for_url(lambda url: not url.endswith("/login"))
+
+    page.goto("/config")
+    page.set_input_files("input[name=logo]", LOGO)
+    page.get_by_role("button", name="Speichern", exact=True).click()
+    bild = page.get_by_alt_text("Hinterlegtes Vereinslogo")
+    expect(bild).to_be_visible()
+    assert bild.evaluate("bild => bild.naturalWidth") > 0
+    assert page.get_by_label("Logo entfernen").bounding_box()["width"] < 30
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    if os.environ.get("BILDER"):
+        page.screenshot(path=f"{os.environ['BILDER']}/config-{schirm}.png")
 
     page.goto("/export/urkunden")
     page.locator(".section-box details summary").click()

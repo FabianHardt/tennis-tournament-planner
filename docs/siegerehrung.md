@@ -23,6 +23,9 @@ Jede Urkunde ist ein A4-Blatt mit Turniername, Kategorie, Platz, Namen und Datum
 die Unterschriften von Turnierleitung und Vorstand. Als Datum steht dort der letzte Turniertag aus
 der [Konfiguration](konfiguration.md), ohne eingetragenen Zeitraum das heutige.
 
+Auf Wunsch steht oben auch das Vereinslogo. Ein Admin hinterlegt es in der
+[Konfiguration](konfiguration.md#turnier) unter **Vereinslogo für Urkunden**.
+
 !!! note "Nur feste Plätze"
     Plätze, die noch nicht entschieden oder erst vorläufig sind, nennt die Seite. Eine Urkunde gibt
     es dafür erst, wenn die Ergebnisse eingetragen sind.

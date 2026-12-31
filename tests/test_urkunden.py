@@ -1,12 +1,14 @@
 """Urkunden: wer eine bekommt, was darauf steht und dass alles auf das Blatt passt."""
 from datetime import date
+from io import BytesIO
 
 import pytest
+from PIL import Image
 from reportlab.lib.pagesizes import A4
 from reportlab.pdfgen import canvas
 
 from tennis.einstellungen import setze_einstellung
-from tennis.export import urkunden_pdf
+from tennis.export import logo, urkunden_pdf
 from tennis.export.urkunden_pdf import Urkunde, render_urkunden_pdf
 from tennis.extensions import db as _db
 from tennis.models import Division, Match, Player, Team
@@ -133,7 +135,58 @@ def test_ohne_anmeldung_gesperrt(auth_client, tournament, finale):
     assert rv.status_code == 302 and "/login" in rv.headers["Location"]
 
 
-def test_lange_namen_und_drei_spieler_passen_auf_eine_seite(monkeypatch):
+def _bild(format="PNG", groesse=(1200, 400), **angaben):
+    puffer = BytesIO()
+    Image.new("RGB", groesse, "navy").save(puffer, format, **angaben)
+    return puffer.getvalue()
+
+
+def _hochladen(client, inhalt, name="logo.png", **felder):
+    return client.post("/config", data={"logo": (BytesIO(inhalt), name), **felder},
+                       follow_redirects=True).get_data(as_text=True)
+
+
+def test_logo_hochladen_drucken_entfernen(auth_client, tournament, finale):
+    ohne = _pdf(auth_client, tournament, 1).data
+    assert b"/Subtype /Image" not in ohne
+    assert "Soll das Vereinslogo" in auth_client.get("/export/urkunden").get_data(as_text=True)
+
+    html = _hochladen(auth_client, _bild(), tournament_name="Muster-Cup")
+    assert "Hinterlegtes Vereinslogo" in html
+    assert Image.open(BytesIO(logo.logo_png())).size == (600, 200)
+    assert b"/Subtype /Image" in _pdf(auth_client, tournament, 1).data
+    assert "Soll das Vereinslogo" not in auth_client.get("/export/urkunden").get_data(as_text=True)
+
+    auth_client.post("/config", data={"tournament_name": "Muster-Cup"})
+    assert logo.logo_png(), "Speichern ohne neue Datei behält das Logo"
+    auth_client.post("/config", data={"logo_entfernen": "on"})
+    assert logo.logo_png() is None
+
+
+def test_logo_verliert_versteckte_angaben(auth_client, tournament):
+    exif = Image.Exif()
+    exif[0x010F] = "Geheimkamera"
+    _hochladen(auth_client, _bild("JPEG", exif=exif), "logo.jpg")
+    assert b"Geheimkamera" not in logo.logo_png()
+    assert not Image.open(BytesIO(logo.logo_png())).getexif()
+
+
+@pytest.mark.parametrize("inhalt,meldung", [
+    (b"<svg xmlns='http://www.w3.org/2000/svg'/>", "PNG- oder JPG-Datei"),
+    (_bild()[:200], "PNG- oder JPG-Datei"),
+    (_bild("GIF"), "PNG- oder JPG-Datei"),
+    (b"x" * (logo.MAX_BYTES + 1), "höchstens 5 MB"),
+    (_bild(groesse=(8000, 5001)), "zu viele Bildpunkte"),
+], ids=["svg", "abgeschnitten", "gif", "zu gross", "zu viele Pixel"])
+def test_unbrauchbares_logo_aendert_das_alte_nicht(auth_client, tournament, inhalt, meldung):
+    _hochladen(auth_client, _bild())
+    vorher = logo.logo_png()
+    assert meldung in _hochladen(auth_client, inhalt)
+    assert logo.logo_png() == vorher
+
+
+@pytest.mark.parametrize("bild", [None, _bild()], ids=["ohne Logo", "mit Logo"])
+def test_lange_namen_und_drei_spieler_passen_auf_eine_seite(monkeypatch, bild):
     zeilen = []
 
     class Blatt(canvas.Canvas):
@@ -149,7 +202,7 @@ def test_lange_namen_und_drei_spieler_passen_auf_eine_seite(monkeypatch):
                  ["Maximiliane-Charlotte Oberhuber-Freifrau von Musterhausen-Beispielstein",
                   "Jörg Müller", "Wanda Wałęsa"])],
         "Offene Stadtmeisterschaften im Tennis-Doppel des Tennisclubs Musterhausen am See 2026",
-        date(2026, 9, 13)).read()
+        date(2026, 9, 13), bild).read()
 
     assert _seiten(pdf) == 1
     assert all(links >= 59 and rechts <= A4[0] - 59 for links, rechts, _, _ in zeilen)
