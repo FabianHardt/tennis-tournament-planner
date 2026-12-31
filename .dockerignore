@@ -33,6 +33,7 @@ docker-compose*.yml
 handbuch_build/
 .cache/
 requirements-dev.txt
+.grype.yaml
 pytest.ini
 scripts/
 tests/

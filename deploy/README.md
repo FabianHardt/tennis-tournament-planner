@@ -63,6 +63,7 @@ make deploy VERSION=v1.2.0
 ```
 
 Das kopiert genau dieses Image in die Registry im LAN und nimmt auch die Compose-Datei aus dem Release.
+Fertig ist es erst, wenn die App im Stack gesund ist. Startet sie nicht, zeigt es deren letzte Meldungen.
 Entwürfe lehnt es ab. `make deploy` ohne Version baut weiter den lokalen Stand. Welche Version läuft,
 sehen Admins in der Fußzeile.
 
@@ -96,6 +97,9 @@ gh release download v1.2.0 -p '*.cdx.json'
 docker run --rm -v "$PWD:/sbom" anchore/grype sbom:/sbom/tennis-tournament-planner-v1.2.0.cdx.json --only-fixed
 ```
 
+Funde, die das Image nachweislich nicht betreffen, stehen mit Begründung in `.grype.yaml` und fehlen im
+Bericht.
+
 Nicht enthalten sind das Postgres-Image des Stacks und das einzeln ins Image kopierte `pg_dump`.
 
 ### Zurückrollen
@@ -107,7 +111,7 @@ Dann braucht es zusätzlich den Stand von vor dem Update, **spätere Eingaben ge
 
 ```bash
 make sicherungen                                 # die Sicherung direkt vor dem Update heraussuchen
-make deploy VERSION=v1.1.0                       # die App startet danach noch nicht
+make deploy VERSION=v1.1.0                       # meldet, dass die App nicht startet
 make wiederherstellen NAME=tennis-….dump         # danach läuft sie
 ```
 
@@ -127,7 +131,7 @@ KEEP_IMAGES=5 make deploy   # mehr behalten
 KEEP_IMAGES=0 make deploy   # gar nicht aufräumen
 ```
 
-Aufgeräumt wird ausschließlich lokal und ausschließlich `tennis-tournament-planner`.
+Aufgeräumt wird ausschließlich `tennis-tournament-planner`.
 Ein Tag, den noch ein Container benutzt, bleibt stehen.
 
 Dasselbe passiert in der Registry, mit derselben Vorgabe. Anschließend läuft die
@@ -139,6 +143,9 @@ REGISTRY_KEEP=5 make deploy   # mehr behalten
 REGISTRY_KEEP=0 make deploy   # Registry nicht anfassen
 REGISTRY_GC=0 make deploy     # löschen, aber keine Garbage Collection
 ```
+
+Zuletzt sind die Images auf dem Portainer-Host dran, aber erst, wenn die neue Version läuft
+(`HOST_KEEP=5` behält mehr, `HOST_KEEP=0` lässt sie liegen).
 
 Ohne eigenen Wert folgt `REGISTRY_KEEP` dem von `KEEP_IMAGES`.
 

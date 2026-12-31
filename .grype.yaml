@@ -1,0 +1,7 @@
+# Nur Funde, die das Image nachweislich nicht betreffen, mit Begründung.
+ignore:
+  # Debian meldet alle Perl-Pakete. Das Modul Module::Load steckt in perl-modules, das hier fehlt.
+  - vulnerability: CVE-2026-151128
+    package: {name: perl-base, type: deb}
+  - vulnerability: CVE-2026-151129
+    package: {name: perl-base, type: deb}
