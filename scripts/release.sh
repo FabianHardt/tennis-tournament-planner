@@ -56,4 +56,4 @@ if ! git_remote push --quiet origin "refs/tags/$VERSION"; then
   abbruch "Der Push ist gescheitert, der lokale Tag ist wieder entfernt."
 fi
 echo "✓ $VERSION ist gepusht. GitHub testet, baut und legt den Release-Entwurf an:"
-echo "  https://github.com/HSH-WP/tennis-tournament-planner/actions/workflows/release.yml"
+echo "  https://github.com/FabianHardt/tennis-tournament-planner/actions/workflows/release.yml"

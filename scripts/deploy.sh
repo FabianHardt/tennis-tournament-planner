@@ -54,7 +54,7 @@ PORTAINER_URL="${PORTAINER_URL%/}"  # Trailing-Slash weg
 VERSION="${1:-${VERSION:-$(git rev-parse --short HEAD 2>/dev/null || date +%Y%m%d-%H%M%S)}}"
 export VERSION
 GH_KONTO="${GH_KONTO:-FabianHardt}"
-GH_REPO="HSH-WP/tennis-tournament-planner"
+GH_REPO="FabianHardt/tennis-tournament-planner"
 RELEASE=0
 if [[ "$VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-rc\.[0-9]+)?$ ]]; then
   RELEASE=1
