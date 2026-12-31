@@ -1,7 +1,7 @@
 """Endplatzierungen einer Kategorie."""
 from collections import namedtuple
 
-from tennis.anzeige.texte import team_display_name, team_mit_verein
+from tennis.anzeige.texte import spielernamen, team_display_name, team_mit_verein
 from tennis.extensions import db
 from tennis.models import Match, Team
 from tennis.wertung.ergebnisse import determine_winner
@@ -19,8 +19,9 @@ from tennis.wertung.tabellen import compute_standings
 #: Ein Rang der Endplatzierung. `entschieden_durch` nennt die Partie, aus der er stammt –
 #: damit bei der Siegerehrung nachvollziehbar ist, warum jemand dort steht. `vorlaeufig`
 #: markiert Ränge, die noch kippen können, weil die zugehörige Runde nicht durch ist.
+#: `namen` sind die einzelnen Spieler, für die Urkunden.
 Endplatzierung = namedtuple("Endplatzierung",
-                            "platz team entschieden_durch ergebnis vorlaeufig")
+                            "platz team entschieden_durch ergebnis vorlaeufig namen")
 
 
 def endplatzierungen(division, mit_verein=True):
@@ -52,7 +53,8 @@ def endplatzierungen(division, mit_verein=True):
         # Entscheidung (Finale) zur unschärfsten (Tabelle der Trostgruppe).
         if platz is not None and team is not None and platz not in plaetze:
             plaetze[platz] = Endplatzierung(platz, _name(team, division),
-                                            partie, ergebnis, vorlaeufig)
+                                            partie, ergebnis, vorlaeufig,
+                                            spielernamen(team, division))
 
     entscheidungen = (
         Match.query

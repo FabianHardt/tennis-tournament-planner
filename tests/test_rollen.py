@@ -93,7 +93,8 @@ def test_gesperrte_routen_aendern_nichts_und_erlaubte_seiten_oeffnen(app, client
     for methode, pfad in map(str.split, ROUTEN):
         endpunkt = adapter.match(pfad, method=methode)[0]
         if endpunkt in erlaubt:
-            if methode == "GET" and "/1/2" not in pfad and "auswahl" not in pfad and pfad != "/aenderungen/1":
+            if methode == "GET" and "/1/2" not in pfad and "auswahl" not in pfad \
+                    and pfad not in ("/aenderungen/1", "/export/urkunden.pdf"):
                 assert client.get(pfad).status_code in (200, 404), pfad
         elif endpunkt not in OEFFENTLICH:
             assert client.open(pfad, method=methode, data={"name": "x"}).status_code == 302, pfad

@@ -25,9 +25,10 @@ from tennis.export.export_render import (
 )
 from tennis.extensions import db, limiter
 from tennis.models import Division, Group, KoSlot, Match, Team
-from tennis.einstellungen import turniername
+from tennis.einstellungen import turniername, turniertage
 from tennis.zugriff import braucht, oeffentlich
 from tennis.export.siegerehrung_pdf import render_siegerehrung_pdf
+from tennis.export.urkunden_pdf import Urkunde, render_urkunden_pdf
 
 export_bp = Blueprint("export_images", __name__, url_prefix="/export")
 
@@ -317,6 +318,59 @@ def siegerehrung_pdf():
     )
     return send_file(puffer, as_attachment=True, download_name="siegerehrung.pdf",
                      mimetype="application/pdf")
+
+
+#: Diese Plätze sind bei den Urkunden vorausgewählt.
+PODEST = 3
+
+
+def _urkunden_datum():
+    """Der letzte Turniertag, ohne Zeitraum in der Konfiguration heute."""
+    tage = turniertage()
+    return tage[-1] if tage else datetime.now().date()
+
+
+@export_bp.route("/urkunden")
+@braucht("export", "Nur die Turnierleitung kann Exporte abrufen.", "main.index")
+def urkunden():
+    divisions = get_divisions()
+    return render_template(
+        "export_urkunden.html",
+        export_divisions=divisions,
+        platzierungen={d.id: endstand.endplatzierungen(d, mit_verein=False) for d in divisions},
+        podest=PODEST,
+        turnier=turniername(),
+        datum=_urkunden_datum(),
+    )
+
+
+@export_bp.route("/urkunden.pdf")
+@braucht("export", "Nur die Turnierleitung kann Exporte abrufen.", "main.index")
+def urkunden_pdf():
+    """`platz` nennt je Urkunde "<Kategorie>-<Platz>", `kategorie` grenzt auf eine ein."""
+    gewaehlt = set(request.args.getlist("platz"))
+    nur = request.args.get("kategorie", type=int)
+    if nur:
+        gewaehlt = {wahl for wahl in gewaehlt if wahl.startswith(f"{nur}-")}
+
+    blaetter = []
+    for division in get_divisions():
+        for eintrag in endstand.endplatzierungen(division):
+            wahl = f"{division.id}-{eintrag.platz}"
+            if wahl not in gewaehlt or eintrag.vorlaeufig:
+                continue
+            gewaehlt.remove(wahl)
+            gruppen = ([eintrag.namen] if request.args.get("je") == "team"
+                       else [[name] for name in eintrag.namen])
+            blaetter += [Urkunde(division.name, eintrag.platz, namen) for namen in gruppen]
+
+    # Übrig bleibt, was sich seit dem Öffnen der Seite geändert hat.
+    if gewaehlt or not blaetter:
+        flash("Ein ausgewählter Platz steht nicht mehr fest. Bitte neu auswählen." if gewaehlt
+              else "Bitte mindestens einen Platz auswählen.", "error")
+        return redirect(url_for("export_images.urkunden"))
+    return send_file(render_urkunden_pdf(blaetter, turniername(), _urkunden_datum()),
+                     as_attachment=True, download_name="urkunden.pdf", mimetype="application/pdf")
 
 
 @export_bp.route("/aushang.pdf")

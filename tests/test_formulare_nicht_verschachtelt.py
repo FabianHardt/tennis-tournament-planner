@@ -13,7 +13,7 @@ from tennis.models import FreizeitMatch, Match, Player, SwissMatch
 
 SEITEN = ["/", "/players", "/teams", "/groups", "/divisions", "/availability", "/config", "/schedule", "/schedule/board",
           "/standings", "/ko", "/swiss", "/swiss?round=2", "/freizeit", "/export/", "/export/bilder",
-          "/export/siegerehrung", "/export/teilnehmerliste", "/mein-spielplan"]
+          "/export/siegerehrung", "/export/urkunden", "/export/teilnehmerliste", "/mein-spielplan"]
 
 
 @pytest.fixture()
