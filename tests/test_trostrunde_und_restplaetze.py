@@ -112,7 +112,9 @@ VORRUNDEN = {100: (99,), 101: (100,), 102: (101,), 103: (101,),
              106: (100,), 107: (100,), 104: (106, 107), 105: (106, 107),
              108: (99,), 109: (99,), 110: (99,), 111: (99,),
              112: (108, 109, 110, 111), 113: (108, 109, 110, 111),
-             114: (112, 113), 115: (112, 113)}
+             114: (112, 113), 115: (112, 113),
+             116: (108, 109, 110, 111), 117: (108, 109, 110, 111),
+             118: (116, 117), 119: (116, 117)}
 
 
 def _reservieren(division_id, plaetze=4):
@@ -136,11 +138,12 @@ def test_keine_runde_beginnt_vor_dem_ende_ihrer_vorrunde(app, achtelfinale, plae
 
 
 def test_zusammengehoerige_platzierungsspiele_laufen_gleichzeitig(app, achtelfinale):
-    zeiten = {s.label: s.start_time for s in _reservieren(achtelfinale)}
+    zeiten = {s.label: s.start_time for s in _reservieren(achtelfinale, 6)}
     for gruppe in (["Verlierer-VF 1", "Verlierer-VF 2", "Verlierer-VF 3", "Verlierer-VF 4"],
-                   ["Platz5-HF1", "Platz5-HF2", "Platz9-HF1", "Platz9-HF2"],
+                   ["Platz5-HF1", "Platz5-HF2", "Platz9-HF1", "Platz9-HF2",
+                    "Platz13-HF1", "Platz13-HF2"],
                    ["Spiel um Platz 5", "Spiel um Platz 7", "Spiel um Platz 9",
-                    "Spiel um Platz 11"]):
+                    "Spiel um Platz 11", "Spiel um Platz 13", "Spiel um Platz 15"]):
         assert len({zeiten[label] for label in gruppe}) == 1, gruppe
 
 
@@ -157,7 +160,7 @@ def test_jedes_spiel_nach_dem_achtelfinale_bekommt_seinen_termin(auth_client, ac
         auth_client.post("/ko/edit", data=daten)
 
     spiele = {m.round_label: m for m in Match.query.filter_by(division_id=achtelfinale)}
-    assert len(spiele) == 8 + 4 + 2 + 2 + 12
+    assert len(spiele) == 8 + 4 + 2 + 2 + 16
     ohne = [label for label, m in spiele.items() if m.round_no > 99 and not m.start_time]
     assert not ohne
     # Es gewinnt immer Team 1 – daran lassen sich die Platzhalter nachrechnen.

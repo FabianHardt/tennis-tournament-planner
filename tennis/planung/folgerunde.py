@@ -7,7 +7,7 @@ from tennis.planung import paarungstausch, terminpruefung
 from tennis.wertung import ergebnisse, phasen
 
 #: Wohin die Sieger einer Runde kommen; die Verlierer spielen in den übrigen Spielen der nächsten.
-_SIEGER_NACH = {99: (100,), 100: (101,), 101: (102,), 106: (104,), 108: (112, 113), 112: (114,)}
+_SIEGER_NACH = {99: (100,), 100: (101,), 101: (102,), 106: (104,), 108: (112, 113), 112: (114,), 116: (118,)}
 
 
 def _entschieden(spiel):

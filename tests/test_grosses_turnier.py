@@ -103,16 +103,85 @@ def test_zwei_grosse_kategorien_von_der_auslosung_bis_zur_siegerehrung(auth_clie
             assert not {a.team1_id, a.team2_id} & {b.team1_id, b.team2_id} or abstand >= DAUER + PAUSE
 
 
-def test_trostrunde_mit_sechzehn_teams(auth_client):
+@pytest.mark.parametrize("zufall", [1, 2])
+def test_endrunde_ab_dem_achtelfinale_und_grosse_trostrunde(auth_client, zufall):
+    """32 Teams: 16 in der Endrunde, 16 in der Trostrunde, alle mit vier Spielen."""
     plaetze(", ".join(f"Platz {n}" for n in range(1, 13)))
     division_id = _kategorie(auth_client, 8, 4)
     auth_client.post("/ko/generate")
-    trostteams = {t for m in _trost(201) for t in (m.team1_id, m.team2_id)}
-    _spiele_zu_ende(auth_client, [division_id], lambda m: 1)
+    wuerfel = random.Random(zufall)
+    _spiele_zu_ende(auth_client, [division_id], lambda m: wuerfel.choice((1, 2)))
     zahl = _spiele_je_team(division_id)
-    assert len(trostteams) == 16 and {zahl[t] for t in trostteams} == {4}
-    raenge = {r.platz for r in endstand.endplatzierungen(db.session.get(Division, division_id))}
-    assert set(range(17, 33)) <= raenge
+    assert len(zahl) == 32 and set(zahl.values()) == {4}
+    raenge = endstand.endplatzierungen(db.session.get(Division, division_id), mit_verein=False)
+    assert [r.platz for r in raenge] == list(range(1, 33)) and len({r.team for r in raenge}) == 32
+
+
+# --- Endrunde mit 16 Teams: die Runden der Achtelfinal-Verlierer ---
+
+def _ko(*runden):
+    db.session.expire_all()
+    return Match.query.filter(Match.is_ko, Match.round_no.in_(runden)).order_by(Match.round_no, Match.id).all()
+
+
+@pytest.fixture
+def verlierer_gespielt(auth_client):
+    """Achtelfinale und Viertelfinale der Verlierer sind gespielt, es gewinnt immer Team 1."""
+    _kategorie(auth_client, 8, 2)
+    auth_client.post("/ko/generate")
+    for runden in ((99,), (108, 109, 110, 111)):
+        auth_client.post("/ko/edit", data=_felder(_ko(*runden), lambda m: 1))
+    return auth_client
+
+
+def test_verlierer_spielen_ueber_kreuz_um_platz_13_bis_16(verlierer_gespielt):
+    v = [m.team2_id for m in _ko(108, 109, 110, 111)]
+    assert [(m.round_label, m.team1_id, m.team2_id) for m in _ko(116, 117)] == [
+        ("Platz13-HF1", v[0], v[2]), ("Platz13-HF2", v[1], v[3])]
+    # Hängt nicht an den Spielen um Platz 9–12.
+    verlierer_gespielt.post("/ko/edit", data=_felder(_ko(116, 117), lambda m: 1))
+    assert [(m.round_label, m.team1_id, m.team2_id) for m in _ko(118, 119)] == [
+        ("Spiel um Platz 13", v[0], v[1]), ("Spiel um Platz 15", v[2], v[3])]
+    assert not _ko(114, 115)
+
+
+def test_korrektur_tauscht_zwischen_platz_9_und_platz_13(verlierer_gespielt):
+    vorher = [(m.team1_id, m.team2_id) for m in _ko(112, 113, 116, 117)]
+    spiel = _ko(108)[0]
+    gegen = {spiel.team1_id: spiel.team2_id, spiel.team2_id: spiel.team1_id}
+    _korrigiere(verlierer_gespielt, spiel, 2)
+    nachher = [(m.team1_id, m.team2_id) for m in _ko(112, 113, 116, 117)]
+    assert nachher == [tuple(gegen.get(t, t) for t in paar) for paar in vorher] and nachher != vorher
+
+
+def test_korrektur_im_halbfinale_um_platz_13(verlierer_gespielt):
+    verlierer_gespielt.post("/ko/edit", data=_felder(_ko(116, 117), lambda m: 1))
+    eins, zwei = _ko(116, 117)
+    _korrigiere(verlierer_gespielt, eins, 2)
+    assert [(m.team1_id, m.team2_id) for m in _ko(118, 119)] == [
+        (eins.team2_id, zwei.team1_id), (eins.team1_id, zwei.team2_id)]
+
+
+def test_gegnertausch_bleibt_im_halbfinale_um_platz_13(verlierer_gespielt):
+    eins, zwei = _ko(116, 117)
+    assert Paarungen(Plan(), eins).partner == [zwei]
+
+
+def test_schon_laufende_endrunde_bekommt_keine_neuen_spiele(verlierer_gespielt):
+    """Früher war für die Verlierer des Verlierer-Viertelfinales Schluss."""
+    for m in _ko(116, 117):
+        db.session.delete(m)
+    db.session.commit()
+    verlierer_gespielt.post("/ko/edit", data=_felder(_ko(112, 113), lambda m: 1))
+    assert len(_ko(114, 115)) == 2 and not _ko(116, 117, 118, 119)
+
+
+def test_endrundenseite_nennt_die_plaetze_13_bis_16(verlierer_gespielt):
+    seite = verlierer_gespielt.get("/ko").text
+    assert "Halbfinale um Platz 13–16" in seite and "Halbfinale Platz 13–16, Spiel 1" in seite
+    verlierer_gespielt.post("/ko/edit", data=_felder(_ko(116, 117), lambda m: 1))
+    seite = verlierer_gespielt.get("/ko").text
+    assert 'data-round="platz13"' in seite and 'data-round="platz15"' in seite
 
 
 # --- Eine Trostrunde mit acht Teams, erste Runde gespielt ---

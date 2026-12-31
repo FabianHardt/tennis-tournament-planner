@@ -8,7 +8,7 @@ pytestmark = pytest.mark.browser
 
 WEGE = {99: (100, 108, 109, 110, 111), 100: (101, 106, 107), 101: (102, 103),
         106: (104, 105), 107: (104, 105),
-        108: (112, 113), 109: (112, 113), 110: (112, 113), 111: (112, 113)}
+        **{runde: (112, 113, 116, 117) for runde in (108, 109, 110, 111)}}
 
 
 @pytest.fixture()
@@ -32,7 +32,7 @@ def test_linien_folgen_den_paarungen(page, auth_client, achtelfinale):
         if nach.round_no in WEGE.get(von.round_no, ())
         and {von.team1_id, von.team2_id} & {nach.team1_id, nach.team2_id}
     }
-    assert len(erwartet) == 16 + 8 + 4 + 4 + 4
+    assert len(erwartet) == 16 + 8 + 4 + 4 + 8
 
     page.set_content(auth_client.get("/ko").get_data(as_text=True))
     page.wait_for_selector("#koConnectors polyline", state="attached")
