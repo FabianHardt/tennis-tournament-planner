@@ -209,8 +209,9 @@ def test_unbekanntes_recht_faellt_sofort_auf(app):
     ("admin", None), ("turnierleitung", None), ("spielbetrieb", 3), ("anmeldung", 365), ("anzeige", 30)])
 def test_dauer_der_anmeldung(app, client, rolle, dauer):
     antwort = _anmelden(client, rolle)
-    merker = [c for c in antwort.headers.getlist("Set-Cookie") if c.startswith("remember_token=") and "Expires" in c
-              and "1970" not in c]
+    # Nur im Ablaufdatum suchen: Die Signatur davor enthält manchmal zufällig „1970“.
+    merker = [c for c in antwort.headers.getlist("Set-Cookie") if c.startswith("remember_token=") and "Expires=" in c
+              and "1970" not in c.split("Expires=")[1]]
     if dauer is None:
         assert not merker
     else:
