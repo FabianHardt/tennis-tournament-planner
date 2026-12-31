@@ -14,7 +14,7 @@ from tennis.einstellungen import modus_aktiv
 from tennis.models import Group, KoSlot, Match, Team
 from tennis.wertung import tabellen
 from tennis.wertung.ergebnisse import spielformat
-from tennis.wertung.phasen import gruppenphase_filter
+from tennis.wertung.phasen import FREILOS_HINWEISE, freilose, gruppenphase_filter
 
 SICHER, UNMOEGLICH, OFFEN = "sicher", "unmoeglich", "offen"
 
@@ -56,6 +56,7 @@ def kennzeichen(division):
     """{team_id: SICHER oder UNMOEGLICH} für die Tabelle; was offen ist, fehlt."""
     im_ko = _teams_im_ko(division)
     if im_ko:
+        im_ko |= {t.id for t in freilose(division.id)}
         # Nach dem Auslosen gilt, wer wirklich spielt, auch nach Änderungen von Hand.
         return {t.id: SICHER if t.id in im_ko else UNMOEGLICH
                 for t in Team.query.filter_by(division_id=division.id) if t.group_id}
@@ -65,8 +66,16 @@ def kennzeichen(division):
 def ausblick(team):
     """Aussichten eines Teams für „Mein Spielplan“: {"satz": …, "wege": […]} oder None."""
     division = team.division
-    if division is None or team.group is None or _teams_im_ko(division):
+    if division is None or team.group is None:
         return None
+    if im_ko := _teams_im_ko(division):
+        mit_freilos = freilose(division.id)
+        if team not in mit_freilos or team.id in im_ko:
+            return None
+        satz = ("Du hast im Viertelfinale ein Freilos und stehst" if texte.is_singles_division(division)
+                else "Ihr habt im Viertelfinale ein Freilos und steht")
+        return {"satz": f"{satz} direkt im Halbfinale.",
+                "wege": _wege(division, [("Ab dem Halbfinale", FREILOS_HINWEISE[mit_freilos.index(team)])])}
     gruppen = _gruppen(division)
     if team.group_id not in gruppen:
         return None
@@ -81,7 +90,7 @@ def ausblick(team):
         if lage.status == UNMOEGLICH:
             satz += _danach(lage, [len(ids) for ids in gruppen.values()], breite,
                             texte.is_singles_division(division))
-    wege = _wege(division, team.group.name, plaetze)
+    wege = _wege(division, _einstiege(len(gruppen), team.group.name, plaetze))
     return {"satz": satz, "wege": wege} if satz or wege else None
 
 
@@ -99,7 +108,7 @@ def _gruppen(division):
         if team.group_id in gruppen:
             gruppen[team.group_id].append(team.id)
     breite = division.ko_per_group or 2
-    if len(gruppen) < 2 or len(gruppen) % 2 or any(len(ids) < breite for ids in gruppen.values()):
+    if len(gruppen) < 2 or (len(gruppen) % 2 and (len(gruppen), breite) != (3, 2)) or any(len(ids) < breite for ids in gruppen.values()):
         return {}
     return gruppen
 
@@ -252,7 +261,7 @@ def _danach(lage, gruppengroessen, breite, einzel):
     if uebrige < 2:
         return ""
     fuer_wen = "dich" if einzel else "euch"
-    ueber_kreuz = min(gruppengroessen) >= 2 * breite
+    ueber_kreuz = len(gruppengroessen) % 2 == 0 and min(gruppengroessen) >= 2 * breite
     if not ueber_kreuz or lage.schlechtester <= 2 * breite:
         return f" Für {fuer_wen} geht es in der Trostrunde weiter."
     if lage.bester > 2 * breite and uebrige - breite * len(gruppengroessen) < 2:
@@ -260,8 +269,20 @@ def _danach(lage, gruppengroessen, breite, einzel):
     return f" Für {fuer_wen} geht es mit Spielen um die weiteren Plätze weiter."
 
 
-def _wege(division, gruppe, plaetze):
-    """Je Gruppenplatz die reservierten Termine bis zum Finale.
+def _einstiege(anzahl_gruppen, gruppe, plaetze):
+    """[(Überschrift, Platzhalter im Tableau)] für die Gruppenplätze."""
+    if anzahl_gruppen != 3:
+        return [(_als_platz(platz), f"{platz}. {gruppe}") for platz in plaetze]
+    einstiege = []
+    if 1 in plaetze:
+        einstiege += [(f"Als {h[0].lower()}{h[1:]}", h) for h in (*FREILOS_HINWEISE, "Drittbester Gruppensieger")]
+    if 2 in plaetze:
+        einstiege += [("Als Gruppenzweiter", "Gruppenzweiter")]
+    return einstiege
+
+
+def _wege(division, einstiege):
+    """Je Einstieg die reservierten Termine bis zum Finale.
 
     [{"platz": "Als Gruppenerster", "runden": [("Viertelfinale", datetime), …]}, …]
     """
@@ -271,17 +292,22 @@ def _wege(division, gruppe, plaetze):
                if s.start_time}
     if not termine:
         return []
-    ziele = {hinweis: spiel["label"] for spiel in ko_bracket_plan(division)
-             for hinweis in (spiel["team1_hint"], spiel["team2_hint"])}
+    # Gruppenzweite können bei drei Gruppen in beiden Viertelfinals landen.
+    ziele = {}
+    for spiel in ko_bracket_plan(division):
+        for hinweis in {spiel["team1_hint"], spiel["team2_hint"]}:
+            ziele.setdefault(hinweis, []).append(spiel["label"])
     wege = []
-    for platz in plaetze:
-        runden, label = [], ziele.get(f"{platz}. {gruppe}")
-        while label:
-            if label in termine:
-                runden.append((re.sub(r" \d+$", "", label), termine[label]))
-            label = ziele.get(f"Sieger {label}")
-        if runden:
-            wege.append({"platz": _als_platz(platz), "runden": runden})
+    for ueberschrift, hinweis in einstiege:
+        for label in ziele.get(hinweis, ()):
+            runden = []
+            while label:
+                if label in termine:
+                    runden.append((re.sub(r" \d+$", "", label), termine[label]))
+                label = ziele.get(f"Sieger {label}", [None])[0]
+            weg = {"platz": ueberschrift, "runden": runden}
+            if runden and weg not in wege:
+                wege.append(weg)
     return wege
 
 

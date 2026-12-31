@@ -37,6 +37,9 @@ Wer in der Gruppe weit genug vorne steht, spielt in der Endrunde. Wer gewinnt, k
 weiter, bis zum Finale. Am Handy wählst du die Runde oben aus, am Computer siehst du den ganzen
 Turnierbaum.
 
+Bei drei Gruppen haben die zwei besten Gruppensieger im Viertelfinale ein **Freilos**: Sie spielen
+erst im Halbfinale.
+
 Die anderen Teams spielen in der **Trostrunde** um die weiteren Plätze.
 
 Steht statt eines Teams zum Beispiel „Sieger Viertelfinale 1“, ist dieses Spiel noch nicht

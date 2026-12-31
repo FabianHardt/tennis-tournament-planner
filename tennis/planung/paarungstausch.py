@@ -8,7 +8,8 @@ from sqlalchemy import or_
 from tennis.models import FreizeitMatch, Match, SwissMatch
 from tennis.planung import spieltermine, tauschvorschlaege
 from tennis.planung.terminpruefung import Pruefung, _ist_gruppenspiel, bezeichnung
-from tennis.wertung.phasen import NACH_GRUPPENPHASE_AB, ko_anzeige_name, trost_feld, trostrunde_anzeige_name
+from tennis.wertung.phasen import (NACH_GRUPPENPHASE_AB, ist_sechserfeld, ko_anzeige_name, trost_feld,
+                                   trostrunde_anzeige_name)
 
 #: KO-Runden, deren Spiele eigene Nummern tragen, und die Runde, die auf jede folgt. Spiele um
 #: einen Platz fehlen: Dort steht mit den Teams auch fest, worum es geht.
@@ -16,6 +17,15 @@ _KO_RUNDE = {99: 99, 100: 100, 101: 101, 106: 106, 107: 106, 108: 108, 109: 108,
              112: 112, 113: 112, 116: 116, 117: 116}
 _KO_DANACH = {99: (100, 108, 109, 110, 111), 100: (101, 106, 107), 101: (102, 103), 106: (104, 105),
               108: (112, 113, 116, 117), 112: (114, 115), 116: (118, 119)}
+
+
+def _danach(spiel):
+    """Rundennummern, in denen Sieger und Verlierer von `spiel` weiterspielen."""
+    if not spiel.is_ko:
+        return (spiel.round_no + 1,)
+    if spiel.round_no == 100 and ist_sechserfeld(spiel.division_id):
+        return 101, 104
+    return _KO_DANACH[runde(spiel)]
 
 
 def runde(spiel):
@@ -46,8 +56,7 @@ def folgerunde(spiel):
         return andere.filter(or_(Match.is_ko, Match.round_no >= NACH_GRUPPENPHASE_AB)).all()
     if runde(spiel) is None:
         return []
-    danach = _KO_DANACH[runde(spiel)] if spiel.is_ko else (spiel.round_no + 1,)
-    return andere.filter(Match.is_ko.is_(spiel.is_ko), Match.round_no.in_(danach)).all()
+    return andere.filter(Match.is_ko.is_(spiel.is_ko), Match.round_no.in_(_danach(spiel))).all()
 
 
 def seiten(spiel):
@@ -133,7 +142,7 @@ class Paarungen:
     def _naechste_runde_steht(self):
         if not isinstance(self.spiel, Match) or self.runde is None:
             return False
-        danach = _KO_DANACH[self.runde] if self.spiel.is_ko else (self.spiel.round_no + 1,)
+        danach = _danach(self.spiel)
         return any(m.round_no in danach and self._ist_ko(m) == self.spiel.is_ko for m in self._alle)
 
     def tausch(self, seite, anderes, andere_seite):

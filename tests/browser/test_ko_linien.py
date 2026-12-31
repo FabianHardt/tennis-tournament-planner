@@ -3,6 +3,8 @@ import pytest
 
 from tennis.extensions import db as _db
 from tennis.models import Match
+from tests.test_ko_bracket_plan import _division_mit_gruppen
+from tests.test_ko_start_termine_und_warnung import _aktiv, _gruppenphase, _start
 
 pytestmark = pytest.mark.browser
 
@@ -67,3 +69,19 @@ def viertelfinale_mit_halbfinale(auth_client, achtelfinale):
     _db.session.commit()
     with auth_client.session_transaction() as sess:
         sess["division_id"] = achtelfinale
+
+
+def test_linien_bei_drei_gruppen(page, auth_client):
+    """Vom Viertelfinale führen Linien ins Halbfinale und zum Spiel um Platz 5, Freilose haben keine."""
+    div = _division_mit_gruppen(3, 3)
+    _gruppenphase(div)
+    _aktiv(auth_client, div)
+    _start(auth_client, mit_platzierung="on")
+    for m in Match.query.filter_by(round_no=100):
+        auth_client.post(f"/match/{m.id}", data={"result_type": "normal", "satz1score1": 6, "satz1score2": 1})
+    page.set_content(auth_client.get("/ko").get_data(as_text=True))
+    page.wait_for_selector("#koConnectors polyline", state="attached")
+    linien = page.eval_on_selector_all(
+        "#koConnectors polyline", "els => els.map(e => [Number(e.dataset.von), Number(e.dataset.nach)])")
+    nummer = {m.id: m.round_no for m in Match.query}
+    assert sorted((nummer[a], nummer[b]) for a, b in linien) == [(100, 101), (100, 101), (100, 104), (100, 104)]

@@ -86,6 +86,9 @@ class Division(db.Model):
     # Paarungen, die sich beim Auslosen der Endrunde aus der Tabelle ergaben (JSON). Weicht
     # die Tabelle später davon ab, warnt die App (`ko.tabellenabweichung`).
     ko_grundlage = db.Column(db.Text, nullable=True)
+    # Bei drei Gruppen: Teams mit Freilos im Viertelfinale (JSON, erstes im Halbfinale 1). Bis
+    # dahin stehen sie in keinem Spiel. Lesen über `phasen.freilose()`.
+    ko_freilose = db.Column(db.Text, nullable=True)
 
     @property
     def effective_ko_scoring_format(self):

@@ -74,6 +74,8 @@ def _vorgaenger(slot, eintraege):
             if spiel:
                 label = e.label if isinstance(e, KoSlot) else getattr(e, "round_label", None)
                 passt = label == spiel.group(1)
+            elif "Gruppen" in (hinweis or ""):  # „Bester Gruppensieger“ hängt an allen Gruppen
+                passt = _ist_gruppenspiel(e)
             else:
                 passt = (gruppe and _ist_gruppenspiel(e) and e.team1 and e.team1.group
                          and e.team1.group.name == gruppe.group(1))

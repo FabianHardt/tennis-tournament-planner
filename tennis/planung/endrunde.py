@@ -574,8 +574,8 @@ def _ko_plan_oder_fehler(division, mit_platzierung):
     plan = ko_bracket_plan(division, mit_platzierung=mit_platzierung)
     if not plan:
         raise ValueError(
-            "Das KO-Tableau lässt sich noch nicht ableiten – dafür braucht die Kategorie eine "
-            "gerade Gruppenanzahl (mindestens 2) und eine passende Zahl an Teams pro Gruppe."
+            "Das KO-Tableau lässt sich noch nicht ableiten – dafür braucht die Kategorie "
+            "zwei, drei, vier oder acht Gruppen und genug Teams je Gruppe."
         )
     return plan
 
@@ -632,8 +632,8 @@ def reserve_ko_slots_all_divisions(start_dt, duration_min, courts, pause_min=0,
 
     if not je_kategorie:
         raise ValueError(
-            "Für keine Kategorie lässt sich ein KO-Tableau ableiten – dafür braucht jede eine "
-            "gerade Gruppenanzahl (mindestens 2) und eine passende Zahl an Teams pro Gruppe."
+            "Für keine Kategorie lässt sich ein KO-Tableau ableiten – dafür braucht jede "
+            "zwei, drei, vier oder acht Gruppen und genug Teams je Gruppe."
         )
 
     KoSlot.query.filter(KoSlot.division_id.in_([did for did, _ in je_kategorie])).delete()

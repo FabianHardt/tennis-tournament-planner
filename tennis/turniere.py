@@ -192,7 +192,8 @@ def beginne_neues(bisher_id, name, beginn, ende):
     for werte in vorlage(Division):
         if werte["name"] == OHNE_KATEGORIE:
             continue
-        db.session.add(Division(**{**werte, "id": None, "finale_start": None, "ko_grundlage": None}))
+        db.session.add(Division(**{**werte, "id": None, "finale_start": None, "ko_grundlage": None,
+                                  "ko_freilose": None}))
     eigene = {"tournament_name": name, "tournament_start_date": beginn.isoformat(),
               "tournament_end_date": ende.isoformat()}
     einstellungen = {w["key"]: w["value"] for w in vorlage(Setting) if w["key"] not in NUR_EIN_TURNIER}

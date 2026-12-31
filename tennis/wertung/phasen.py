@@ -1,8 +1,10 @@
 """Welche Runde ist was: Gruppenphase, KO, Trostrunde, weitere Plätze."""
+import json
 import re
 
 from tennis.division_utils import get_divisions
-from tennis.models import Match
+from tennis.extensions import db
+from tennis.models import Division, Group, Match, Team
 
 #: Nebenrunden für die im KO ausgeschiedenen Teams. Sie sind keine KO-Spiele, können
 #: aber erst nach der Gruppenphase stattfinden – ihre Teilnehmer stehen vorher nicht fest.
@@ -31,6 +33,10 @@ KO_ANZEIGE_NAMEN = {
     116: "Halbfinale um Platz 13–16",
     117: "Halbfinale um Platz 13–16",
 }
+
+
+#: Platzhalter der Teams mit Freilos in Halbfinale 1 und 2, siehe `freilose()`.
+FREILOS_HINWEISE = ("Bester Gruppensieger", "Zweitbester Gruppensieger")
 
 
 def ko_anzeige_name(round_no, round_label):
@@ -84,6 +90,19 @@ def offene_gruppenspiele(division_ids=None):
     return [(d.name, offen[d.id]) for d in get_divisions() if d.id in offen]
 
 
+def ist_sechserfeld(division_id):
+    """Drei Gruppen: Das Viertelfinale hat nur zwei Spiele, zwei Teams haben ein Freilos."""
+    return Match.query.filter_by(division_id=division_id, is_ko=True, round_no=100).count() == 2
+
+
+def freilose(division_id):
+    """Die beiden Teams mit Freilos, das erste spielt im Halbfinale 1; sonst leer."""
+    division = db.session.get(Division, division_id) if division_id else None
+    if division is None or not division.ko_freilose or not ist_sechserfeld(division_id):
+        return []
+    return [t for t in (db.session.get(Team, tid) for tid in json.loads(division.ko_freilose)) if t]
+
+
 def _erster_platzierungsrang(division_id):
     """Ab welchem Rang die Platzierungsrunde spielt: eins hinter dem KO-Feld.
 
@@ -91,6 +110,7 @@ def _erster_platzierungsrang(division_id):
     """
     teams = {t for m in Match.query.filter_by(division_id=division_id, is_ko=True).all()
              for t in (m.team1_id, m.team2_id)}
+    teams |= {t.id for t in freilose(division_id)}
     return len(teams) + 1 if teams else None
 
 
@@ -109,6 +129,33 @@ def platzierungsbereiche(division_id):
         if ab and teams:
             bereiche[name] = (ab, ab + len(teams) - 1)
             ab += len(teams)
+    return bereiche
+
+
+def trostgruppe_nr(match):
+    return (match.round_no - 210) // 10
+
+
+def trostgruppen_nach_rang(anzahl_gruppen):
+    """Ob jede Trostgruppe aus den Teams desselben Gruppenplatzes besteht und eigene Plätze ausspielt.
+
+    Bei mehr Gruppen wären das zu viele Spiele je Team, dort zählt eine gemeinsame Tabelle.
+    """
+    return anzahl_gruppen <= 4
+
+
+def trostgruppen_bereiche(division_id):
+    """{Nummer der Trostgruppe: (erster, letzter Platz)}, leer bei einer gemeinsamen Tabelle."""
+    if not trostgruppen_nach_rang(Group.query.filter_by(division_id=division_id).count()):
+        return {}
+    teams = {}
+    for m in Match.query.filter(Match.division_id == division_id, Match.is_ko.is_(False),
+                                Match.round_no >= 210, Match.round_no < RESTPLAETZE_AB):
+        teams.setdefault(trostgruppe_nr(m), set()).update({m.team1_id, m.team2_id} - {None})
+    ab, bereiche = _erster_platzierungsrang(division_id), {}
+    for nr in sorted(teams) if ab else ():
+        bereiche[nr] = (ab, ab + len(teams[nr]) - 1)
+        ab += len(teams[nr])
     return bereiche
 
 
