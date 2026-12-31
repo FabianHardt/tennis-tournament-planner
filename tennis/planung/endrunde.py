@@ -19,6 +19,7 @@ from tennis.planung.vorgaben import (
     get_planungs_parameter,
     get_tournament_day_window,
 )
+from tennis.wertung import phasen
 from tennis.wertung.phasen import gruppenphase_filter, NACH_GRUPPENPHASE_AB
 
 
@@ -713,9 +714,10 @@ def _ende_der_trostrunden(eintraege, division_ids, dauer_min, schritt, courts):
         return None
     zeit = max(e.start_time for e in erste)
     sonst = sum(e.start_time > zeit for e in eintraege)
-    spiele = Counter(e.division_id for e in erste).values()
-    for runde in range(1, max(spiele).bit_length()):
-        noch = sum(n for n in spiele if n.bit_length() > runde) + (sonst if runde == 1 else 0)
+    spiele = Counter(e.division_id for e in erste)
+    feld = {d: phasen.trost_feldgroesse(d) for d in spiele}
+    for runde in range(1, max(feld.values()).bit_length()):
+        noch = sum(n for d, n in spiele.items() if feld[d].bit_length() > runde) + (sonst if runde == 1 else 0)
         for _ in range(-(-noch // max(len(courts), 1))):
             danach = _im_zeitfenster(zeit + schritt, dauer_min)
             if danach is None:

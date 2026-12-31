@@ -332,13 +332,6 @@ def _platzierungsspiele(round_base):
     return spiele
 
 
-def _plate34_use_crossover(group_tables, ko_per_group=2):
-    """Überkreuz-KO nur bei Gruppenpaaren, in denen ALLE Gruppen mindestens 2*ko_per_group Teams haben."""
-    if not group_tables or len(group_tables) % 2:
-        return False
-    return all(len(standings) >= 2 * ko_per_group for standings in group_tables.values())
-
-
 def compute_plate34_standings(division_id, plate34_matches):
     """Berechne Tabelle für Platz-3/4 Round-Robin Matches.
 
@@ -357,8 +350,8 @@ def compute_plate34_standings(division_id, plate34_matches):
 def generate_plate34_matches(group_tables, ko_per_group=2, division_id=None):
     """Generiere Platzierungsspiele-Matches für Teams ab Platz ko_per_group+1.
 
-    Überkreuz-KO (wie Hauptrunde) wenn ALLE Gruppen mindestens 2*ko_per_group
-    Teams haben.  Sonst Round-Robin-Fallback (z.B. bei 3er-Gruppen).
+    Überkreuz-KO (wie Hauptrunde), wenn die Gruppen groß genug sind, siehe `phasen.trostfelder()`.
+    Sonst Round-Robin-Fallback (z.B. bei 3er-Gruppen).
     """
     division_id = division_id or get_active_division_id()
     Match.query.filter(Match.round_no >= 200, Match.round_no < 300, Match.division_id == division_id).delete()
@@ -393,14 +386,14 @@ def trost_paarungen(group_tables, ko_per_group=2):
     """Die erste Trostrunde laut Tabelle als Liste (round_no, label, team1_id, team2_id)."""
     tabellen_sortiert = [zeilen for _, zeilen in sorted(group_tables.items())]
     paarungen = []
-    if _plate34_use_crossover(group_tables, ko_per_group):
-        # Überkreuz: Ränge ko_per_group … 2*ko_per_group-1, so breit wie das Hauptfeld.
-        for tab_a, tab_b in zip(tabellen_sortiert[::2], tabellen_sortiert[1::2]):
-            a, b = (tab[ko_per_group: 2 * ko_per_group] for tab in (tab_a, tab_b))
-            for j in range(ko_per_group // 2):
-                for eins, zwei in ((a, b), (b, a)):
-                    paarungen.append((201, f"Platzierung R1 – {len(paarungen) + 1}",
-                                      eins[j].team_id, zwei[ko_per_group - 1 - j].team_id))
+    if felder := phasen.trostfelder([len(tab) for tab in tabellen_sortiert], ko_per_group):
+        for ab in range(ko_per_group, (felder + 1) * ko_per_group, ko_per_group):
+            for tab_a, tab_b in zip(tabellen_sortiert[::2], tabellen_sortiert[1::2]):
+                a, b = (tab[ab: ab + ko_per_group] for tab in (tab_a, tab_b))
+                for j in range(ko_per_group // 2):
+                    for eins, zwei in ((a, b), (b, a)):
+                        paarungen.append((201, f"Platzierung R1 – {len(paarungen) + 1}",
+                                          eins[j].team_id, zwei[ko_per_group - 1 - j].team_id))
         return paarungen
     # Jeder gegen jeden
     for nr, team_ids in enumerate(_trostgruppen(tabellen_sortiert, ko_per_group)):
@@ -1342,13 +1335,13 @@ def ist_trostrundenspiel(match):
     return phasen.NACH_GRUPPENPHASE_AB <= match.round_no < phasen.RESTPLAETZE_AB
 
 
-def _naechste_trostrunde(division_id, round_no, paare, erste_runde):
+def _naechste_trostrunde(division_id, round_no, paare):
     """[(Bezeichnung, Team 1, Team 2)] der nächsten Trostrunde aus den (Sieger, Verlierer) der vorigen.
 
     Alle spielen weiter: In jedem Feld (siehe `phasen.trost_feld()`) trifft über Kreuz Sieger auf
     Sieger und Verlierer auf Verlierer, bis jeder Platz ausgespielt ist.
     """
-    groesse = erste_runde >> (round_no - 202)
+    groesse = phasen.trost_feldgroesse(division_id) >> (round_no - 202)
     if groesse < 2 or groesse % 2:
         return []
     haelfte = groesse // 2
@@ -1394,8 +1387,7 @@ def lege_trostrunde_fort(division_id):
         pairs = _pairs_or_warn(rnd_matches, scoring_format, f"Platzierungsrunde {current_round_no - 200}")
         if not pairs:
             break
-        erste_runde = Match.query.filter_by(round_no=201, division_id=division_id).count()
-        for label, team1, team2 in _naechste_trostrunde(division_id, next_round_no, pairs, erste_runde):
+        for label, team1, team2 in _naechste_trostrunde(division_id, next_round_no, pairs):
             db.session.add(Match(round_no=next_round_no, division_id=division_id, is_ko=False,
                                  team1_id=team1.id, team2_id=team2.id, round_label=label))
 

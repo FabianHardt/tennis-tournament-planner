@@ -460,7 +460,7 @@ window.addEventListener('resize', drawConnectors);
 <section class="section-box">
   <h2 class="section-title">Trostrunde{% if plaetze.trost %} – {{ bereich(plaetze.trost) }}{% endif %}</h2>
   {% if plate34_is_bracket %}
-  <p class="muted">3. und 4. der Gruppen – über Kreuz, wie in der Hauptrunde. Langer Satz bis 9, bei 8:8 Tie-Break.</p>
+  <p class="muted">Über Kreuz, wie in der Hauptrunde. Langer Satz bis 9, bei 8:8 Tie-Break.</p>
   {% for round_no in plate34_by_round|sort %}{{ trost_karten(plate34_by_round[round_no]) }}{% endfor %}
   {% else %}
   <p class="muted">Jeder gegen Jeden. Langer Satz bis 9, bei 8:8 Tie-Break.</p>

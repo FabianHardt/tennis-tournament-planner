@@ -88,9 +88,11 @@ Für nicht qualifizierte Teams werden automatisch Platzierungsspiele erzeugt:
   und der Vierte einer Gruppe sehen sich so frühestens im letzten Spiel der Trostrunde wieder.
   Die Verlierer spielen genauso weiter, um die hinteren Plätze. So hat jedes Team in der Trostrunde gleich viele
   Spiele, und jeder Platz wird ausgespielt: bei acht Teams drei Runden mit je vier Spielen.
+  Ab vier Gruppen mit je sechs Teams spielen die Fünften und Sechsten auf dieselbe Art um die Plätze dahinter.
 - **Jeder gegen Jeden** bei 3er-Gruppen, verschieden großen Gruppen und immer bei drei Gruppen: Die Dritten spielen
   unter sich, die Vierten unter sich und so weiter, mit eigener Tabelle und eigenen Plätzen. Wer dabei allein
-  übrig bliebe, spielt mit denen davor.
+  übrig bliebe, spielt mit denen davor: Bei Gruppen mit 5 und 4 Teams spielen die beiden Vierten und der Fünfte um
+  Platz 7–9, die Dritten um Platz 5.
 
 Die Überschrift **Trostrunde** nennt die Plätze, um die es geht: bei 8 Teams in der
 Endrunde und 4 in der Trostrunde „Plätze 9–12". Bleiben danach noch Teams übrig, etwa die
@@ -211,5 +213,5 @@ einzeln oder komplett löschbar.
   [Sieger nachträglich ändern](../ergebnisse.md#sieger-nachtraglich-andern).
 - Eine Endrunde gibt es nur mit zwei, drei, vier oder acht Gruppen. Sonst nennt die Meldung die Kategorie unter
   „ohne Tableau übersprungen“.
-- Hat genau eine Gruppe ein Team mehr als die anderen, zum Beispiel 5 und 4 Teams, bleibt der Fünfte nach der Gruppenphase
-  ohne Spiel und ohne Platz. Betroffen sind zwei und vier Gruppen, wenn alle mindestens vier Teams haben.
+- Hat bei acht Gruppen genau eine ein Team mehr als die anderen, bleibt es nach der Gruppenphase ohne Spiel und ohne
+  Platz.

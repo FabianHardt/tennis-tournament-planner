@@ -159,6 +159,32 @@ def trostgruppen_bereiche(division_id):
     return bereiche
 
 
+def trostfelder(gruppengroessen, breite):
+    """Wie viele Felder der Trostrunde über Kreuz spielen, jedes so breit wie die Endrunde; 0: keins.
+
+    Das zweite Feld machen bei 6er-Gruppen die Fünften und Sechsten, wenn sonst jeder gegen jeden zu
+    viele Spiele wären.
+    """
+    anzahl = len(gruppengroessen)
+    if not anzahl or anzahl % 2 or min(gruppengroessen) < 2 * breite:
+        return 0
+    felder = min(gruppengroessen) // breite - 1 if anzahl >= 4 else 1
+    if sum(gruppengroessen) - (felder + 1) * breite * anzahl != 1:
+        return felder
+    # Ein einzelnes Team bliebe ohne Spiel.
+    return 0 if felder == 1 and trostgruppen_nach_rang(anzahl) else 1
+
+
+def trost_feldgroesse(division_id):
+    """Spiele je Feld in der ersten Runde der Trostrunde über Kreuz: so viele wie in der Endrunde."""
+    if not division_id:
+        return 0
+    erste_runde = Match.query.filter_by(division_id=division_id, round_no=201).count()
+    ko = [nr for nr, in db.session.query(Match.round_no).filter_by(division_id=division_id, is_ko=True)]
+    endrunde = ko.count(min(ko)) if ko else 0
+    return endrunde if endrunde > 1 and erste_runde % endrunde == 0 else erste_runde
+
+
 def trost_feld(spiel):
     """(Position in der Runde, erste Position des Feldes, Spiele im Feld) in der Trostrunde über Kreuz.
 
@@ -167,9 +193,7 @@ def trost_feld(spiel):
     """
     treffer = re.match(r"^Platzierung R\d+\s*[–-]\s*(\d+)", spiel.round_label or "")
     position = int(treffer.group(1)) - 1 if treffer else 0
-    division_id = getattr(spiel, "division_id", None)
-    erste_runde = Match.query.filter_by(division_id=division_id, round_no=201).count() if division_id else 0
-    groesse = max(erste_runde >> (spiel.round_no - 201), 2)
+    groesse = max(trost_feldgroesse(getattr(spiel, "division_id", None)) >> (spiel.round_no - 201), 2)
     return position, position // groesse * groesse, groesse
 
 

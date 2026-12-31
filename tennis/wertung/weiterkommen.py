@@ -12,7 +12,7 @@ from types import SimpleNamespace
 from tennis.anzeige import texte
 from tennis.einstellungen import modus_aktiv
 from tennis.models import Group, KoSlot, Match, Team
-from tennis.wertung import tabellen
+from tennis.wertung import phasen, tabellen
 from tennis.wertung.ergebnisse import spielformat
 from tennis.wertung.phasen import FREILOS_HINWEISE, freilose, gruppenphase_filter
 
@@ -261,10 +261,11 @@ def _danach(lage, gruppengroessen, breite, einzel):
     if uebrige < 2:
         return ""
     fuer_wen = "dich" if einzel else "euch"
-    ueber_kreuz = len(gruppengroessen) % 2 == 0 and min(gruppengroessen) >= 2 * breite
-    if not ueber_kreuz or lage.schlechtester <= 2 * breite:
+    felder = phasen.trostfelder(gruppengroessen, breite)
+    letzter = (felder + 1) * breite
+    if not felder or lage.schlechtester <= letzter:
         return f" Für {fuer_wen} geht es in der Trostrunde weiter."
-    if lage.bester > 2 * breite and uebrige - breite * len(gruppengroessen) < 2:
+    if lage.bester > letzter and uebrige - felder * breite * len(gruppengroessen) < 2:
         return ""
     return f" Für {fuer_wen} geht es mit Spielen um die weiteren Plätze weiter."
 

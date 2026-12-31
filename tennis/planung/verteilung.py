@@ -159,7 +159,7 @@ class Verteilung:
 
     def _lade_spaetere_trostrunden(self, division, runde):
         # Alle spielen weiter, bis jeder Platz ausgespielt ist, siehe `ko._naechste_trostrunde()`.
-        feld = len(runde)
+        feld = phasen.trost_feldgroesse(division.id) if runde else 0
         while feld > 1 and feld % 2 == 0:
             nr = runde[0].round_no + 1
             naechste = [_Spiel(division.id, f"Trostrunde, Runde {nr - 200}", nr, vorher=list(runde)) for _ in runde]
