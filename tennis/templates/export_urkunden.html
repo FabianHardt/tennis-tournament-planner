@@ -1,0 +1,70 @@
+{% extends "layout.html" %}
+{% block buehne %}
+<h1>Urkunden</h1>
+<p class="buehne-unter">{{ turnier }}, Datum auf den Urkunden: {{ datum.strftime('%d.%m.%Y') }}</p>
+{% endblock %}
+{% block content %}
+<style>
+  .division-tab-strip { display: none !important; }
+  .section-box label:has(> input[name]) { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 6px 0; }
+</style>
+
+{% macro zeile(division, eintrag, angehakt) %}
+  {% if eintrag.vorlaeufig %}
+    <p class="muted">{{ eintrag.platz }}. Platz: {{ eintrag.team }} – noch vorläufig, wird nicht gedruckt</p>
+  {% else %}
+    <label><input type="checkbox" name="platz" value="{{ division.id }}-{{ eintrag.platz }}"{% if angehakt %} checked{% endif %}> <span>{{ eintrag.platz }}. Platz: {{ eintrag.team }}</span></label>
+  {% endif %}
+{% endmacro %}
+
+<p class="muted">Jede Urkunde ist ein A4-Blatt mit Platz für zwei Unterschriften. Gedruckt werden nur Plätze, die feststehen.</p>
+{% if not mit_logo and darf("konfiguration") %}
+<p class="muted">Soll das Vereinslogo mit darauf? Es lässt sich in der <a class="ziel" href="{{ url_for('config.config') }}">Konfiguration</a> hinterlegen.</p>
+{% endif %}
+
+{% if export_divisions %}
+<form method="get" action="{{ url_for('export_images.urkunden_pdf') }}">
+  <div class="section-box">
+    <h2 class="section-title">Wer bekommt eine Urkunde?</h2>
+    <div class="haken">
+      <label><input type="radio" name="je" value="spieler" checked> Jeder Spieler eine eigene</label>
+      <label><input type="radio" name="je" value="team"> Jedes Team eine gemeinsame</label>
+    </div>
+  </div>
+
+  {% for division in export_divisions %}
+    {% set liste = platzierungen[division.id] %}
+    <div class="section-box">
+      <h2 class="section-title">{{ division.name }}</h2>
+      {% if liste %}
+        {% for platz in range(1, podest + 1) %}
+          {% set eintrag = liste|selectattr('platz', 'equalto', platz)|first %}
+          {% if eintrag %}{{ zeile(division, eintrag, true) }}
+          {% else %}<p class="muted">{{ platz }}. Platz: noch nicht entschieden</p>{% endif %}
+        {% endfor %}
+        {% set weitere = liste|selectattr('platz', 'gt', podest)|list %}
+        {% if weitere %}
+          <details>
+            <summary>Weitere Plätze</summary>
+            {% for eintrag in weitere %}{{ zeile(division, eintrag, false) }}{% endfor %}
+          </details>
+        {% endif %}
+        {% if export_divisions|length > 1 and liste|rejectattr('vorlaeufig')|list %}
+          <div class="aktionen">
+            <button type="submit" name="kategorie" value="{{ division.id }}" class="secondary">Nur {{ division.name }} herunterladen</button>
+          </div>
+        {% endif %}
+      {% else %}
+        <p class="muted">Noch keine Entscheidung gefallen.</p>
+      {% endif %}
+    </div>
+  {% endfor %}
+
+  <div class="aktionen">
+    <button type="submit">Ausgewählte Urkunden als PDF herunterladen</button>
+  </div>
+</form>
+{% else %}
+  <div class="section-box"><p class="muted">Es sind noch keine Kategorien angelegt.</p></div>
+{% endif %}
+{% endblock %}

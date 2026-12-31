@@ -3,7 +3,7 @@
 <h1>Konfiguration</h1>
 {% endblock %}
 {% block content %}
-<form method="post" id="configForm" class="einstellungen">
+<form method="post" enctype="multipart/form-data" id="configForm" class="einstellungen">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   <fieldset>
     <legend>Turnier</legend>
@@ -26,6 +26,17 @@
           Kategorien kommen automatisch dazu. Kein HTML.
         </span>
       </label>
+      <label>
+        <span class="feld-name">Vereinslogo für Urkunden (freiwillig)</span>
+        <input type="file" name="logo" accept="image/png,image/jpeg">
+        <span class="muted">PNG oder JPG, höchstens 5 MB. Erscheint oben auf jeder Urkunde.</span>
+      </label>
+      {% if logo %}
+      <div>
+        <img src="data:image/png;base64,{{ logo }}" alt="Hinterlegtes Vereinslogo" style="max-width: 200px; max-height: 100px;">
+        <div class="haken"><label><input type="checkbox" name="logo_entfernen"> Logo entfernen</label></div>
+      </div>
+      {% endif %}
     </div>
   </fieldset>
   <fieldset>

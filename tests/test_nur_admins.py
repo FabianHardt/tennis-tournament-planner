@@ -22,6 +22,8 @@ GET  /export/
 GET  /export/bilder
 GET  /export/siegerehrung
 GET  /export/siegerehrung.pdf
+GET  /export/urkunden
+GET  /export/urkunden.pdf
 GET  /export/aushang.pdf
 GET  /export/teilnehmerliste
 POST /export/teilnehmerliste
