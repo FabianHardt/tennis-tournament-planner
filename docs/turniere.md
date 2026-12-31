@@ -66,6 +66,22 @@ Umgeschaltet wird nur die eigene Ansicht. Besucher und andere Admins sehen weite
 Ein Archiv ist schreibgeschützt. **Für Korrekturen öffnen** hebt das auf, bis jemand **Wieder sperren**
 drückt.
 
+## Ruhmeshalle
+
+Die Ruhmeshalle ist zunächst aus. Ein Admin schaltet sie in der
+[Konfiguration](konfiguration.md#aktive-turniermodi-ansichten-feature-schalter) mit **Ruhmeshalle zeigen**
+ein. Klärt vorher im Verein, ob das für alle in Ordnung ist: Am Beamer lesen auch Zuschauer die
+Nachnamen. Die Datenschutzerklärung nennt die Ruhmeshalle, solange sie eingeschaltet ist.
+
+**Verwaltung → Ruhmeshalle** zeigt die ersten drei Plätze je Kategorie aus allen archivierten Turnieren,
+das neueste zuerst. Die Seite sehen nur Admins und Turnierleitung. Auf der
+[Anzeigetafel](anzeige.md) erscheint daraus ab und zu eine Folie.
+
+- Es stehen dort nur Nachnamen. Wer auf Wunsch entfernt wurde, erscheint als „Spieler entfernt“.
+- Das laufende Turnier kommt dazu, sobald ein neues beginnt.
+- Gezeigt werden nur Plätze, die in Endrunde oder Trostrunde entschieden wurden. Wer ein Ergebnis im
+  Archiv berichtigt oder ein Turnier endgültig löscht, ändert damit auch die Ruhmeshalle.
+
 ## Früheres Turnier löschen
 
 **Endgültig löschen** entfernt Teams, Spiele, Ergebnisse und Anmeldungen des alten Turniers. Zur

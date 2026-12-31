@@ -1,0 +1,41 @@
+{% extends "layout.html" %}
+{% set kategorie_leiste = false %}
+{% block title %}Ruhmeshalle{% endblock %}
+{% block buehne %}
+<h1>Ruhmeshalle</h1>
+<p class="buehne-unter">Die Sieger der früheren Turniere</p>
+{% endblock %}
+{% block content %}
+<style>
+  .rh-kategorien { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 20px 32px; }
+  .rh-kategorien h3 { margin: 0 0 8px; }
+  .rh-podest { margin: 0; padding: 0; list-style: none; }
+  .rh-podest li { display: flex; gap: 12px; padding: 6px 0; border-top: 1px solid var(--linie); }
+  .rh-podest li:first-child { font-weight: 700; }
+  .rh-platz { flex: 0 0 72px; color: var(--akzent-dunkel); font-weight: 600; }
+  .rh-podest li > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+</style>
+{% for j in jahrgaenge %}
+<div class="kasten">
+  <h2 class="section-title">{{ j.titel }}</h2>
+  {% if j.kategorien %}
+  <div class="rh-kategorien">
+    {% for name, podest in j.kategorien %}
+    <section>
+      <h3>{{ name }}</h3>
+      <ul class="rh-podest">
+        {% for platz, namen in podest %}
+        <li><span class="rh-platz">{{ platz }}. Platz</span><span>{{ namen }}</span></li>
+        {% endfor %}
+      </ul>
+    </section>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="muted">Zu diesem Turnier gibt es keine Endplatzierungen.</p>
+  {% endif %}
+</div>
+{% else %}
+<p class="muted">Noch gibt es keine früheren Turniere. Sobald ein neues Turnier beginnt, stehen die Sieger des bisherigen hier.</p>
+{% endfor %}
+{% endblock %}

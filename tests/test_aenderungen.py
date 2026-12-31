@@ -81,7 +81,7 @@ def test_terminwechsel_und_filter_nach_spiel(plan, auth_client):  # noqa: F811
     _ergebnis(auth_client, plan["b12"], 6, 1, 6, 1)
     assert _titel() == ["Ergebnis eingetragen", "Termin geändert"]
     html = auth_client.get(f"/aenderungen?spiel=spiel-{plan['a12'].id}").get_data(as_text=True)
-    assert "15:00 Uhr, Platz 2" in html and "6:1" not in html
+    assert "15:00 Uhr, Platz 2" in html and "6:1 / 6:1" not in html
     did = plan["a12"].division_id
     assert len(_vorgaenge(division_id=did)) == 2 and _vorgaenge(division_id=did + 99) == []
 

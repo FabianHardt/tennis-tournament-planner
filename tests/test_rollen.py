@@ -83,7 +83,8 @@ def test_jede_rolle_erreicht_genau_ihre_routen(app, rolle):
 
 @pytest.mark.parametrize("rolle", ["turnierleitung", "spielbetrieb", "anzeige"])
 def test_gesperrte_routen_aendern_nichts_und_erlaubte_seiten_oeffnen(app, client, tournament, rolle):
-    db.session.add_all([Setting(key="freizeit_enabled", value="true"), Match(
+    db.session.add_all([Setting(key="freizeit_enabled", value="true"),
+                        Setting(key="ruhmeshalle_enabled", value="true"), Match(
         round_no=1, division_id=tournament["division_id"],
         team1_id=tournament["teams"]["A1"], team2_id=tournament["teams"]["A2"])])
     db.session.commit()
