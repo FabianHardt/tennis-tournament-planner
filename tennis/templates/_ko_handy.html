@@ -8,6 +8,13 @@
   {% for r in ko_reiter %}
   <div class="reiter-feld ko-tab-panel{% if r.aktuell %} active{% endif %}" id="ko-runde-{{ loop.index }}" role="tabpanel">
     {% for s in r.haupt %}{{ ko_karte(s) }}{% endfor %}
+    {% for f in r.freilose %}
+    <article class="tafel platzhalter">
+      <div class="tafel-kopf"><b>Freilos</b></div>
+      <div class="tafel-zeile"><span class="tafel-team">{{ f.team }}</span></div>
+      <div class="tafel-weg">Weiter im {{ f.weg }}{% if f.weg_zeit %}, {{ ca }}{{ f.weg_zeit.strftime('%H:%M') }} Uhr{% endif %}</div>
+    </article>
+    {% endfor %}
     {% if r.neben %}
     <h2 class="ko-neben">Platzierungsspiele</h2>
     {% for s in r.neben %}{{ ko_karte(s) }}{% endfor %}

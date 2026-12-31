@@ -1424,6 +1424,7 @@ button.ko-tab[aria-selected="true"] { font-weight: 700 !important; box-shadow: i
 .ko-match-box.offen { border: 1px dashed #8fa3c2; background: var(--tinte); }
 .ko-match-box.offen .tafel-zeile { border-color: rgba(255, 255, 255, 0.2); }
 .ko-match-box.offen .tafel-team { color: #d5deec; font-size: 16px; }
+.freilos-marke { align-self: center; margin-left: auto; padding: 0 12px; color: #3ecfd4; font-size: 16px; font-weight: 700; }
 .ko-match-box.endspiel { background: var(--verlauf-tief); color: #fff; outline: 2px solid #fff; }
 .ko-match-box.endspiel .tafel-zeile { min-height: 54px; }
 .ko-match-box.endspiel .satz { background: rgba(0, 0, 0, 0.25); border: 0; }

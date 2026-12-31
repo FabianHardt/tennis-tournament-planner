@@ -255,7 +255,7 @@ def _lesbar(text):
 def ko_reiter(division, matches, slots):
     """Die Endrunde nach Runden, auch die noch nicht ausgespielten.
 
-    Je Reiter `titel`, `haupt`, `neben` und `aktuell`; je Spiel `match` (oder None),
+    Je Reiter `titel`, `haupt`, `neben`, `freilose` und `aktuell`; je Spiel `match` (oder None),
     `reservierung`, `name`, `teams` (Platzhalter), `start_time`, `court` und `weg`.
     """
     plan = ko_bracket_plan(division, mit_platzierung=True)
@@ -292,6 +292,10 @@ def ko_reiter(division, matches, slots):
         eintrag = {"titel": titel,
                    "haupt": [s for s in spiele if s["round_no"] in haupt],
                    "neben": [s for s in spiele if s["round_no"] in neben]}
+        eintrag["freilose"] = [
+            {"team": team, "weg": wege[hinweis],
+             "weg_zeit": next((s["start_time"] for s in spiele if s["name"] == wege[hinweis]), None)}
+            for hinweis, team in namen.items() if hinweis in wege] if 100 in haupt else []
         if eintrag["haupt"] or eintrag["neben"]:
             reiter.append(eintrag)
     offen = [r for r in reiter

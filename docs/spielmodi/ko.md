@@ -44,6 +44,9 @@ Freilos** und steigen im Halbfinale ein:
 | **Halbfinale** | 1: bester Gruppensieger gegen Sieger Viertelfinale 1 · 2: zweitbester Gruppensieger gegen Sieger Viertelfinale 2 |
 | **Um die Plätze** | Finale, Spiel um Platz 3 und Spiel um Platz 5 (Verlierer der Viertelfinals) |
 
+Im Turnierbaum stehen die beiden in der Spalte **Viertelfinale** mit dem Vermerk **Freilos**, am Handy unter den
+Spielen dieser Runde.
+
 Welcher Gruppensieger der bessere ist, entscheiden Punkte, dann Satz- und Spieldifferenz, jeweils **je Spiel**.
 So zählen auch verschieden große Gruppen gerecht. Kampflose Siege zählen bei den Differenzen nicht mit.
 

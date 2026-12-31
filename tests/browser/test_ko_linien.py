@@ -72,16 +72,21 @@ def viertelfinale_mit_halbfinale(auth_client, achtelfinale):
 
 
 def test_linien_bei_drei_gruppen(page, auth_client):
-    """Vom Viertelfinale führen Linien ins Halbfinale und zum Spiel um Platz 5, Freilose haben keine."""
+    """Vom Viertelfinale führen Linien ins Halbfinale und zum Spiel um Platz 5, vom Freilos nur ins Halbfinale."""
     div = _division_mit_gruppen(3, 3)
     _gruppenphase(div)
     _aktiv(auth_client, div)
     _start(auth_client, mit_platzierung="on")
-    for m in Match.query.filter_by(round_no=100):
+
+    def linien():
+        page.set_content(auth_client.get("/ko").get_data(as_text=True))
+        page.wait_for_selector("#koConnectors polyline", state="attached")
+        nummer = {str(m.id): str(m.round_no) for m in Match.query}
+        return sorted((nummer.get(a, a.split("-")[0]), nummer.get(b, b.split("-")[0]))
+                      for a, b in page.eval_on_selector_all(
+                          "#koConnectors polyline", "els => els.map(e => [e.dataset.von, e.dataset.nach])"))
+
+    assert linien() == [("freilos", "offen")] * 2
+    for m in Match.query.filter_by(round_no=100).all():
         auth_client.post(f"/match/{m.id}", data={"result_type": "normal", "satz1score1": 6, "satz1score2": 1})
-    page.set_content(auth_client.get("/ko").get_data(as_text=True))
-    page.wait_for_selector("#koConnectors polyline", state="attached")
-    linien = page.eval_on_selector_all(
-        "#koConnectors polyline", "els => els.map(e => [Number(e.dataset.von), Number(e.dataset.nach)])")
-    nummer = {m.id: m.round_no for m in Match.query}
-    assert sorted((nummer[a], nummer[b]) for a, b in linien) == [(100, 101), (100, 101), (100, 104), (100, 104)]
+    assert linien() == [("100", "101")] * 2 + [("100", "104")] * 2 + [("freilos", "101")] * 2

@@ -94,8 +94,14 @@
 </div>
 {% endmacro %}
 
-{% macro baum_platzhalter(oben, unten) %}
-<div class="ko-match-box offen">
+{% macro baum_freilos(team) %}
+<div class="ko-match-box offen freilos" data-match-id="freilos-{{ team.id }}" data-teams="{{ team.id }}">
+  <div class="tafel-zeile"><span class="tafel-team">{{ tname(team) }}</span><span class="freilos-marke">Freilos</span></div>
+</div>
+{% endmacro %}
+
+{% macro baum_platzhalter(oben, unten, team=none) %}
+<div class="ko-match-box offen"{% if team %} data-match-id="offen-{{ team.id }}" data-teams="{{ team.id }}"{% endif %}>
   <div class="tafel-zeile"><span class="tafel-team">{{ oben }}</span></div>
   <div class="tafel-zeile"><span class="tafel-team">{{ unten }}</span></div>
 </div>
@@ -149,13 +155,20 @@
     {% set platz15 = db_ko_matches|selectattr('round_no', 'equalto', 119)|first %}
 
     {% if af_matches %}{{ baum_runde('Achtelfinale', 'achtelfinale', af_matches) }}{% endif %}
-    {% if vf_matches %}{{ baum_runde('Viertelfinale', 'viertelfinale', vf_matches) }}{% endif %}
+    {% if freilose %}
+    <div class="ko-round" data-round="viertelfinale">
+      <div class="ko-round-title">Viertelfinale</div>
+      {{ baum_freilos(freilose[0]) }}
+      {% for match in vf_matches %}{{ baum_spiel(match) }}{% endfor %}
+      {{ baum_freilos(freilose[1]) if freilose[1] }}
+    </div>
+    {% elif vf_matches %}{{ baum_runde('Viertelfinale', 'viertelfinale', vf_matches) }}{% endif %}
     {% if vf_verlierer %}{{ baum_runde('Viertelfinale der Verlierer', 'vf-verlierer', vf_verlierer) }}{% endif %}
 
     <div class="ko-spalte">
       {% call baum_runde('Halbfinale', 'halbfinale', hf_matches) %}
         {% if not hf_matches and freilose %}
-          {% for t in freilose %}{{ baum_platzhalter(tname(t), 'Sieger Viertelfinale ' ~ loop.index) }}{% endfor %}
+          {% for t in freilose %}{{ baum_platzhalter(tname(t), 'Sieger Viertelfinale ' ~ loop.index, t) }}{% endfor %}
         {% elif not hf_matches and vf_matches|length >= 2 %}
           {% for i in range([vf_matches|length // 2, 4]|min) %}{{ baum_platzhalter('Sieger Viertelfinale', 'Sieger Viertelfinale') }}{% endfor %}
         {% endif %}
@@ -290,7 +303,7 @@ function drawConnectors() {
   const SIEGER = '#3ecfd4', VERLIERER = '#7388a8', PLATZ9 = '#7388a8';
   verbinde('achtelfinale', 'vf-verlierer', VERLIERER, 5);
   verbinde('viertelfinale', 'hf-verlierer', VERLIERER, 5);
-  if (boxen('viertelfinale').length === 2) verbinde('viertelfinale', 'platz56', VERLIERER, 5);
+  if ({{ sechserfeld | tojson }}) verbinde('viertelfinale', 'platz56', VERLIERER, 5);
   verbinde('halbfinale', 'platz3', VERLIERER, 5);
   verbinde('hf-verlierer', 'platz78', VERLIERER, 5);
   verbinde('hf-verlierer', 'platz56', SIEGER, -5);
