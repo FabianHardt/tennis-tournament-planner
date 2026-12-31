@@ -15,6 +15,7 @@ für Schweizer System und Freizeitmodus. Alle Änderungen werden mit **Speichern
 | **Turniername** | Name des Turniers (z. B. „Tennis Turnier 2026") |
 | **Willkommenstext** | Freitext für die Startseite; einfache HTML-Tags (`<br>`, `<b>`, `<i>`, `<a href=…>`) sind erlaubt |
 | **Termine auf der Startseite** | Eine Zeile je Termin im Format `TT.MM. HH:MM \| Text`, z. B. `16.08. 18:00 \| Siegerehrung & Grillen`. Die Uhrzeit darf fehlen. Erscheint auf Startseite und Anzeigetafel; die Finaltermine der Kategorien kommen automatisch dazu. Anders als der Willkommenstext **kein HTML** – der Text wird immer als Text ausgegeben. Eine Zeile, die nicht ins Format passt, erscheint als reiner Hinweis ohne Datum, statt verschluckt zu werden |
+| **Vereinslogo für Urkunden** | Freiwillig: PNG oder JPG mit höchstens 5 MB, am besten mit durchsichtigem oder weißem Hintergrund. Erscheint auf den [Urkunden](siegerehrung.md#urkunden) und gilt auch für das nächste Turnier. **Logo entfernen** nimmt es wieder heraus |
 
 ## Turnierzeitraum & Spielzeiten
 
@@ -69,6 +70,7 @@ Zeiten eintragen – diese haben Vorrang vor den Standardzeiten und steuern die 
 | **Plätze für Teilnehmer** (`court_visibility`) | ab wann Besucher und die Anzeigetafel einen Platz nennen: **Immer**, **Erst beim Aufruf** (Standard) oder **Nie**, siehe [unten](#wann-teilnehmer-platze-sehen) |
 | **Unentschieden erlauben** (`draws_allowed`) | Ergebnisse ohne Sieger lassen sich speichern (Standard an). Ausgeschaltet lehnt die App sie in allen Spielmodi mit einem Hinweis ab, siehe [Ergebnisse](ergebnisse.md#stolperfallen) |
 | **Spieler dürfen in mehreren Kategorien antreten** (`multiple_categories_allowed`) | Standard an. Ausgeschaltet nimmt die App niemanden in eine zweite Kategorie auf, siehe [Nur eine Kategorie je Person](spieler.md#nur-eine-kategorie-je-person) |
+| **Ruhmeshalle zeigen** (`ruhmeshalle_enabled`) | zeigt die Sieger früherer Turniere auf der Anzeigetafel und im Menü der Turnierleitung (Standard aus), siehe [Ruhmeshalle](turniere.md#ruhmeshalle) |
 
 Die **Anmeldefrist** (`registration_deadline`) gilt für alle Anmeldewege: Nach diesem Zeitpunkt
 verschwindet **Team anmelden**, und auch unter [Anmeldungen](anmeldungen.md) geht nichts mehr.

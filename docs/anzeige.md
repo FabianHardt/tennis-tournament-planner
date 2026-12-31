@@ -39,6 +39,8 @@ fetter Schrift und Häkchen.
       kommen nur noch Sieger, sobald es welche gibt.
     - **Termine:** die Spielzeit heute und die nächsten Termine aus der Konfiguration.
     - **Zahlen zum Turnier:** jeweils vier Kennzahlen, zum Beispiel Marathon-Match oder Tiebreaks.
+    - **Ruhmeshalle:** die Plätze 1 bis 3 einer Kategorie aus einem früheren Turnier, nur mit Nachnamen.
+      Sie erscheint nur, wenn sie eingeschaltet ist, siehe [Ruhmeshalle](turniere.md#ruhmeshalle).
 
 Passt etwas nicht auf eine Folie, geht es auf der nächsten weiter, zum Beispiel „1/2“. Den ganzen Tag
 zeigt die Tafel nicht, er steht im Spielplan am Handy.

@@ -3,6 +3,7 @@ from tennis import anmeldungen
 from tennis.extensions import db
 from tennis.einstellungen import (PLAETZE_STUFEN, einstellung, modus_aktiv, plaetze_stufe,
                                   setze_einstellung, spielzeiten)
+from tennis.export import logo
 from tennis.planung import vorgaben
 from tennis.zugriff import braucht
 
@@ -11,7 +12,7 @@ config_bp = Blueprint("config", __name__)
 #: Haken im Formular; ihre Vorgabe steht in `einstellungen.STANDARD_AUS`.
 SCHALTER = ("ko_enabled", "roundrobin_enabled", "swiss_enabled",
             "freizeit_enabled", "self_registration_enabled",
-            "draws_allowed", "multiple_categories_allowed")
+            "draws_allowed", "multiple_categories_allowed", "ruhmeshalle_enabled")
 
 #: Übrige Felder mit ihrer Vorgabe. Die Zeitplan-Vorgaben stehen in `planung.vorgaben`.
 FELDER = {
@@ -28,6 +29,17 @@ FELDER = {
     "tournament_daily_end_time": "18:00",
     "tournament_day_times": "[]",
 }
+
+
+def _uebernimm_logo():
+    datei = request.files.get("logo")
+    if datei and datei.filename:
+        try:
+            logo.speichere_logo(datei)
+        except ValueError as fehler:
+            flash(str(fehler), "error")
+    elif request.form.get("logo_entfernen") == "on":
+        logo.entferne_logo()
 
 
 def _nenne_mehrfach_gemeldete(hoechstens=10):
@@ -73,6 +85,7 @@ def config():
             if key == "tournament_courts":
                 wert = ", ".join(vorgaben.parse_courts(wert))
             setze_einstellung(key, wert)
+        _uebernimm_logo()
         db.session.commit()
         flash("Konfiguration gespeichert.", "success")
         if not modus_aktiv("multiple_categories_allowed"):
@@ -81,6 +94,7 @@ def config():
     return render_template(
         "config.html",
         court_visibility=plaetze_stufe(),
+        logo=logo.logo_base64(),
         **{key: modus_aktiv(key) for key in SCHALTER},
         **{**{key: einstellung(key, default) for key, default in FELDER.items()}, **spielzeiten()},
         **vorgaben.get_planungs_defaults(),

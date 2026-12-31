@@ -83,7 +83,8 @@ def test_jede_rolle_erreicht_genau_ihre_routen(app, rolle):
 
 @pytest.mark.parametrize("rolle", ["turnierleitung", "spielbetrieb", "anzeige"])
 def test_gesperrte_routen_aendern_nichts_und_erlaubte_seiten_oeffnen(app, client, tournament, rolle):
-    db.session.add_all([Setting(key="freizeit_enabled", value="true"), Match(
+    db.session.add_all([Setting(key="freizeit_enabled", value="true"),
+                        Setting(key="ruhmeshalle_enabled", value="true"), Match(
         round_no=1, division_id=tournament["division_id"],
         team1_id=tournament["teams"]["A1"], team2_id=tournament["teams"]["A2"])])
     db.session.commit()
@@ -93,7 +94,8 @@ def test_gesperrte_routen_aendern_nichts_und_erlaubte_seiten_oeffnen(app, client
     for methode, pfad in map(str.split, ROUTEN):
         endpunkt = adapter.match(pfad, method=methode)[0]
         if endpunkt in erlaubt:
-            if methode == "GET" and "/1/2" not in pfad and "auswahl" not in pfad and pfad != "/aenderungen/1":
+            if methode == "GET" and "/1/2" not in pfad and "auswahl" not in pfad \
+                    and pfad not in ("/aenderungen/1", "/export/urkunden.pdf"):
                 assert client.get(pfad).status_code in (200, 404), pfad
         elif endpunkt not in OEFFENTLICH:
             assert client.open(pfad, method=methode, data={"name": "x"}).status_code == 302, pfad
@@ -208,6 +210,7 @@ def test_unbekanntes_recht_faellt_sofort_auf(app):
     ("admin", None), ("turnierleitung", None), ("spielbetrieb", 3), ("anmeldung", 365), ("anzeige", 30)])
 def test_dauer_der_anmeldung(app, client, rolle, dauer):
     antwort = _anmelden(client, rolle)
+    # Nur im Ablaufdatum suchen: Die Signatur davor enthält manchmal zufällig „1970“.
     merker = [c for c in antwort.headers.getlist("Set-Cookie") if c.startswith("remember_token=") and "Expires=" in c
               and "1970" not in c.split("Expires=")[1]]
     if dauer is None:

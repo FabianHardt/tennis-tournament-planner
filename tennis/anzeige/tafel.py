@@ -7,7 +7,7 @@ from tennis.anzeige.texte import tag_label, WOCHENTAGE
 from tennis.models import Division, Group, KoSlot, Match, SwissMatch, Team
 from tennis.planung import vorgaben
 from tennis.routes.ko import KO_ROUND_NO, ko_reiter
-from tennis.wertung import endstand, tabellen
+from tennis.wertung import endstand, ruhmeshalle, tabellen
 
 SPIELE_JE_FOLIE = 4
 TEAMS_JE_FOLIE = 6
@@ -157,12 +157,16 @@ def _rund_ums_turnier(kategorien, daten, rund):
     finaltag = any(z["match"].round_no == KO_ROUND_NO["Finale"] and getattr(z["match"], "is_ko", False)
                    and z["tag"] == daten["heute"] for z in daten["alle_zeilen"])
     auswahl = sieger if sieger and finaltag else sieger + _termine(daten)
-    zahlen = [] if sieger and finaltag else _zahlen(daten["jetzt"])
-    anzahl = len(auswahl) + bool(zahlen)
+    # Aus jeder dieser Listen kommt je Runde nur eine Folie, sonst verdrängten sie die übrigen.
+    reihen = [] if sieger and finaltag else [r for r in (_zahlen(daten["jetzt"]), _ruhmeshalle()) if r]
+    anzahl = len(auswahl) + len(reihen)
     if not anzahl:
         return []
     runde, stelle = divmod(rund, anzahl)
-    return [auswahl[stelle] if stelle < len(auswahl) else zahlen[runde % len(zahlen)]]
+    if stelle < len(auswahl):
+        return [auswahl[stelle]]
+    reihe = reihen[stelle - len(auswahl)]
+    return [reihe[runde % len(reihe)]]
 
 
 def _sieger(kategorien):
@@ -174,6 +178,14 @@ def _sieger(kategorien):
             ergebnis += _seiten("sieger", "Sieger", podest, len(podest),
                                 kategorie=kategorie.name, farbe=kategorie.color)
     return ergebnis
+
+
+def _ruhmeshalle():
+    if not ruhmeshalle.eingeschaltet():
+        return []
+    return [folie for jahrgang in ruhmeshalle.jahrgaenge() for kategorie, podest in jahrgang.kategorien
+            for folie in _seiten("ruhmeshalle", "Ruhmeshalle", [{"platz": p, "team": namen} for p, namen in podest],
+                                 len(podest), kategorie=kategorie, info=jahrgang.titel)]
 
 
 def _termine(daten):

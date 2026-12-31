@@ -22,6 +22,7 @@ RECHTE = {
     "anzeigetafel": "Anzeigetafel zeigen",
     "durchsage": "Durchsagen an alle machen und beenden",
     "aenderungen": "Änderungsprotokoll sehen und Änderungen zurücknehmen",
+    "ruhmeshalle": "Sieger früherer Turniere sehen",
     "konfiguration": "Einstellungen und Hinweise zum Server",
     "turniere": "Turniere, Archiv und Löschfrist",
     "konten": "Konten anlegen, ändern und sperren",

@@ -57,7 +57,7 @@
 
     <div id="atz-slides">
       {% for f in folien %}
-      <section class="atz-slide" data-slide-type="{{ f.typ }}"{% if f.typ in ('sieger', 'termine', 'zahlen') %} data-rund{% endif %}>
+      <section class="atz-slide" data-slide-type="{{ f.typ }}"{% if f.typ in ('sieger', 'termine', 'zahlen', 'ruhmeshalle') %} data-rund{% endif %}>
         <div class="atz-titel">
           <h2>{{ f.titel }}</h2>
           {% if f.kategorie %}<span><span class="farbpunkt" style="--punkt: {{ f.farbe or 'var(--akzent)' }};"></span> {{ f.kategorie }}</span>{% endif %}
@@ -90,12 +90,12 @@
           {% endfor %}
         </div>
 
-        {% elif f.typ == 'sieger' %}
+        {% elif f.typ in ('sieger', 'ruhmeshalle') %}
         <ol class="atz-liste">
           {% for z in f.zeilen %}
           <li{% if z.platz == 1 %} class="atz-erster"{% endif %}>
             <b>{{ z.platz }}.</b>
-            <div>{{ z.team }}<small>{{ z.entschieden_durch }}</small></div>
+            <div>{{ z.team }}{% if z.entschieden_durch %}<small>{{ z.entschieden_durch }}</small>{% endif %}</div>
           </li>
           {% endfor %}
         </ol>

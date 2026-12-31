@@ -10,7 +10,7 @@ Jedes Konto hat genau eine Rolle:
 | Rolle | Darf |
 |---|---|
 | **Admin** | alles, auch Konten, Konfiguration und Turniere samt Archiv verwalten |
-| **Turnierleitung** | das Turnier durchführen: Kategorien, Spieler, Teams, Gruppen, Spielpläne, Termine, Ergebnisse, Plätze, Gebühren, Export und Anmeldungen, auch nach der Meldefrist |
+| **Turnierleitung** | das Turnier durchführen: Kategorien, Spieler, Teams, Gruppen, Spielpläne, Termine, Ergebnisse, Plätze, Gebühren, Export, Anmeldungen, auch nach der Meldefrist, und die [Ruhmeshalle](turniere.md#ruhmeshalle) |
 | **Spielbetrieb** | [Ergebnisse eintragen](ergebnisse.md) und korrigieren, [Spiele aufrufen](plaetze.md). Keine Auslosung, keine Termine, kein Löschen, keine Handynummern |
 | **Anmeldung** | Anmeldungen aufnehmen und bis zur Meldefrist ändern, siehe [Anmeldungen](anmeldungen.md) |
 | **Anzeige** | nur die [Anzeigetafel](anzeige.md) zeigen, für den Rechner am Beamer |

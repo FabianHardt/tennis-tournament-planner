@@ -15,6 +15,7 @@ EXPORT_SEITEN = [
     "/export/teilnehmerliste/pdf",
     "/export/siegerehrung",
     "/export/siegerehrung.pdf",
+    "/export/urkunden",
     "/export/aushang.pdf",
     "/spielleiterplan/pdf",
 ]

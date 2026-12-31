@@ -88,10 +88,10 @@ def test_sieger_slide_erst_wenn_platz_eins_feststeht(app, client, tournament):
 
 def test_termine_slide_zeigt_nur_was_noch_kommt(app, client, tournament):
     with app.app_context():
-        _db.session.add(Setting(key="tournament_start_date", value="2026-08-13"))
+        _db.session.add(Setting(key="tournament_start_date", value=f"{datetime.now().year}-08-13"))
         _db.session.add(Setting(
             key="startseite_termine",
-            value="01.01. 09:00 | Laengst vorbei\n31.12. 18:00 | Siegerehrung"))
+            value="01.01. 00:00 | Laengst vorbei\n31.12. 23:59 | Siegerehrung"))
         _db.session.commit()
 
     html = _tafel(client)

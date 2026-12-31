@@ -44,6 +44,13 @@ def team_display_name(team, division):
     return team.name or "–"
 
 
+def spieler(team, division):
+    """Alle Spieler eines Teams, im Einzel nur einer."""
+    if is_singles_division(division) and team.player1:
+        return [team.player1]
+    return [p for p in (team.player1, team.player2, team.player3) if p]
+
+
 #: Wochentage ausgeschrieben – "Sa" liest sich auf einem Beamer aus zehn Metern schlecht.
 WOCHENTAGE = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"]
 

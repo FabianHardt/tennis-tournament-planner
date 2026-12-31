@@ -6,6 +6,7 @@ Turnier oder für das Archiv, das ein Admin gerade ansieht (`g.archiv`). Reines 
 (`text()`) erfasst er nicht.
 """
 from collections import namedtuple
+from contextlib import contextmanager
 from datetime import date, datetime
 from functools import lru_cache
 
@@ -109,6 +110,17 @@ def waehle_ansicht():
         session.pop("archiv_id")
         return
     g.archiv = Archiv(turnier.id, turnier_name(turnier.id), turnier.geoeffnet_am is not None)
+
+
+@contextmanager
+def angesehen(nummer):
+    """Im Block gelten alle Abfragen für dieses Archiv, schreibgeschützt; None ist das aktuelle Turnier."""
+    vorher = angesehenes_archiv()
+    g.archiv = None if nummer is None else Archiv(nummer, turnier_name(nummer), False)
+    try:
+        yield
+    finally:
+        g.archiv = vorher
 
 
 def zeige_archiv(nummer):

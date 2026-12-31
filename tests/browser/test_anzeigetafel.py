@@ -8,6 +8,7 @@ from playwright.sync_api import expect
 from tennis.einstellungen import setze_einstellung
 from tennis.extensions import db as _db
 from tennis.models import Division, Group, Match, Player, Team
+from tests.test_ruhmeshalle import _archiv
 
 from . import pages
 from .conftest import befuellter_server
@@ -56,7 +57,11 @@ def _voller_tag(app):
                         m.satz1score1, m.satz1score2, m.satz2score1, m.satz2score2 = 6, 7, 7, 6
                         m.satz3score1, m.satz3score2, m.result_entered_at = 10, 8, jetzt
                 _db.session.add(m)
+        setze_einstellung("ruhmeshalle_enabled", "true")
         _db.session.commit()
+        _archiv("Muster-Cup der Tennisfreunde am See", 2025,
+                namen=("Oberhuber-Musterhausen-Beispielstein", "Hohenstein-Oberberg", "Dachs", "Elster"),
+                runden=((102, "Finale", 0, 1), (103, "Spiel um Platz 3", 2, 3)))
     return app
 
 
@@ -96,7 +101,7 @@ def test_nichts_ist_abgeschnitten(page, breite, hoehe, schrift):
         assert [typ for typ, raus in folien if raus] == []
         typen |= {typ for typ, _ in folien}
         assert page.evaluate("getComputedStyle(document.getElementById('atz-schirm')).height") == f"{hoehe}px"
-    assert {"jetzt", "ergebnisse", "tabelle", "endrunde", "zahlen"} <= typen
+    assert {"jetzt", "ergebnisse", "tabelle", "endrunde", "zahlen", "ruhmeshalle"} <= typen
 
 
 def test_auffrischen_wechselt_rund_ums_turnier_erst_nach_dem_zeigen(page):
