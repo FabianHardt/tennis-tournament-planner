@@ -138,6 +138,7 @@
     {% set platz3 = platz3_matches|first %}
     {% set platz56_matches = db_ko_matches|selectattr('round_no', 'equalto', 104)|list %}
     {% set platz56 = platz56_matches|first %}
+    {% set sechserfeld = vf_matches|length == 2 %}
     {% set platz78_matches = db_ko_matches|selectattr('round_no', 'equalto', 105)|list %}
     {% set platz78 = platz78_matches|first %}
     {% set platz9_matches = db_ko_matches|selectattr('round_no', 'equalto', 114)|list %}
@@ -153,11 +154,18 @@
 
     <div class="ko-spalte">
       {% call baum_runde('Halbfinale', 'halbfinale', hf_matches) %}
-        {% if not hf_matches and vf_matches|length >= 2 %}
+        {% if not hf_matches and freilose %}
+          {% for t in freilose %}{{ baum_platzhalter(tname(t), 'Sieger Viertelfinale ' ~ loop.index) }}{% endfor %}
+        {% elif not hf_matches and vf_matches|length >= 2 %}
           {% for i in range([vf_matches|length // 2, 4]|min) %}{{ baum_platzhalter('Sieger Viertelfinale', 'Sieger Viertelfinale') }}{% endfor %}
         {% endif %}
       {% endcall %}
 
+      {% if sechserfeld %}
+      <div class="ko-round">
+        {% call baum_platzspiel('Spiel um Platz 5/6') %}{% if platz56 %}{{ baum_spiel(platz56, 'platz56') }}{% else %}{{ baum_platzhalter('Verlierer Viertelfinale 1', 'Verlierer Viertelfinale 2') }}{% endif %}{% endcall %}
+      </div>
+      {% endif %}
       {% if hf_verlierer %}
         {{ baum_runde('Halbfinale um Platz 5–8', 'hf-verlierer', hf_verlierer) }}
       {% elif vf_matches|length >= 4 and not platz56 %}
@@ -170,14 +178,14 @@
       {% if platz13hf %}{{ baum_runde('Halbfinale um Platz 13–16', 'platz13-hf', platz13hf) }}{% endif %}
     </div>
 
-    {% if finale or platz3 or platz56 or platz78 or platz9 or platz11 or platz13 or platz15 %}
+    {% if finale or platz3 or (platz56 and not sechserfeld) or platz78 or platz9 or platz11 or platz13 or platz15 %}
     <div class="ko-spalte">
       <div class="ko-round">
         {% if finale %}{% call baum_platzspiel('Finale', match_placement(finale)) %}{{ baum_spiel(finale, 'finale', endspiel=true) }}{% endcall %}{% endif %}
         {% if platz3 %}{% call baum_platzspiel('Platz 3', match_placement(platz3)) %}{{ baum_spiel(platz3, 'platz3') }}{% endcall %}{% endif %}
       </div>
 
-      {% if platz56 or platz78 or hf_verlierer or platz9 or platz11 or platz13 or platz15 %}
+      {% if (platz56 and not sechserfeld) or platz78 or hf_verlierer or platz9 or platz11 or platz13 or platz15 %}
       <div class="ko-round">
         {% if platz56 %}
           {% call baum_platzspiel('Spiel um Platz 5/6', match_placement(platz56)) %}{{ baum_spiel(platz56, 'platz56') }}{% endcall %}
@@ -282,6 +290,7 @@ function drawConnectors() {
   const SIEGER = '#3ecfd4', VERLIERER = '#7388a8', PLATZ9 = '#7388a8';
   verbinde('achtelfinale', 'vf-verlierer', VERLIERER, 5);
   verbinde('viertelfinale', 'hf-verlierer', VERLIERER, 5);
+  if (boxen('viertelfinale').length === 2) verbinde('viertelfinale', 'platz56', VERLIERER, 5);
   verbinde('halbfinale', 'platz3', VERLIERER, 5);
   verbinde('hf-verlierer', 'platz78', VERLIERER, 5);
   verbinde('hf-verlierer', 'platz56', SIEGER, -5);
@@ -337,6 +346,8 @@ window.addEventListener('resize', drawConnectors);
       Tausche Teams oder setze andere Teams aus der Gruppenphase ein, um Spiel-Wiederholungen
       zu vermeiden. Ausgangspunkt bleibt die Standard-Überkreuz-Auslosung. Jedes Team darf in
       der ersten Runde nur einmal vorkommen.
+      {% if freilose %}Freilos im Viertelfinale: {% for t in freilose %}<strong>{{ tname(t) }}</strong>{% if not loop.last %} und {% endif %}{% endfor %}.
+      Setzt du eines dieser Teams ein, geht sein Freilos an das Team, das es ersetzt.{% endif %}
     </p>
     {% if not reassign_editable %}
       <div class="hinweis gesperrt">
@@ -454,7 +465,7 @@ window.addEventListener('resize', drawConnectors);
   {% else %}
   <p class="muted">Jeder gegen Jeden. Langer Satz bis 9, bei 8:8 Tie-Break.</p>
   {% for grp in plate34_grouped %}
-  {% if plate34_grouped | length > 1 %}<h3 class="ko-neben">{{ grp.label }}</h3>{% endif %}
+  {% if plate34_grouped | length > 1 %}<h3 class="ko-neben">{{ grp.label }}{% if grp.bereich %} – {{ bereich(grp.bereich) }}{% endif %}</h3>{% endif %}
   {% if grp.standings %}
   <table class="gruppen-stand rangliste">
     <thead><tr><th>Platz</th><th>Team</th><th>Punkte</th><th class="nur-desktop">Siege</th><th class="nur-desktop">Niederlagen</th><th>Spiele</th></tr></thead>

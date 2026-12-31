@@ -28,9 +28,30 @@ vollständig eingetragen ist.
 - Wie viele Teams je Gruppe weiterkommen, steuert die Einstellung **Weiter je Gruppe**
   (`ko_per_group`) der [Kategorie](../kategorien.md) (Standard 2, in Zweierschritten).
 - Die Erstrunde wird per **Überkreuz-Paarung** gebildet: Platz 1 einer Gruppe trifft auf
-  Platz 2 der Nachbargruppe usw. Dafür ist eine **gerade Gruppenanzahl** nötig.
+  Platz 2 der Nachbargruppe usw. Das geht mit **zwei, vier oder acht Gruppen**.
+- Mit **drei Gruppen** (und zwei Aufsteigern je Gruppe) gibt es ein [Feld mit sechs Teams](#drei-gruppen).
 - Der Rundenname der ersten Runde ergibt sich aus der Anzahl der Erstrundenspiele:
   2 → Halbfinale, 4 → Viertelfinale, 8 → Achtelfinale.
+
+### Drei Gruppen
+
+Aus drei Gruppen kommen sechs Teams in die Endrunde. Die **zwei besten Gruppensieger haben im Viertelfinale ein
+Freilos** und steigen im Halbfinale ein:
+
+| Runde | Spiele |
+|---|---|
+| **Viertelfinale** | 1: die Zweiten aus den Gruppen des zweitbesten und des drittbesten Siegers · 2: drittbester Gruppensieger gegen den Zweiten aus der Gruppe des besten |
+| **Halbfinale** | 1: bester Gruppensieger gegen Sieger Viertelfinale 1 · 2: zweitbester Gruppensieger gegen Sieger Viertelfinale 2 |
+| **Um die Plätze** | Finale, Spiel um Platz 3 und Spiel um Platz 5 (Verlierer der Viertelfinals) |
+
+Welcher Gruppensieger der bessere ist, entscheiden Punkte, dann Satz- und Spieldifferenz, jeweils **je Spiel**.
+So zählen auch verschieden große Gruppen gerecht. Kampflose Siege zählen bei den Differenzen nicht mit.
+
+Die Gruppendritten spielen jeder gegen jeden um Platz 7–9, die Vierten um 10–12 und so weiter. Jedes Team hat nach
+der Gruppenphase mindestens zwei Spiele, und Teams aus derselben Gruppe sehen sich frühestens in ihrem letzten Spiel
+wieder. Bei verschieden großen Gruppen kann beides in der Trostrunde anders sein.
+
+### Nächste Runden
 
 **Automatisches Weiterkommen** (jeweils nach vollständigem Eintragen einer Runde):
 
@@ -67,7 +88,9 @@ Für nicht qualifizierte Teams werden automatisch Platzierungsspiele erzeugt:
   und der Vierte einer Gruppe sehen sich so frühestens im letzten Spiel der Trostrunde wieder.
   Die Verlierer spielen genauso weiter, um die hinteren Plätze. So hat jedes Team in der Trostrunde gleich viele
   Spiele, und jeder Platz wird ausgespielt: bei acht Teams drei Runden mit je vier Spielen.
-- **Jeder-gegen-Jeden-Ersatz** (z. B. bei 3er-Gruppen), mit eigener Trostgruppen-Tabelle.
+- **Jeder gegen Jeden** bei 3er-Gruppen, verschieden großen Gruppen und immer bei drei Gruppen: Die Dritten spielen
+  unter sich, die Vierten unter sich und so weiter, mit eigener Tabelle und eigenen Plätzen. Wer dabei allein
+  übrig bliebe, spielt mit denen davor.
 
 Die Überschrift **Trostrunde** nennt die Plätze, um die es geht: bei 8 Teams in der
 Endrunde und 4 in der Trostrunde „Plätze 9–12". Bleiben danach noch Teams übrig, etwa die
@@ -124,7 +147,7 @@ Termin reserviert — mit der strukturellen Bezeichnung statt Namen, also „1. 
 „2. Gruppe B" in der ersten Runde und „Sieger Viertelfinale 1" in den späteren. Die Runden
 liegen hintereinander, innerhalb einer Runde wird parallel auf die Plätze verteilt; Plätze,
 die schon durch Spiele anderer Kategorien belegt sind, werden ausgelassen. Platzierungsspiele
-(alle Spiele um die Plätze 5 bis 16) kommen per Häkchen dazu: vier, wenn die Endrunde mit dem
+(alle Spiele um die Plätze 5 bis 16) kommen per Häkchen dazu: eins bei drei Gruppen, vier, wenn die Endrunde mit dem
 Viertelfinale beginnt, sechzehn beim Achtelfinale.
 
 Damit ist der [Ablaufplan](../spielleiterplan.md) schon vor dem ersten Ballwechsel
@@ -163,7 +186,7 @@ einzeln oder komplett löschbar.
 - **Gegner tauschen:** über **Ändern / Tauschen** an jedem offenen Spiel, auch in späteren Runden und in der
   Trostrunde. Die App schlägt passende Tausche vor, siehe [Gegner tauschen](../zeitplan.md#gegner-tauschen).
 - **Andere Teams einsetzen:** unter **Manuelle Anpassung (1. Runde)**, solange in der Endrunde noch kein
-  Ergebnis steht.
+  Ergebnis steht. Setzt du dabei ein Team mit Freilos ein, geht das Freilos an das Team, das es ersetzt.
 
 ## Stolperfallen
 
@@ -186,5 +209,7 @@ einzeln oder komplett löschbar.
 - Nächste Runden erscheinen erst, wenn **alle** Spiele der Vorrunde ein eindeutiges (nicht
   unentschiedenes) Ergebnis haben. Ändert sich danach ein Sieger, passt die App sie an, siehe
   [Sieger nachträglich ändern](../ergebnisse.md#sieger-nachtraglich-andern).
-- Voraussetzung ist eine passende (gerade) Gruppenanzahl; sonst wird keine Überkreuz-KO
-  gebildet.
+- Eine Endrunde gibt es nur mit zwei, drei, vier oder acht Gruppen. Sonst nennt die Meldung die Kategorie unter
+  „ohne Tableau übersprungen“.
+- Hat genau eine Gruppe ein Team mehr als die anderen, zum Beispiel 5 und 4 Teams, bleibt der Fünfte nach der Gruppenphase
+  ohne Spiel und ohne Platz. Betroffen sind zwei und vier Gruppen, wenn alle mindestens vier Teams haben.

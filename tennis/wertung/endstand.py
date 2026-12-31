@@ -12,6 +12,8 @@ from tennis.wertung.phasen import (
     ko_anzeige_name,
     NACH_GRUPPENPHASE_AB,
     platzierungsbereiche,
+    trostgruppe_nr,
+    trostgruppen_bereiche,
     RESTPLAETZE_AB,
 )
 from tennis.wertung.tabellen import compute_standings
@@ -95,12 +97,16 @@ def endplatzierungen(division, mit_verein=True):
     # Trostgruppe und Restplätze sind eigene kleine Meisterschaften – ihre Tabelle liefert
     # die Reihenfolge, angehängt hinter dem Feld davor.
     bereiche = platzierungsbereiche(division.id)
-    for name, partie, spiele in (
-        ("trost", "Trostrunde", [m for m in entscheidungen if ist_trostgruppe(m)]),
-        ("rest", "Jeder gegen Jeden", [m for m in entscheidungen
-                                       if m.round_no >= RESTPLAETZE_AB]),
-    ):
-        if not spiele or name not in bereiche:
+    trostspiele = [m for m in entscheidungen if ist_trostgruppe(m)]
+    runden = [(beginn, "Trostrunde", [m for m in trostspiele if trostgruppe_nr(m) == nr])
+              for nr, (beginn, _letzter) in trostgruppen_bereiche(division.id).items()]
+    if not runden and "trost" in bereiche:
+        runden = [(bereiche["trost"][0], "Trostrunde", trostspiele)]
+    if "rest" in bereiche:
+        runden.append((bereiche["rest"][0], "Jeder gegen Jeden",
+                       [m for m in entscheidungen if m.round_no >= RESTPLAETZE_AB]))
+    for beginn, partie, spiele in runden:
+        if not spiele:
             continue
         # Solange noch eine Partie aussteht, ist die Reihenfolge nur der Zwischenstand.
         entschieden = [determine_winner(m, division.scoring_format)["winner"] is not None
@@ -113,7 +119,7 @@ def endplatzierungen(division, mit_verein=True):
                                     team_ids=list(team_ids), matches=spiele)
         for i, zeile in enumerate(tabelle):
             team = db.session.get(Team, zeile.team_id)
-            _eintragen(bereiche[name][0] + i, team, partie,
+            _eintragen(beginn + i, team, partie,
                        f"{zeile.points} Pkt., {zeile.sets_for}:{zeile.sets_against} Spiele",
                        vorlaeufig=offen)
 

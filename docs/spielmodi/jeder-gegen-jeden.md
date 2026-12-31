@@ -63,7 +63,7 @@ Die App spielt dafür alle Ausgänge der offenen Gruppenspiele durch. Unter „M
 - Der Satz erscheint erst, wenn in der Gruppe höchstens acht Spiele offen sind (fünf, wenn
   Unentschieden erlaubt ist).
 - Er fehlt, wenn der Spielplan der Gruppe unvollständig ist oder aus den Gruppen keine Endrunde
-  entstehen kann, etwa bei ungerader Gruppenzahl.
+  entstehen kann, etwa bei fünf Gruppen.
 - Sind Termine der Endrunde [reserviert](ko.md#termine-der-ko-phase), folgt der voraussichtliche
   Weg ins Finale. Den Platz nennt er nicht, weil er sich noch ändern kann.
 

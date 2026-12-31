@@ -106,7 +106,7 @@ def test_placement_matches_only_on_request(app):
     assert mit[len(ohne):] == ["Platz5-HF1", "Platz5-HF2", "Spiel um Platz 5", "Spiel um Platz 7"]
 
 
-@pytest.mark.parametrize("n_groups", [1, 3])
+@pytest.mark.parametrize("n_groups", [1, 5])
 def test_odd_or_single_group_yields_no_plan(app, n_groups):
     with app.app_context():
         div = _division_mit_gruppen(n_groups)
