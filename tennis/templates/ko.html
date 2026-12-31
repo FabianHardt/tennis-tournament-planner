@@ -73,6 +73,10 @@
         9. / 10. Platz
     {%- elif match.round_no == 115 -%}
         11. / 12. Platz
+    {%- elif match.round_no == 118 -%}
+        13. / 14. Platz
+    {%- elif match.round_no == 119 -%}
+        15. / 16. Platz
     {%- else -%}
         –
     {%- endif -%}
@@ -127,6 +131,7 @@
     {% set hf_matches = db_ko_matches|selectattr('round_no', 'equalto', 101)|list %}
     {% set hf_verlierer = db_ko_matches|selectattr('round_no', 'in', (106, 107))|sort(attribute='round_no') %}
     {% set platz9hf = db_ko_matches|selectattr('round_no', 'in', (112, 113))|sort(attribute='round_no') %}
+    {% set platz13hf = db_ko_matches|selectattr('round_no', 'in', (116, 117))|sort(attribute='round_no') %}
     {% set finale_matches = db_ko_matches|selectattr('round_no', 'equalto', 102)|list %}
     {% set finale = finale_matches|first %}
     {% set platz3_matches = db_ko_matches|selectattr('round_no', 'equalto', 103)|list %}
@@ -139,6 +144,8 @@
     {% set platz9 = platz9_matches|first %}
     {% set platz11_matches = db_ko_matches|selectattr('round_no', 'equalto', 115)|list %}
     {% set platz11 = platz11_matches|first %}
+    {% set platz13 = db_ko_matches|selectattr('round_no', 'equalto', 118)|first %}
+    {% set platz15 = db_ko_matches|selectattr('round_no', 'equalto', 119)|first %}
 
     {% if af_matches %}{{ baum_runde('Achtelfinale', 'achtelfinale', af_matches) }}{% endif %}
     {% if vf_matches %}{{ baum_runde('Viertelfinale', 'viertelfinale', vf_matches) }}{% endif %}
@@ -160,16 +167,17 @@
       {% endif %}
 
       {% if platz9hf %}{{ baum_runde('Halbfinale um Platz 9–12', 'platz9-hf', platz9hf) }}{% endif %}
+      {% if platz13hf %}{{ baum_runde('Halbfinale um Platz 13–16', 'platz13-hf', platz13hf) }}{% endif %}
     </div>
 
-    {% if finale or platz3 or platz56 or platz78 or platz9 or platz11 %}
+    {% if finale or platz3 or platz56 or platz78 or platz9 or platz11 or platz13 or platz15 %}
     <div class="ko-spalte">
       <div class="ko-round">
         {% if finale %}{% call baum_platzspiel('Finale', match_placement(finale)) %}{{ baum_spiel(finale, 'finale', endspiel=true) }}{% endcall %}{% endif %}
         {% if platz3 %}{% call baum_platzspiel('Platz 3', match_placement(platz3)) %}{{ baum_spiel(platz3, 'platz3') }}{% endcall %}{% endif %}
       </div>
 
-      {% if platz56 or platz78 or hf_verlierer %}
+      {% if platz56 or platz78 or hf_verlierer or platz9 or platz11 or platz13 or platz15 %}
       <div class="ko-round">
         {% if platz56 %}
           {% call baum_platzspiel('Spiel um Platz 5/6', match_placement(platz56)) %}{{ baum_spiel(platz56, 'platz56') }}{% endcall %}
@@ -183,6 +191,8 @@
         {% endif %}
         {% if platz9 %}{% call baum_platzspiel('Spiel um Platz 9') %}{{ baum_spiel(platz9, 'platz9') }}{% endcall %}{% endif %}
         {% if platz11 %}{% call baum_platzspiel('Spiel um Platz 11') %}{{ baum_spiel(platz11, 'platz11') }}{% endcall %}{% endif %}
+        {% if platz13 %}{% call baum_platzspiel('Spiel um Platz 13') %}{{ baum_spiel(platz13, 'platz13') }}{% endcall %}{% endif %}
+        {% if platz15 %}{% call baum_platzspiel('Spiel um Platz 15') %}{{ baum_spiel(platz15, 'platz15') }}{% endcall %}{% endif %}
       </div>
       {% endif %}
     </div>
@@ -275,7 +285,8 @@ function drawConnectors() {
   verbinde('halbfinale', 'platz3', VERLIERER, 5);
   verbinde('hf-verlierer', 'platz78', VERLIERER, 5);
   verbinde('hf-verlierer', 'platz56', SIEGER, -5);
-  verbinde('vf-verlierer', 'platz9-hf', PLATZ9, 0);
+  verbinde('vf-verlierer', 'platz13-hf', VERLIERER, 5);
+  verbinde('vf-verlierer', 'platz9-hf', PLATZ9, -5);
   verbinde('achtelfinale', 'viertelfinale', SIEGER, -5);
   verbinde('viertelfinale', 'halbfinale', SIEGER, -5);
   verbinde('halbfinale', 'finale', SIEGER, -5);

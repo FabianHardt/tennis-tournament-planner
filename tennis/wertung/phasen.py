@@ -28,6 +28,8 @@ KO_ANZEIGE_NAMEN = {
     111: "Viertelfinale der Verlierer",
     112: "Halbfinale um Platz 9–12",
     113: "Halbfinale um Platz 9–12",
+    116: "Halbfinale um Platz 13–16",
+    117: "Halbfinale um Platz 13–16",
 }
 
 

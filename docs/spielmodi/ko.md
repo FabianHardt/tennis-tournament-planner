@@ -39,7 +39,8 @@ vollständig eingetragen ist.
 - Viertelfinale → Halbfinale (Sieger) + Verlierer-Halbfinale für Plätze 5–8 (Verlierer)
 - Halbfinale → Finale (Sieger) und Spiel um Platz 3 (Verlierer)
 - Finale + Platz 3 fertig → Spiel um Platz 5 und Platz 7
-- Bei 8 Gruppen zusätzlich eine komplette Verliererschiene für die Plätze 9–12
+- Bei 8 Gruppen zusätzlich eine komplette Verliererschiene für die Plätze 9–16, so hat jedes Team der Endrunde
+  gleich viele Spiele
 
 !!! note "Warum über Kreuz?"
     Wer schon in der Gruppe gegeneinander gespielt hat, soll sich möglichst spät
@@ -82,7 +83,7 @@ speichern**.
 - **Turnierbaum** (Desktop) mit Verbindungslinien; noch offene Paarungen erscheinen als
   gestrichelte Platzhalter (z. B. „Sieger Halbfinale 1").
 - **Mobile Tab-Ansicht** mit Reitern (Achtelfinale, Viertelfinale, Halbfinale, Finale,
-  Platz 5–8, Platz 9–12). An
+  Platz 5–8, Platz 9–12, Platz 13–16). An
   jedem Spiel stehen Wochentag, Uhrzeit und – sofern freigegeben – der Platz.
 - Kasten **Endgültige Platzierungen**; ein Platz erscheint erst,
   wenn er feststeht.
@@ -123,8 +124,8 @@ Termin reserviert — mit der strukturellen Bezeichnung statt Namen, also „1. 
 „2. Gruppe B" in der ersten Runde und „Sieger Viertelfinale 1" in den späteren. Die Runden
 liegen hintereinander, innerhalb einer Runde wird parallel auf die Plätze verteilt; Plätze,
 die schon durch Spiele anderer Kategorien belegt sind, werden ausgelassen. Platzierungsspiele
-(alle Spiele um die Plätze 5 bis 12) kommen per Häkchen dazu: vier, wenn die Endrunde mit dem
-Viertelfinale beginnt, zwölf beim Achtelfinale.
+(alle Spiele um die Plätze 5 bis 16) kommen per Häkchen dazu: vier, wenn die Endrunde mit dem
+Viertelfinale beginnt, sechzehn beim Achtelfinale.
 
 Damit ist der [Ablaufplan](../spielleiterplan.md) schon vor dem ersten Ballwechsel
 vollständig: reservierte Termine erscheinen dort als Platzhalter, und Teilnehmer können

@@ -86,6 +86,10 @@ KO_ROUND_NO = {
     "Platz9-HF2": 113,
     "Spiel um Platz 9": 114,
     "Spiel um Platz 11": 115,
+    "Platz13-HF1": 116,
+    "Platz13-HF2": 117,
+    "Spiel um Platz 13": 118,
+    "Spiel um Platz 15": 119,
 }
 
 #: Runden, die erst nach dem Halbfinale gespielt werden können, weil ihre Teilnehmer
@@ -107,8 +111,9 @@ KO_WELLEN_REIHENFOLGE = [
     ("Halbfinale",),
     ("Finale",),
     ("Spiel um Platz 3",),
-    ("Platz5-HF1", "Platz5-HF2", "Platz9-HF1", "Platz9-HF2"),
-    ("Spiel um Platz 5", "Spiel um Platz 7", "Spiel um Platz 9", "Spiel um Platz 11"),
+    ("Platz5-HF1", "Platz5-HF2", "Platz9-HF1", "Platz9-HF2", "Platz13-HF1", "Platz13-HF2"),
+    ("Spiel um Platz 5", "Spiel um Platz 7", "Spiel um Platz 9", "Spiel um Platz 11",
+     "Spiel um Platz 13", "Spiel um Platz 15"),
 ]
 
 
@@ -185,13 +190,14 @@ def ko_bracket_plan(division, mit_platzierung=False):
 #: Interne Bezeichnungen, die so nicht auf einer Spielerseite stehen sollen.
 _KO_LESBAR = (("Platz5-HF", "Halbfinale Platz 5–8, Spiel "),
               ("Platz9-HF", "Halbfinale Platz 9–12, Spiel "),
+              ("Platz13-HF", "Halbfinale Platz 13–16, Spiel "),
               ("Verlierer-VF ", "Viertelfinale der Verlierer "))
 
 #: Reiter der Handy-Ansicht: (Titel, Runden der Hauptrunde, Platzierungsrunden)
 _KO_REITER = (("Achtelfinale", (99,), ()),
               ("Viertelfinale", (100,), (108, 109, 110, 111)),
-              ("Halbfinale", (101,), (106, 107, 112, 113)),
-              ("Finale", (102,), (103, 104, 105, 114, 115)))
+              ("Halbfinale", (101,), (106, 107, 112, 113, 116, 117)),
+              ("Finale", (102,), (103, 104, 105, 114, 115, 118, 119)))
 
 
 def _lesbar(text):
@@ -270,6 +276,10 @@ def _platzierungsspiele(round_base):
             spiel("Platz9-HF2", "Sieger Verlierer-VF 2", "Sieger Verlierer-VF 4"),
             spiel("Spiel um Platz 9", "Sieger Platz9-HF1", "Sieger Platz9-HF2"),
             spiel("Spiel um Platz 11", "Verlierer Platz9-HF1", "Verlierer Platz9-HF2"),
+            spiel("Platz13-HF1", "Verlierer Verlierer-VF 1", "Verlierer Verlierer-VF 3"),
+            spiel("Platz13-HF2", "Verlierer Verlierer-VF 2", "Verlierer Verlierer-VF 4"),
+            spiel("Spiel um Platz 13", "Sieger Platz13-HF1", "Sieger Platz13-HF2"),
+            spiel("Spiel um Platz 15", "Verlierer Platz13-HF1", "Verlierer Platz13-HF2"),
         ]
     return spiele
 
@@ -1101,7 +1111,7 @@ def lege_endrunde_fort(division_id):
 
             db.session.commit()
 
-    # Step 1.5: Wenn alle Verlierer-VF abgeschlossen -> Platz9-HF erzeugen
+    # Step 1.5: Wenn alle Verlierer-VF abgeschlossen -> Platz9-HF und Platz13-HF erzeugen
     verlvf_matches = Match.query.filter(
         Match.is_ko == True, Match.division_id == division_id,
         Match.round_no >= 108, Match.round_no <= 111,
@@ -1110,19 +1120,15 @@ def lege_endrunde_fort(division_id):
         platz9hf_exists = Match.query.filter_by(is_ko=True, round_no=112, division_id=division_id).count() > 0
         pairs = _pairs_or_warn(verlvf_matches, scoring_format, "Verlierer-Viertelfinale")
         if not platz9hf_exists and pairs:
-            vvf_winners = [w for w, l in pairs]
-            db.session.add(Match(
-                round_no=112, is_ko=True,
-                team1_id=vvf_winners[0].id, team2_id=vvf_winners[2].id,
-                round_label="Platz9-HF1",
-                division_id=division_id,
-            ))
-            db.session.add(Match(
-                round_no=113, is_ko=True,
-                team1_id=vvf_winners[1].id, team2_id=vvf_winners[3].id,
-                round_label="Platz9-HF2",
-                division_id=division_id,
-            ))
+            for platz, seite, erste_runde in ((9, 0, 112), (13, 1, 116)):
+                teams = [paar[seite] for paar in pairs]
+                for i in range(2):
+                    db.session.add(Match(
+                        round_no=erste_runde + i, is_ko=True,
+                        team1_id=teams[i].id, team2_id=teams[i + 2].id,
+                        round_label=f"Platz{platz}-HF{i + 1}",
+                        division_id=division_id,
+                    ))
             db.session.commit()
 
     # Step 2: Wenn alle Halbfinale abgeschlossen -> Finale UND Platz 3 parallel erzeugen
@@ -1180,28 +1186,25 @@ def lege_endrunde_fort(division_id):
 
                 db.session.commit()
 
-    # Step 4: Platz9-HF abgeschlossen -> Platz 9 und 11 erzeugen
-    platz9hf1 = Match.query.filter_by(is_ko=True, round_no=112, division_id=division_id).first()
-    platz9hf2 = Match.query.filter_by(is_ko=True, round_no=113, division_id=division_id).first()
-    if platz9hf1 and platz9hf2 and platz9hf1.is_completed and platz9hf2.is_completed:
-        platz9_exists = Match.query.filter_by(is_ko=True, round_no=114, division_id=division_id).count() > 0
-        if not platz9_exists:
-            pairs = _pairs_or_warn([platz9hf1, platz9hf2], scoring_format, "Platz9-Halbfinale")
-            if pairs:
-                (p9hf1_winner, p9hf1_loser), (p9hf2_winner, p9hf2_loser) = pairs
-                db.session.add(Match(
-                    round_no=114, is_ko=True,
-                    team1_id=p9hf1_winner.id, team2_id=p9hf2_winner.id,
-                    round_label="Spiel um Platz 9",
-                    division_id=division_id,
-                ))
-                db.session.add(Match(
-                    round_no=115, is_ko=True,
-                    team1_id=p9hf1_loser.id, team2_id=p9hf2_loser.id,
-                    round_label="Spiel um Platz 11",
-                    division_id=division_id,
-                ))
-                db.session.commit()
+    # Step 4: Platz9-HF bzw. Platz13-HF abgeschlossen -> die beiden Spiele um die Plätze erzeugen
+    for platz, halbfinals, spiel_um in ((9, (112, 113), 114), (13, (116, 117), 118)):
+        hf = Match.query.filter(Match.is_ko, Match.division_id == division_id,
+                                Match.round_no.in_(halbfinals)).order_by(Match.round_no).all()
+        if len(hf) != 2 or not all(m.is_completed for m in hf):
+            continue
+        if Match.query.filter_by(is_ko=True, round_no=spiel_um, division_id=division_id).count():
+            continue
+        pairs = _pairs_or_warn(hf, scoring_format, f"Platz{platz}-Halbfinale")
+        if not pairs:
+            continue
+        for i, (eins, zwei) in enumerate(zip(*pairs)):
+            db.session.add(Match(
+                round_no=spiel_um + i, is_ko=True,
+                team1_id=eins.id, team2_id=zwei.id,
+                round_label=f"Spiel um Platz {platz + 2 * i}",
+                division_id=division_id,
+            ))
+        db.session.commit()
 
     return _mit_termin_hinweis("", _adoptiere_reservierte_termine(division_id))
 

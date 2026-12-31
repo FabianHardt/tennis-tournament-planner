@@ -13,9 +13,9 @@ from tennis.wertung.phasen import NACH_GRUPPENPHASE_AB, ko_anzeige_name, trost_f
 #: KO-Runden, deren Spiele eigene Nummern tragen, und die Runde, die auf jede folgt. Spiele um
 #: einen Platz fehlen: Dort steht mit den Teams auch fest, worum es geht.
 _KO_RUNDE = {99: 99, 100: 100, 101: 101, 106: 106, 107: 106, 108: 108, 109: 108, 110: 108, 111: 108,
-             112: 112, 113: 112}
+             112: 112, 113: 112, 116: 116, 117: 116}
 _KO_DANACH = {99: (100, 108, 109, 110, 111), 100: (101, 106, 107), 101: (102, 103), 106: (104, 105),
-              108: (112, 113), 112: (114, 115)}
+              108: (112, 113, 116, 117), 112: (114, 115), 116: (118, 119)}
 
 
 def runde(spiel):
