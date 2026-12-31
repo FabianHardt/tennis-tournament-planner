@@ -110,6 +110,20 @@ def platzierungsbereiche(division_id):
     return bereiche
 
 
+def trost_feld(spiel):
+    """(Position in der Runde, erste Position des Feldes, Spiele im Feld) in der Trostrunde über Kreuz.
+
+    Nach jeder Runde teilt sich ein Feld: Seine Sieger spielen in der nächsten Runde auf der
+    vorderen Hälfte der Positionen um die besseren Plätze, seine Verlierer auf der hinteren.
+    """
+    treffer = re.match(r"^Platzierung R\d+\s*[–-]\s*(\d+)", spiel.round_label or "")
+    position = int(treffer.group(1)) - 1 if treffer else 0
+    division_id = getattr(spiel, "division_id", None)
+    erste_runde = Match.query.filter_by(division_id=division_id, round_no=201).count() if division_id else 0
+    groesse = max(erste_runde >> (spiel.round_no - 201), 2)
+    return position, position // groesse * groesse, groesse
+
+
 def trostrunde_anzeige_name(match, ab_rang=None):
     """Lesbarer Name eines Spiels der Trostrunde (round_no 200+).
 
@@ -137,11 +151,9 @@ def trostrunde_anzeige_name(match, ab_rang=None):
             name += f" – Spiel {runde.group(2)}"
         if not ab_rang:
             return name
-        spiele = 2
-        if getattr(match, "division_id", None):
-            spiele = max(2, Match.query.filter_by(division_id=match.division_id,
-                                                  round_no=match.round_no).count())
-        return f"{name} (um Platz {ab_rang}–{ab_rang + 2 * spiele - 1})"
+        _position, beginn, groesse = trost_feld(match)
+        erster = ab_rang + 2 * beginn
+        return f"{name} (um Platz {erster}–{erster + 2 * groesse - 1})"
 
     if label.startswith("Platzierung Finale"):
         return (f"Trostrunde – Spiel um Platz {ab_rang}" if ab_rang

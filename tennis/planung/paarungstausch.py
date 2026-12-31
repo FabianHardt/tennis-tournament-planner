@@ -8,7 +8,7 @@ from sqlalchemy import or_
 from tennis.models import FreizeitMatch, Match, SwissMatch
 from tennis.planung import spieltermine, tauschvorschlaege
 from tennis.planung.terminpruefung import Pruefung, _ist_gruppenspiel, bezeichnung
-from tennis.wertung.phasen import NACH_GRUPPENPHASE_AB, ko_anzeige_name, trostrunde_anzeige_name
+from tennis.wertung.phasen import NACH_GRUPPENPHASE_AB, ko_anzeige_name, trost_feld, trostrunde_anzeige_name
 
 #: KO-Runden, deren Spiele eigene Nummern tragen, und die Runde, die auf jede folgt. Spiele um
 #: einen Platz fehlen: Dort steht mit den Teams auch fest, worum es geht.
@@ -28,7 +28,10 @@ def runde(spiel):
         return None
     if spiel.is_ko:
         return _KO_RUNDE.get(spiel.round_no)
-    return spiel.round_no if (spiel.round_label or "").startswith("Platzierung R") else None
+    if not (spiel.round_label or "").startswith("Platzierung R"):
+        return None
+    # Sieger und Verlierer spielen um verschiedene Plätze.
+    return spiel.round_no, trost_feld(spiel)[1]
 
 
 def folgerunde(spiel):
@@ -130,7 +133,7 @@ class Paarungen:
     def _naechste_runde_steht(self):
         if not isinstance(self.spiel, Match) or self.runde is None:
             return False
-        danach = _KO_DANACH[self.runde] if self.spiel.is_ko else (self.runde + 1,)
+        danach = _KO_DANACH[self.runde] if self.spiel.is_ko else (self.spiel.round_no + 1,)
         return any(m.round_no in danach and self._ist_ko(m) == self.spiel.is_ko for m in self._alle)
 
     def tausch(self, seite, anderes, andere_seite):

@@ -4,7 +4,7 @@ import hashlib
 from tennis.extensions import db
 from tennis.models import KoSlot, Match
 from tennis.planung import paarungstausch, terminpruefung
-from tennis.wertung import ergebnisse
+from tennis.wertung import ergebnisse, phasen
 
 #: Wohin die Sieger einer Runde kommen; die Verlierer spielen in den übrigen Spielen der nächsten.
 _SIEGER_NACH = {99: (100,), 100: (101,), 101: (102,), 106: (104,), 108: (112, 113), 112: (114,)}
@@ -20,10 +20,12 @@ def merke_sieger(spiele):
     return {m: _entschieden(m) for m in spiele}
 
 
-def _nimmt_sieger_auf(folgespiel, spiel):
+def _sieger_ziele(spiel, danach):
+    """Die Spiele aus `danach`, in denen die Sieger der Runde stehen."""
     if spiel.is_ko:
-        return folgespiel.round_no in _SIEGER_NACH[paarungstausch.runde(spiel)]
-    return not (folgespiel.round_label or "").startswith(("Spiel um Platz", "Platzierung Verlierer"))
+        return [m for m in danach if m.round_no in _SIEGER_NACH[paarungstausch.runde(spiel)]]
+    _position, beginn, groesse = phasen.trost_feld(spiel)
+    return sorted(danach, key=lambda m: m.id)[beginn:beginn + groesse // 2]
 
 
 class Korrektur:
@@ -65,7 +67,7 @@ class Korrektur:
     def _tausche(self, spiel, neu, danach):
         """Ob sich dadurch etwas ändert."""
         sieger, verlierer = neu
-        im_ziel = {t for m in danach if _nimmt_sieger_auf(m, spiel)
+        im_ziel = {t for m in _sieger_ziele(spiel, danach)
                    for t in self._seiten.get(m, paarungstausch.seiten(m))}
         if sieger in im_ziel:
             return False

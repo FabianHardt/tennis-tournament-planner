@@ -158,16 +158,15 @@ class Verteilung:
                                                    and s.trost and s.round_no == 201])
 
     def _lade_spaetere_trostrunden(self, division, runde):
-        while len(runde) > 1:
-            # Aus zwei Spielen werden Endspiel und Spiel der Verlierer, sonst halbiert sich das Feld.
-            letzte = len(runde) == 2
+        # Alle spielen weiter, bis jeder Platz ausgespielt ist, siehe `ko._naechste_trostrunde()`.
+        feld = len(runde)
+        while feld > 1 and feld % 2 == 0:
             nr = runde[0].round_no + 1
-            naechste = [_Spiel(division.id, f"Trostrunde, Runde {nr - 200}", nr, vorher=list(runde))
-                        for _ in range(2 if letzte else len(runde) // 2)]
+            naechste = [_Spiel(division.id, f"Trostrunde, Runde {nr - 200}", nr, vorher=list(runde)) for _ in runde]
             for s in runde:
                 s.danach += naechste
             self.spiele += naechste
-            runde = [] if letzte else naechste
+            runde, feld = naechste, feld // 2
 
     def _lade_belegung(self):
         eigene = [s.match for s in self.spiele if s.match]
@@ -286,10 +285,12 @@ class Verteilung:
             kosten += getrennt * max(0, len({self.zeit[s] for s in spiele if s in self.zeit}) - 1)
         kosten += VERTAUSCHTE_TROSTRUNDE * sum(
             self.zeit[a] > self.zeit[b] for a, b in self._trostfolge if a in self.zeit and b in self.zeit)
+        ohne_abzug = 2 * self.schritt
         for s, t in self.zeit.items():
             for v in s.vorher:
-                if v in self.zeit and self.zeit[v].date() == t.date():
-                    kosten += WARTEZEIT * max(0, (t - self.zeit[v]) / self.schritt - 2) ** 2
+                davor = self.zeit.get(v)
+                if davor and t - davor > ohne_abzug and davor.date() == t.date():
+                    kosten += WARTEZEIT * ((t - davor) / self.schritt - 2) ** 2
         return kosten
 
     def _einsetzen(self, s):
@@ -330,7 +331,8 @@ class Verteilung:
 
         trost = [s for s in self.spiele if s.trost]
         self._trostfolge = [(a, b) for a in trost for b in trost
-                            if (a.division_id, a.round_no // 10) == (b.division_id, b.round_no // 10)
+                            if a not in b.vorher
+                            and (a.division_id, a.round_no // 10) == (b.division_id, b.round_no // 10)
                             and a.round_no < b.round_no]
 
         def tiefe(s):
@@ -364,6 +366,8 @@ class Verteilung:
                 self._versuche(paar, [[t] * len(paar) for t in paar[0].zeiten if all(t in s.zeiten for s in paar)])
             for i, a in enumerate(beweglich):
                 for b in beweglich[i + 1:]:
+                    if a.spaetere_runde and b.spaetere_runde and (a.division_id, a.label) == (b.division_id, b.label):
+                        continue  # noch ohne Teams, also austauschbar
                     ta, tb = self.zeit[a], self.zeit[b]
                     if ta != tb and tb in a.zeiten and ta in b.zeiten:
                         self._versuche([a, b], [[tb, ta]])
