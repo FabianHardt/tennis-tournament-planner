@@ -81,14 +81,17 @@ jobs:
         with:
           path: abdeckung.json
           key: abdeckung-${{ steps.basis.outputs.sha }}
-      - name: Abdeckung von main messen
+      # Ein roter Test in main darf den PR nicht aufhalten, der ihn repariert.
+      - id: messung
+        name: Abdeckung von main messen
         if: github.event_name == 'pull_request' && steps.gemerkt.outputs.cache-hit != 'true'
+        continue-on-error: true
         run: |
           git worktree add --detach "$RUNNER_TEMP/basis" HEAD^1
           cd "$RUNNER_TEMP/basis"
           pytest -q -n 4 --dist loadgroup --disable-warnings --cov --cov-config="$GITHUB_WORKSPACE/.coveragerc" --cov-report=json:"$GITHUB_WORKSPACE/abdeckung.json"
       - name: Nachgemessene Abdeckung von main merken
-        if: github.event_name == 'pull_request' && steps.gemerkt.outputs.cache-hit != 'true'
+        if: github.event_name == 'pull_request' && steps.messung.outcome == 'success'
         uses: actions/cache/save@v6
         with:
           path: abdeckung.json

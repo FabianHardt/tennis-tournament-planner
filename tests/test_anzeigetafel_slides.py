@@ -87,11 +87,11 @@ def test_sieger_slide_erst_wenn_platz_eins_feststeht(app, client, tournament):
 
 
 def test_termine_slide_zeigt_nur_was_noch_kommt(app, client, tournament):
+    gestern, morgen = (datetime.now() + timedelta(days=tage) for tage in (-1, 1))
     with app.app_context():
-        _db.session.add(Setting(key="tournament_start_date", value=f"{datetime.now().year}-08-13"))
         _db.session.add(Setting(
             key="startseite_termine",
-            value="01.01. 00:00 | Laengst vorbei\n31.12. 23:59 | Siegerehrung"))
+            value=f"{gestern:%d.%m.%Y %H:%M} | Laengst vorbei\n{morgen:%d.%m.%Y %H:%M} | Siegerehrung"))
         _db.session.commit()
 
     html = _tafel(client)
