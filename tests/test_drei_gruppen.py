@@ -240,9 +240,12 @@ def test_seiten_zeigen_freilose_und_platzhalter(auth_client, drei_gruppen):
     seite = auth_client.get("/ko").text
     baum = seite[seite.index('id="koTree"'):seite.index("ko-mobile-view")]
     assert re.search(r"T10\s*</span>.*?Sieger Viertelfinale 1", baum, re.S)
+    assert re.findall(r"(T\d\d)</span><span class=\"freilos-marke\">Freilos", baum) == ["T10", "T00"]
     assert "Verlierer Viertelfinale 1" in baum and "Platz 7/8" not in baum
     handy = seite[seite.index("ko-mobile-view"):]
     assert "Bester Gruppensieger" not in handy
+    assert re.findall(r"<b>Freilos</b>.*?(T\d\d).*?Weiter im (Halbfinale \d), (?:ca\. )?\d\d:\d\d Uhr", handy, re.S) == [
+        ("T10", "Halbfinale 1"), ("T00", "Halbfinale 2")]
     # Reservierungen sehen auch Besucher, die noch keine Namen sehen dürfen.
     assert KoSlot.query.filter_by(label="Halbfinale 1").one().team1_hint == "Bester Gruppensieger"
     for pfad in ("/", "/schedule", "/schedule/board", "/anzeigetafel"):
