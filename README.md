@@ -2,6 +2,13 @@
 
 Ein webbasiertes Tool zur Planung und Verwaltung von Tennis-Turnieren.
 
+> [!NOTE]
+> **Privates Open-Source-Projekt, kein Angebot der HSH-WP.** Fabian Hardt, Inhaber der HSH-WP,
+> entwickelt diese Anwendung ehrenamtlich für seinen Tennisverein. Sie ist kein Produkt und keine
+> Dienstleistung der HSH-WP; das Repository liegt lediglich in deren
+> GitHub-Organisation. Der Code darf unter der [MIT-Lizenz](LICENSE) frei genutzt werden, ohne
+> Gewährleistung und ohne Anspruch auf Support, Wartung oder Weiterentwicklung.
+
 ## Features
 - Verwaltung von Spielern und Teams
 - Gruppen- und KO-Runden
