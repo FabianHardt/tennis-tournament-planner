@@ -124,7 +124,7 @@ class Verteilung:
                 tableaus[d] = plan
         if not tableaus:
             raise ValueError("Für keine Kategorie lässt sich ein KO-Tableau ableiten – dafür braucht jede "
-                             "zwei, drei, vier oder acht Gruppen und genug Teams je Gruppe.")
+                             "zwei, drei, vier oder acht Gruppen und genug Teams je Gruppe." + endrunde.gruende(division_ids))
         # Alle Kategorien mitzählen, sonst lägen die Finals beim Start je Kategorie alle auf derselben Zeit.
         self.finale = finalzeiten(mit_endrunde, start_dt, dauer_min, len(plaetze))
         for d, plan in tableaus.items():

@@ -4,6 +4,7 @@ from tennis.division_utils import get_active_division_id, get_divisions
 from tennis.models import Division, Match, Team, Group, KoSlot, angesehenes_archiv
 from datetime import datetime, timedelta
 import json
+from itertools import permutations
 from tennis.anzeige import texte
 from tennis.planung import endrunde, finalschluss, folgerunde, paarungstausch, spieltermine, terminpruefung, verteilung, vorgaben
 from tennis.routes.termine import aendere_termin
@@ -23,27 +24,56 @@ def get_group_standings(division_id=None):
         group_tables[group.name] = [row for row in gesamt if row.team_id in team_ids]
     return group_tables
 
-def _sechserfeld(group_tables, ko_per_group):
-    """(Freilose, Viertelfinals) bei drei Gruppen mit je zwei Aufsteigern, sonst None.
+def _freilosfeld(group_tables, ko_per_group):
+    """(Freilose, Spiele der ersten Runde) bei sechs oder zwölf Teams, sonst None.
 
-    Die beiden besten Gruppensieger haben ein Freilos. Der dritte spielt gegen den Zweiten aus der Gruppe
-    des besten: So sehen sich Teams einer Gruppe frühestens in ihrem letzten Spiel wieder.
+    Das erste Team mit Freilos trifft auf den Sieger des ersten Spiels usw. Teams aus derselben Gruppe
+    sollen sich möglichst spät wiedersehen.
     """
-    if len(group_tables) != 3 or ko_per_group != 2 or any(len(t) < 2 for t in group_tables.values()):
+    form = (len(group_tables), ko_per_group)
+    if form not in phasen.FREILOSFELDER or any(len(t) < ko_per_group for t in group_tables.values()):
         return None
+    gruppen = [zeilen for _, zeilen in sorted(group_tables.items())]
+    if form == (2, 3):
+        a, b = gruppen
+        return [a[0], b[0]], [(b[1], a[2]), (a[1], b[2])]
+    if form == (4, 3):
+        a, b, c, d = gruppen
+        # Achtelfinale 1 und 3 führen in die Hälfte von A und C, dort spielt sonst nur B und D.
+        return [t[0] for t in gruppen], [(b[1], d[2]), (a[1], c[2]), (d[1], b[2]), (c[1], a[2])]
 
-    def bilanz(tabelle):
+    def bilanz(gruppe, platz):
         # Je Spiel, weil die Gruppen verschieden groß sein können. Kampflose Spiele haben keine Sätze.
-        zeile, gespielt = tabelle[0], max(tabelle[0].played, 1)
-        return (-zeile.points / (len(tabelle) - 1), -(zeile.set_wins - zeile.set_losses) / gespielt,
+        zeile = gruppe[platz]
+        gespielt = max(zeile.played, 1)
+        return (-zeile.points / (len(gruppe) - 1), -(zeile.set_wins - zeile.set_losses) / gespielt,
                 -zeile.set_diff / gespielt, zeile.team_name.lower())
 
-    erste, zweite, dritte = sorted(group_tables.values(), key=bilanz)
-    return [erste[0], zweite[0]], [(zweite[1], dritte[1]), (dritte[0], erste[1])]
+    if form == (3, 2):
+        erste, zweite, dritte = sorted(gruppen, key=lambda g: bilanz(g, 0))
+        return [erste[0], zweite[0]], [(zweite[1], dritte[1]), (dritte[0], erste[1])]
+
+    ersten, zweiten, dritten, vierten = (
+        [(g[platz], nr) for nr, g in sorted(enumerate(gruppen), key=lambda e: bilanz(e[1], platz))]
+        for platz in range(4))
+    # Reihenfolge wie `phasen.freilos_hinweise()`: Spiel 1 und 3 führen ins selbe Halbfinale.
+    gesetzt = [ersten[0], ersten[1], zweiten[0], ersten[2]]
+    # Die Besten bekommen die schwächsten Gegner, im selben Viertel soll aber keine Gruppe doppelt vorkommen.
+    oben = [dritten[1], dritten[0], zweiten[1], zweiten[2]]
+    unten = [dritten[2], vierten[0], vierten[2], vierten[1]]
+
+    def kosten(spiele):
+        doppelt = sum(eins[1] == zwei[1] for eins, zwei in spiele)
+        viertel = sum((eins[1] == frei[1]) + (zwei[1] == frei[1]) for frei, (eins, zwei) in zip(gesetzt, spiele))
+        getauscht = sum(s[0] is not o for s, o in zip(spiele, oben)) + sum(s[1] is not u for s, u in zip(spiele, unten))
+        return doppelt, viertel, getauscht
+
+    spiele = min((list(zip(o, u)) for o in permutations(oben) for u in permutations(unten)), key=kosten)
+    return [zeile for zeile, _ in gesetzt], [(eins[0], zwei[0]) for eins, zwei in spiele]
 
 
 def _freilose_laut_tabelle(group_tables, ko_per_group):
-    feld = _sechserfeld(group_tables, ko_per_group)
+    feld = _freilosfeld(group_tables, ko_per_group)
     return json.dumps([zeile.team_id for zeile in feld[0]]) if feld else None
 
 
@@ -56,16 +86,16 @@ def generate_ko_matches(group_tables, ko_per_group=2):
     """
     group_names = sorted(group_tables.keys())
     n_groups = len(group_names)
-    if feld := _sechserfeld(group_tables, ko_per_group):
-        return [{"round": f"Viertelfinale {nr}", "team1_id": a.team_id, "team2_id": b.team_id,
+    if feld := _freilosfeld(group_tables, ko_per_group):
+        runde = "Viertelfinale" if len(feld[1]) == 2 else "Achtelfinale"
+        return [{"round": f"{runde} {nr}", "team1_id": a.team_id, "team2_id": b.team_id,
                  "team1": a.team_name, "team2": b.team_name} for nr, (a, b) in enumerate(feld[1], 1)]
-    if n_groups < 2 or n_groups % 2 != 0:
+    if not phasen.endrunde_moeglich(n_groups, ko_per_group) or n_groups % 2 or ko_per_group % 2:
         return []
 
     # Gesamtzahl der Erstrundenspiele bestimmt den Rundenbezeichner
     n_first_round = (n_groups // 2) * ko_per_group
-    round_names = {2: "Halbfinale", 4: "Viertelfinale", 8: "Achtelfinale"}
-    round_base = round_names.get(n_first_round, "Runde 1")
+    round_base = {2: "Halbfinale", 4: "Viertelfinale", 8: "Achtelfinale"}[n_first_round]
 
     ko_matches = []
     match_no = 0
@@ -156,15 +186,13 @@ def ko_bracket_plan(division, mit_platzierung=False):
     ko_per_group = division.ko_per_group or 2
     gruppen = Group.query.filter(Group.division_id == division.id).order_by(Group.name).all()
     n_groups = len(gruppen)
-    if n_groups == 3 and ko_per_group == 2:
-        return _plan_sechserfeld(mit_platzierung)
-    if n_groups < 2 or n_groups % 2 != 0 or ko_per_group < 2:
+    if not phasen.endrunde_moeglich(n_groups, ko_per_group) or phasen.endrunde_hindernis(division):
         return []
+    if (n_groups, ko_per_group) in phasen.FREILOSFELDER:
+        return _plan_mit_freilosen(division, [g.name for g in gruppen], mit_platzierung)
 
     n_first_round = (n_groups // 2) * ko_per_group
-    round_base = {2: "Halbfinale", 4: "Viertelfinale", 8: "Achtelfinale"}.get(n_first_round)
-    if round_base is None:
-        return []
+    round_base = {2: "Halbfinale", 4: "Viertelfinale", 8: "Achtelfinale"}[n_first_round]
 
     plan = []
     # Erste Runde: dieselbe Kreuzpaarung wie generate_ko_matches, nur mit Gruppenplatz
@@ -216,21 +244,39 @@ def ko_bracket_plan(division, mit_platzierung=False):
     return plan
 
 
-def _plan_sechserfeld(mit_platzierung):
-    """`ko_bracket_plan` für drei Gruppen. Wer der beste Gruppensieger ist, zeigt erst die Tabelle."""
-    freilos1, freilos2 = phasen.FREILOS_HINWEISE
-    plan = [
-        ("Viertelfinale 1", "Gruppenzweiter", "Gruppenzweiter"),
-        ("Viertelfinale 2", "Drittbester Gruppensieger", "Gruppenzweiter"),
-        ("Halbfinale 1", freilos1, "Sieger Viertelfinale 1"),
-        ("Halbfinale 2", freilos2, "Sieger Viertelfinale 2"),
-        ("Finale", "Sieger Halbfinale 1", "Sieger Halbfinale 2"),
-        ("Spiel um Platz 3", "Verlierer Halbfinale 1", "Verlierer Halbfinale 2"),
-    ]
-    if mit_platzierung:
+def _plan_mit_freilosen(division, gruppen, mit_platzierung):
+    """`ko_bracket_plan` für sechs oder zwölf Teams, die Paarungen wie in `_freilosfeld()`."""
+    freilose = phasen.freilos_hinweise(division.id)
+    if len(gruppen) == 2:
+        a, b = gruppen
+        erste = [(f"2. {b}", f"3. {a}"), (f"2. {a}", f"3. {b}")]
+    elif len(gruppen) == 4:
+        a, b, c, d = gruppen
+        erste = [(f"2. {b}", f"3. {d}"), (f"2. {a}", f"3. {c}"), (f"2. {d}", f"3. {b}"), (f"2. {c}", f"3. {a}")]
+    elif (division.ko_per_group or 2) == 2:
+        erste = [("Gruppenzweiter", "Gruppenzweiter"), ("Drittbester Gruppensieger", "Gruppenzweiter")]
+    else:
+        # Wer wo spielt, zeigt erst die Tabelle.
+        erste = [("Gruppenzweiter oder Gruppendritter", "Gruppendritter oder Gruppenvierter")] * 4
+    runde = "Viertelfinale" if len(erste) == 2 else "Achtelfinale"
+    danach = _KO_FOLGERUNDE[runde]
+    plan = [(f"{runde} {nr}", *paar) for nr, paar in enumerate(erste, 1)]
+    plan += [(f"{danach} {nr}", freilos, f"Sieger {runde} {nr}")
+             for nr, freilos in enumerate(freilose[:len(erste)], 1)]
+    if len(erste) == 4:
+        plan += [(f"Halbfinale {nr}", f"Sieger Viertelfinale {nr}", f"Sieger Viertelfinale {nr + 2}") for nr in (1, 2)]
+    plan += [("Finale", "Sieger Halbfinale 1", "Sieger Halbfinale 2"),
+             ("Spiel um Platz 3", "Verlierer Halbfinale 1", "Verlierer Halbfinale 2")]
+    if mit_platzierung and len(erste) == 2:
         plan.append(("Spiel um Platz 5", "Verlierer Viertelfinale 1", "Verlierer Viertelfinale 2"))
-    return [{"round_no": KO_ROUND_NO.get(label) or KO_ROUND_NO[label.split()[0]], "label": label,
+    elif mit_platzierung:
+        plan += [("Platz9-HF1", "Verlierer Achtelfinale 1", "Verlierer Achtelfinale 2"),
+                 ("Platz9-HF2", "Verlierer Achtelfinale 3", "Verlierer Achtelfinale 4"),
+                 ("Spiel um Platz 9", "Sieger Platz9-HF1", "Sieger Platz9-HF2"),
+                 ("Spiel um Platz 11", "Verlierer Platz9-HF1", "Verlierer Platz9-HF2")]
+    plan = [{"round_no": KO_ROUND_NO.get(label) or KO_ROUND_NO[label.split()[0]], "label": label,
              "team1_hint": eins, "team2_hint": zwei} for label, eins, zwei in plan]
+    return plan + (_platzierungsspiele("Viertelfinale") if mit_platzierung and len(erste) == 4 else [])
 
 
 #: Interne Bezeichnungen, die so nicht auf einer Spielerseite stehen sollen.
@@ -262,7 +308,7 @@ def ko_reiter(division, matches, slots):
     echte = {m.round_label: m for m in matches}
     reserviert = {s.label: s for s in slots}
     namen = {hinweis: texte.team_display_name(team, division)
-             for hinweis, team in zip(phasen.FREILOS_HINWEISE, phasen.freilose(division.id if division else None))}
+             for hinweis, team in zip(phasen.freilos_hinweise(division.id), phasen.freilose(division.id))} if division else {}
     wege = {}
     for ziel in plan:
         for hinweis in (ziel["team1_hint"], ziel["team2_hint"]):
@@ -295,7 +341,7 @@ def ko_reiter(division, matches, slots):
         eintrag["freilose"] = [
             {"team": team, "weg": wege[hinweis],
              "weg_zeit": next((s["start_time"] for s in spiele if s["name"] == wege[hinweis]), None)}
-            for hinweis, team in namen.items() if hinweis in wege] if 100 in haupt else []
+            for hinweis, team in namen.items() if hinweis in wege] if min((m.round_no for m in matches), default=0) in haupt else []
         if eintrag["haupt"] or eintrag["neben"]:
             reiter.append(eintrag)
     offen = [r for r in reiter
@@ -567,7 +613,7 @@ def ko_reassign():
         return redirect(url_for("ko.ko_view"))
 
     if freilose := [t.id for t in phasen.freilose(division_id)]:
-        # Wer aus dem Viertelfinale fällt, übernimmt das Freilos des Teams, das hineinkommt.
+        # Wer aus der ersten Runde fällt, übernimmt das Freilos des Teams, das hineinkommt.
         heraus = [t for m in first_round for t in (m.team1_id, m.team2_id) if t not in all_selected]
         db.session.get(Division, division_id).ko_freilose = json.dumps(
             [heraus.pop(0) if t in all_selected else t for t in freilose])
@@ -590,8 +636,13 @@ def _laut_tabelle(division):
     return generate_ko_matches(gruppen, breite), trost_paarungen(gruppen, breite)
 
 
-def _als_grundlage(ko, trost):
+def _freilose_der_kategorie(division):
+    return _freilose_laut_tabelle(get_group_standings(division.id), division.ko_per_group or 2)
+
+
+def _als_grundlage(ko, trost, freilose=None):
     return json.dumps({
+        **({"freilose": json.loads(freilose)} if freilose else {}),
         "ko": [[m["round"], *sorted((m["team1_id"], m["team2_id"]))] for m in ko],
         # Innerhalb einer Trostgruppe spielt jeder gegen jeden, die Reihenfolge ist egal.
         "trost": sorted({(label if runde < 210 else f"{(runde - 210) // 10}", *sorted((t1, t2)))
@@ -602,7 +653,7 @@ def _als_grundlage(ko, trost):
 def _merke_grundlage(division_id):
     division = db.session.get(Division, division_id)
     if division:
-        division.ko_grundlage = _als_grundlage(*_laut_tabelle(division))
+        division.ko_grundlage = _als_grundlage(*_laut_tabelle(division), _freilose_der_kategorie(division))
 
 
 def _endrundenspiele(division_id):
@@ -667,11 +718,15 @@ def tabellenabweichung(division):
     if not spiele:
         return None
     ko, trost = _laut_tabelle(division)
-    stand = _als_grundlage(ko, trost)
+    freilose = _freilose_der_kategorie(division)
+    stand = _als_grundlage(ko, trost, freilose)
     if stand == division.ko_grundlage:
         return None
     aenderungen, gesperrt = _aenderungen(spiele, ko, trost) or (None, False)
-    if aenderungen == []:
+    andere_freilose = bool(freilose and division.ko_freilose and freilose != division.ko_freilose)
+    if andere_freilose and len({m.round_no for m in spiele if m.is_ko}) > 1:
+        gesperrt = True
+    if aenderungen == [] and not andere_freilose:
         return None  # von Hand schon so gesetzt, wie es die Tabelle jetzt verlangt
     # Ohne gemerkte Grundlage (vor deren Einführung ausgelost) zählen die Paarungen selbst. Dann ist
     # auch eine Handänderung verdächtig, deshalb nur melden, was sich noch ändern lässt.
@@ -686,6 +741,9 @@ def tabellenabweichung(division):
     soll = [(m["round"], m["team1_id"], m["team2_id"]) for m in ko]
     soll += [(label, t1, t2) for runde, label, t1, t2 in trost if runde < 210]
     zeilen = []
+    if andere_freilose:
+        zeilen.append(("Freilose", *(", ".join(namen.get(t, "–") for t in json.loads(f))
+                                     for f in (division.ko_freilose, freilose))))
     for label, t1, t2 in soll:
         m = bisher.get(label)
         if m is None:
@@ -757,7 +815,7 @@ def ko_tabellenabgleich():
         for spiel, team1_id, team2_id in abweichung["aenderungen"]:
             spiel.team1_id, spiel.team2_id = team1_id, team2_id
             spiel.start_time, spiel.court = vorschau["termine"][spiel]
-        division.ko_freilose = _freilose_laut_tabelle(get_group_standings(division.id), division.ko_per_group or 2)
+        division.ko_freilose = _freilose_der_kategorie(division)
         meldung = "Die Paarungen entsprechen jetzt der Gruppentabelle. "
         meldung += (f"Getauschte Termine: {'; '.join(vorschau['verlegt'])}." if vorschau["verlegt"]
                     else "Die Termine sind gleich geblieben.")
@@ -878,6 +936,12 @@ def ko_generate():
         flash(meldung, "success")
     return redirect(url_for("ko.ko_view"))
 
+def _mit_grund(namen):
+    """Kategorien ohne Endrunde als Text, in Klammern der Grund."""
+    gruende = {d.name: phasen.endrunde_hindernis(d) for d in get_divisions() if d.name in namen}
+    return ", ".join(f"{name} ({gruende[name].rstrip('.')})" if gruende.get(name) else name for name in namen)
+
+
 def _finalplan():
     """[(beginn, [Kategorien])] der Finals, wie „Gleichmäßig verteilen“ sie ansetzt."""
     mit_endrunde = [d for d in get_divisions() if ko_bracket_plan(d)]
@@ -954,13 +1018,13 @@ def ko_start():
             verteilt = verteilung.Verteilung(division_ids, start_dt, duration, courts, pause, mit_platzierung).loese()
             slots = verteilt.speichere()
             if verteilt.uebersprungen:
-                warnungen.append(f"ohne Tableau übersprungen: {', '.join(verteilt.uebersprungen)}")
+                warnungen.append(f"ohne Tableau übersprungen: {_mit_grund(verteilt.uebersprungen)}")
         elif alle:
             slots, uebersprungen = endrunde.reserve_ko_slots_all_divisions(
                 start_dt, duration, courts, pause_min=pause,
                 mit_platzierung=mit_platzierung)
             if uebersprungen:
-                warnungen.append(f"ohne Tableau übersprungen: {', '.join(uebersprungen)}")
+                warnungen.append(f"ohne Tableau übersprungen: {_mit_grund(uebersprungen)}")
         else:
             slots = endrunde.reserve_ko_slots(
                 division_ids[0], start_dt, duration, courts, pause_min=pause,
@@ -1126,6 +1190,15 @@ def lege_endrunde_fort(division_id):
         if not vf_exists and pairs:
             af_winners = [w for w, l in pairs]
             af_losers = [l for w, l in pairs]
+            freilose = phasen.freilose(division_id)
+            if len(freilose) == len(pairs) == 4:
+                begegnungen = [(100, f"Viertelfinale {i}", gesetzt, sieger)
+                               for i, (gesetzt, sieger) in enumerate(zip(freilose, af_winners), start=1)]
+                begegnungen += [(112, "Platz9-HF1", *af_losers[:2]), (113, "Platz9-HF2", *af_losers[2:])]
+                for round_no, label, eins, zwei in begegnungen:
+                    db.session.add(Match(round_no=round_no, is_ko=True, team1_id=eins.id, team2_id=zwei.id,
+                                         round_label=label, division_id=division_id))
+                pairs = []
             # Achtelfinale 1 und 2 kommen aus demselben Gruppenpaar: nebeneinander gepaart
             # träfen sich 1. und 2. einer Gruppe schon im Viertelfinale wieder.
             haelfte = len(pairs) // 2

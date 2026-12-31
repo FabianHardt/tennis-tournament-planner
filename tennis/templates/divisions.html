@@ -62,7 +62,7 @@
     </select>
     {% endcall %}
     {% call(id) feld(d, 'update_division_ko_per_group', 'Weiter je Gruppe') %}
-    <input type="number" id="{{ id }}" name="ko_per_group" value="{{ d.ko_per_group or 2 }}" min="2" max="8" step="2" onchange="this.form.submit()">
+    <input type="number" id="{{ id }}" name="ko_per_group" value="{{ d.ko_per_group or 2 }}" min="2" max="8" onchange="this.form.submit()">
     {% endcall %}
     {% call(id) feld(d, 'update_division_minimum_age', 'Mindestalter Team (Jahre)') %}
     <input type="number" id="{{ id }}" name="minimum_team_age" value="{{ d.minimum_team_age or 0 }}" min="0" max="200" onchange="this.form.submit()">

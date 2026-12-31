@@ -8,7 +8,7 @@ from sqlalchemy import or_
 from tennis.models import FreizeitMatch, Match, SwissMatch
 from tennis.planung import spieltermine, tauschvorschlaege
 from tennis.planung.terminpruefung import Pruefung, _ist_gruppenspiel, bezeichnung
-from tennis.wertung.phasen import (NACH_GRUPPENPHASE_AB, ist_sechserfeld, ko_anzeige_name, trost_feld,
+from tennis.wertung.phasen import (NACH_GRUPPENPHASE_AB, ist_sechserfeld, ist_zwoelferfeld, ko_anzeige_name, trost_feld,
                                    trostrunde_anzeige_name)
 
 #: KO-Runden, deren Spiele eigene Nummern tragen, und die Runde, die auf jede folgt. Spiele um
@@ -25,6 +25,8 @@ def _danach(spiel):
         return (spiel.round_no + 1,)
     if spiel.round_no == 100 and ist_sechserfeld(spiel.division_id):
         return 101, 104
+    if spiel.round_no == 99 and ist_zwoelferfeld(spiel.division_id):
+        return 100, 112, 113
     return _KO_DANACH[runde(spiel)]
 
 
