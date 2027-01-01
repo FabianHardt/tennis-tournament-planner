@@ -17,6 +17,7 @@ from tennis.export.pdf_utils import NumberedCanvas
 from tennis.anzeige import gestaltung, plaetze, tafel, texte, uebersicht
 from tennis.planung import endrunde, folgerunde, spieltermine, vorgaben
 from tennis.routes import ko
+from tennis.routes.groups import live_auslosungen
 from tennis.routes.termine import aendere_termin
 from tennis.wertung import ergebnisse, phasen, tabellen, weiterkommen
 from tennis import turniere, utils
@@ -1217,6 +1218,7 @@ def anzeigetafel():
     return render_template(
         "anzeigetafel.html",
         stand=tafel.stand(daten),
+        auslosungen=live_auslosungen(),
         folien=tafel.folien(daten, rund=max(0, request.args.get("rund", 0, type=int))),
         host=request.host,
         # Der Weg vom Fernseher aufs Handy: abscannen statt abtippen.

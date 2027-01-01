@@ -93,6 +93,7 @@ GET  /groups/auslosen
 POST /groups/auslosen
 POST /groups/auslosen/tauschen
 POST /groups/auslosen/uebernehmen
+GET  /groups/auslosung/1
 POST /teams/assign-group
 POST /teams/create
 POST /teams/delete/1

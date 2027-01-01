@@ -13,7 +13,7 @@ Jedes Konto hat genau eine Rolle:
 | **Turnierleitung** | das Turnier durchführen: Kategorien, Spieler, Teams, Gruppen, Spielpläne, Termine, Ergebnisse, Plätze, Gebühren, Export, Anmeldungen, auch nach der Meldefrist, und die [Ruhmeshalle](turniere.md#ruhmeshalle) |
 | **Spielbetrieb** | [Ergebnisse eintragen](ergebnisse.md) und korrigieren, [Spiele aufrufen](plaetze.md). Keine Auslosung, keine Termine, kein Löschen, keine Handynummern |
 | **Anmeldung** | Anmeldungen aufnehmen und bis zur Meldefrist ändern, siehe [Anmeldungen](anmeldungen.md) |
-| **Anzeige** | nur die [Anzeigetafel](anzeige.md) zeigen, für den Rechner am Beamer |
+| **Anzeige** | nur die [Anzeigetafel](anzeige.md) und die Live-Auslosung zeigen, für den Rechner am Beamer |
 
 Dieses Handbuch können alle Konten lesen. Wer mehrere Aufgaben hat, bekommt die Turnierleitung.
 

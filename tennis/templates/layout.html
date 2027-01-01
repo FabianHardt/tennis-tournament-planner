@@ -105,24 +105,24 @@
         <button type="button" id="schrift-schalter" class="schrift-schalter" hidden>Große Schrift</button>
         {% endblock %}{% endif %}
         {% if request.endpoint in ("main.index", "schedule.my_schedule") %}{% include "_durchsage_kasten.html" %}{% endif %}
-        {% if sicherung_warnung and request.endpoint != "schedule.anzeigetafel" %}
+        {% if sicherung_warnung and request.endpoint not in ("schedule.anzeigetafel", "groups.auslosung_live") %}
         <div class="hinweis" role="alert">
           <strong>{{ sicherung_warnung }}</strong> Bitte der Person Bescheid geben, die den Server betreut.
         </div>
         {% endif %}
-        {% if loeschfrist_abgelaufen and request.endpoint not in ("turniere.loeschfrist", "schedule.anzeigetafel") %}
+        {% if loeschfrist_abgelaufen and request.endpoint not in ("turniere.loeschfrist", "schedule.anzeigetafel", "groups.auslosung_live") %}
         <div class="hinweis" role="status">
           Bei {{ 'einem Spieler' if loeschfrist_abgelaufen == 1 else loeschfrist_abgelaufen ~ ' Spielern' }} ist die Löschfrist abgelaufen.
           <a href="{{ url_for('turniere.loeschfrist') }}" class="ziel">Ansehen und löschen</a>
         </div>
         {% endif %}
-        {% if doppelte_spieler and request.endpoint not in ("players.duplikate_liste", "players.zusammenfuehren", "schedule.anzeigetafel") %}
+        {% if doppelte_spieler and request.endpoint not in ("players.duplikate_liste", "players.zusammenfuehren", "schedule.anzeigetafel", "groups.auslosung_live") %}
         <div class="hinweis" role="status">
           {{ 'Ein Spieler ist' if doppelte_spieler == 1 else doppelte_spieler ~ ' Spieler sind' }} vielleicht doppelt angelegt.
           <a href="{{ url_for('players.duplikate_liste') }}" class="ziel">Ansehen und zusammenführen</a>
         </div>
         {% endif %}
-        {% for d in abweichende_kategorien if request.endpoint != "schedule.anzeigetafel" and not (request.endpoint == "ko.ko_view" and active_division and d.id == active_division.id) %}
+        {% for d in abweichende_kategorien if request.endpoint not in ("schedule.anzeigetafel", "groups.auslosung_live") and not (request.endpoint == "ko.ko_view" and active_division and d.id == active_division.id) %}
         <div class="hinweis" role="alert">
           <p><strong>{{ d.name }}: Die Paarungen der Endrunde passen nicht mehr zur Gruppentabelle.</strong>
           Bitte prüfen, bevor weitergespielt wird.</p>

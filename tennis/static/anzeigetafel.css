@@ -98,6 +98,21 @@ html.gross .container:has(#anzeigetafel-wrap) { zoom: 1; }
 .atz-table .erster { background: var(--akzent-hell) !important; }
 .atz-table .erster td { font-weight: 700; }
 
+/* --- Live-Auslosung --- */
+#los-buehne { flex: none; display: flex; flex-direction: column; justify-content: center; gap: calc(0.4 * var(--e)); height: calc(13 * var(--e)); padding: 0 calc(2.4 * var(--e)); background: var(--verlauf-tief); color: #fff; text-align: center; }
+#los-team { overflow: hidden; font-size: calc(2.9 * var(--e)); font-weight: 700; line-height: 1.15; }
+#los-gruppe { font-family: var(--titel-schrift); font-size: calc(3.8 * var(--e)); font-weight: 800; line-height: 1.15; }
+#los-buehne.verdeckt #los-gruppe { opacity: 0.75; }
+#los-gruppen { --name: calc(1.8 * var(--e) * var(--passend, 1)); flex: 1; display: grid; grid-template-columns: repeat(var(--spalten), minmax(0, 1fr)); grid-auto-rows: minmax(min-content, 1fr); gap: calc(1.2 * var(--e)); min-height: 0; padding: calc(1.2 * var(--e)) calc(2.4 * var(--e)); overflow: hidden; background: var(--flaeche); }
+.los-gruppe { border: 1px solid var(--linie); border-top: calc(0.35 * var(--e)) solid var(--akzent); background: var(--grund); }
+.los-gruppe h2 { margin: 0; padding: calc(0.5 * var(--name)) calc(0.6 * var(--name)) 0; font-size: calc(1.15 * var(--name)); line-height: 1.2; }
+.los-gruppe ol { margin: 0; padding: calc(0.3 * var(--name)) 0; list-style: none; }
+.los-team { margin: 0; padding: calc(0.25 * var(--name)) calc(0.6 * var(--name)); border-top: 1px solid var(--linie); font-size: var(--name); line-height: 1.15; overflow-wrap: break-word; }
+.los-team:first-child { border-top: 0; }
+.los-team span { visibility: hidden; }
+.los-team.gezogen span { visibility: visible; }
+.los-team.neu { background: var(--akzent-hell); box-shadow: inset calc(0.35 * var(--e)) 0 0 var(--akzent); }
+
 /* --- Bedienung --- */
 #atz-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 24px; border-top: 1px solid var(--linie); background: var(--grund); }
 #atz-controls select { width: auto; }
