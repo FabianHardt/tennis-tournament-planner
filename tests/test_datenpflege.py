@@ -10,7 +10,7 @@ from tennis.extensions import db
 from tennis.models import Anmeldung, Division, Match, Participation, Player, PlayerAvailability, Team, Turnier, Turnierteilnahme
 
 HEUTE = date(2029, 9, 1)
-GEHEIM = ("Anna", "Bob", "Carol", "Dave", "0170 5550123", "TC Geheim", "Knieprobleme")
+GEHEIM = ("Anna", "Bob", "Carol", "Dave", "0170 5550123", "99900001", "12.3", "TC Geheim", "Knieprobleme")
 
 
 @pytest.fixture
@@ -23,6 +23,7 @@ def frueher(auth_client, tournament):
         team.name = f"Die {team.player1.first_name}s"
         for p in (team.player1, team.player2):
             p.club_name, p.mobile_phone, p.birth_year, p.gender, p.fee = "TC Geheim", "0170 5550123", 1960, "Frau", 30
+            p.lk, p.nuliga_id, p.lk_geprueft_am = 12.3, "99900001", date(2026, 8, 1)
             db.session.add(PlayerAvailability(player_id=p.id, date=date(2026, 8, 13)))
         db.session.add(Anmeldung(player1_id=team.player1_id, player2_id=team.player2_id, team=team,
                                  division_id=team.division_id, bemerkung="Knieprobleme", teamname="Annas Team"))
@@ -56,6 +57,8 @@ def _teamnamen(ids):
 def test_nach_zwei_jahren_bleibt_nur_der_nachname(frueher):
     assert _loesche(HEUTE) == 15
     assert _person(frueher["bob"]) == ("", "Alpha2", None, None, None, None)
+    bob = db.session.get(Player, frueher["bob"])
+    assert (bob.lk, bob.nuliga_id, bob.lk_geprueft_am) == (None, None, None)
     assert _person(frueher["anna"])[:2] == ("Anna", "Alpha1")
     assert _teamnamen(frueher) == ["Anna Alpha1 & Alpha2", "Bravo1 & Bravo2"]
     alle = turniere.ALLE_TURNIERE

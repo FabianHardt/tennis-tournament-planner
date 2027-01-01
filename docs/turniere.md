@@ -34,7 +34,8 @@ Zwei Jahre nach der letzten Teilnahme sind die persönlichen Daten zu löschen. 
 allen Seiten einen Hinweis. **Ansehen und löschen** zeigt, um wen es geht, und **Jetzt löschen**
 bestätigt es. Ohne diese Bestätigung löscht die App nichts, der Hinweis bleibt aber stehen.
 
-Gelöscht werden Vorname, Verein, Handynummer, Geburtsjahr, Geschlecht, Startgeld, Verfügbarkeiten und Bemerkungen. In den
+Gelöscht werden Vorname, Verein, Handynummer, Geburtsjahr, Geschlecht, Leistungsklasse, ID-Nummer bei nuLiga,
+Startgeld, Verfügbarkeiten und Bemerkungen. In den
 alten Ergebnissen bleibt nur der **Nachname**, auch im Teamnamen. Als letzte Teilnahme zählt das
 Ende des letzten Turniers, zu dem jemand gemeldet war.
 

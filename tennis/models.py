@@ -1,4 +1,5 @@
 import hmac
+import re
 
 from flask import current_app, g, has_app_context
 from flask_login import UserMixin
@@ -21,6 +22,16 @@ def geburtsjahr_aus(form, feld="birth_year"):
     if not (wert.isascii() and wert.isdigit() and 1900 <= int(wert[:5]) <= datetime.now().year):
         raise ValueError(f"kein Geburtsjahr: {wert[:20]}")
     return int(wert)
+
+
+def lk_aus(form, feld="lk"):
+    """Leistungsklasse oder None ohne Angabe; ValueError, wenn sie nicht zwischen 1,0 und 25,0 liegt."""
+    wert = form.get(feld, "").strip().replace(",", ".")
+    if not wert:
+        return None
+    if not re.fullmatch(r"[0-9]{1,2}(\.[0-9])?", wert) or not 1 <= float(wert) <= 25:
+        raise ValueError(f"keine LK: {wert[:20]}")
+    return float(wert)
 
 
 class Turnier(db.Model):
@@ -200,6 +211,10 @@ class Player(db.Model):
     zuletzt_dabei = db.Column(db.Date, nullable=False, default=date.today)
     # Möchte nicht zwei Jahre gespeichert bleiben, sondern nach dem Turnier gelöscht werden.
     loeschwunsch = db.Column(db.Boolean, nullable=False, default=False, server_default=db.false())
+    lk = db.Column(db.Numeric(3, 1, asdecimal=False), nullable=True)
+    nuliga_id = db.Column(db.String(20), nullable=True)
+    # Zuletzt bei nuLiga nachgesehen; gilt für LK, ID-Nummer und Verein und erlischt, wenn sich eins davon ändert.
+    lk_geprueft_am = db.Column(db.Date, nullable=True)
     division = db.relationship("Division", foreign_keys=[division_id])
     verein = db.relationship("Verein")
     turnierteilnahme = db.relationship("Turnierteilnahme", uselist=False, cascade="all")
@@ -210,7 +225,14 @@ class Player(db.Model):
 
     @club_name.setter
     def club_name(self, name):
-        self.verein = Verein.mit_namen(name)
+        verein = Verein.mit_namen(name)
+        if verein is not self.verein:
+            self.lk_geprueft_am = None
+        self.verein = verein
+
+    @property
+    def lk_text(self):
+        return "" if self.lk is None else f"{self.lk:.1f}".replace(".", ",")
 
     @property
     def fee(self):
