@@ -760,6 +760,7 @@ def setze_finals_ans_ende(division_ids, dauer_min, pause_min, courts):
     for e in andere:
         if isinstance(e, KoSlot) and e.division_id in division_ids and e.start_time > ab:
             danach.setdefault(e.start_time, []).append(e)
+            bisher[e] = (e.start_time, e.court)
     for beginn, runde in sorted(danach.items()):
         belegung = _existing_bookings(dauer_min, runde)
         zeit = _im_zeitfenster(max(ab, *(_fruehestens(e, schritt, ab) for e in runde)), dauer_min)
@@ -788,7 +789,16 @@ def setze_finals_ans_ende(division_ids, dauer_min, pause_min, courts):
         if not beweglich:
             return
     for finale in beweglich:
-        finale.start_time, finale.court = bisher[finale]
+        zeit, platz = bisher[finale]
+        belegung = _existing_bookings(dauer_min, [finale])
+        frei = [c for c in dict.fromkeys([platz, *courts]) if _platz_frei(zeit, dauer_min, c, belegung, [])]
+        if not frei:
+            # Nachgerückte Spiele stehen jetzt dort: dann gilt wieder der ganze alte Plan.
+            for e, (beginn, court) in bisher.items():
+                e.start_time, e.court = beginn, court
+            break
+        finale.start_time, finale.court = zeit, frei[0]
+        db.session.flush()
     db.session.flush()
 
 

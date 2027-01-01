@@ -13,6 +13,7 @@ from tennis.planung import endrunde, vorgaben
 from tennis.extensions import db as _db
 from tennis.models import Division, Group, KoSlot, Player, Team
 from tennis.routes.ko import KO_ROUND_NO, KO_RUNDEN_NACH_HALBFINALE
+from tests.conftest import plaetze
 
 DAUER = 60
 PAUSE = 15
@@ -406,3 +407,57 @@ def test_finalblock_nach_feierabend_nennt_den_echten_grund(app):
         assert "außerhalb der Spielzeit" in text, text
         assert "Spiel um Platz 3" in text, text
         assert "früher beginnen" not in text, f"irreführender Rat: {text}"
+
+
+def _voller_abend(n_plaetze, stunde=17):
+    """Eine andere Kategorie belegt zum Schluss alle Plätze; danach endet der einzige Spieltag."""
+    from tennis.models import Match
+
+    _spielfenster("2026-08-15", "10:00", "18:00")
+    plaetze(", ".join(_plaetze(n_plaetze)))
+    fremd = _kategorie("Fremd", n_gruppen=1)
+    eins, zwei = Team.query.filter_by(division_id=fremd).all()
+    _db.session.add_all(Match(round_no=1, division_id=fremd, team1_id=eins.id, team2_id=zwei.id, court=platz,
+                              start_time=datetime(2026, 8, 15, stunde)) for platz in _plaetze(n_plaetze))
+    _db.session.commit()
+
+
+@pytest.mark.parametrize("stunde", [16, 17])
+@pytest.mark.parametrize("n_plaetze", [1, 2, 3])
+@pytest.mark.parametrize("gruppen", [(2,), (4,), (2, 2), (2, 4)])
+def test_finale_ohne_spaeteren_termin_belegt_keinen_platz_doppelt(auth_client, gruppen, n_plaetze, stunde):
+    """Regression: Das Spiel um Platz 3 rückte auf den Platz des Finales, das dann dorthin zurückkam."""
+    _voller_abend(n_plaetze, stunde)
+    for i, n in enumerate(gruppen):
+        _kategorie(f"K{i}", n_gruppen=n)
+    _db.session.commit()
+    auth_client.post("/ko/slots/reserve-all", data={
+        "start_date": "2026-08-15", "start_time": "10:00", "duration": DAUER, "pause": PAUSE})
+    _db.session.expire_all()
+    assert not _doppelbelegungen()
+    for finale in KoSlot.query.filter_by(label="Finale"):
+        halbfinals = _zeiten(finale.division_id, KO_ROUND_NO["Halbfinale"])
+        assert finale.start_time >= max(halbfinals) + SCHRITT
+
+
+def test_finale_und_platz_3_liegen_nebeneinander_wenn_der_abend_voll_ist(auth_client):
+    _voller_abend(3)
+    div_id = _kategorie("Herren", n_gruppen=2)
+    _db.session.commit()
+    endrunde.reserve_ko_slots(div_id, datetime(2026, 8, 15, 10), DAUER, _plaetze(3), pause_min=PAUSE)
+    spaet = {s.label: (s.start_time, s.court) for s in KoSlot.query if s.round_no != KO_ROUND_NO["Halbfinale"]}
+    assert {t for t, _p in spaet.values()} == {datetime(2026, 8, 15, 11, 15)}
+    assert len({p for _t, p in spaet.values()}) == 2
+
+
+def test_ohne_freien_platz_gilt_wieder_der_alte_plan(app):
+    """Auf dem einzigen Platz ist das nachgerückte Spiel im Weg: Beide gehen zurück."""
+    _voller_abend(1)
+    div_id = _kategorie("Herren", n_gruppen=2)
+    zeiten = [datetime(2026, 8, 15, 14), datetime(2026, 8, 15, 15, 15)]
+    slots = [KoSlot(division_id=div_id, round_no=KO_ROUND_NO[label], label=label, start_time=zeit, court="Platz 1")
+             for label, zeit in zip(("Finale", "Spiel um Platz 3"), zeiten)]
+    _db.session.add_all(slots)
+    _db.session.commit()
+    endrunde.setze_finals_ans_ende([div_id], DAUER, PAUSE, ["Platz 1"])
+    assert [s.start_time for s in slots] == zeiten
