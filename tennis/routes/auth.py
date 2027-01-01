@@ -1,6 +1,6 @@
 from flask import Blueprint, render_template, request, redirect, url_for, flash
 from flask_login import login_user, logout_user
-from tennis import anmeldungen
+from tennis import anmeldungen, vereine
 from tennis.extensions import db, limiter
 from tennis.models import Player, Team, User, geburtsjahr_aus, geschlecht_aus
 from tennis.einstellungen import einstellung_zahl, registrierung_gesperrt, turnierjahr
@@ -172,4 +172,4 @@ def register():
             return redirect(url_for("auth.register"))
     
     # GET-Request: Formular anzeigen
-    return render_template("register.html")
+    return render_template("register.html", vereine=vereine.vorschlaege())

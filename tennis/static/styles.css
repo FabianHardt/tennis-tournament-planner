@@ -1706,6 +1706,7 @@ td button { white-space: nowrap; }
 .schrittweise:not(.mixed) .an-geschlecht { display: none; }
 .an-vorschlaege button { width: 100%; justify-content: flex-start; margin-bottom: 8px; text-align: left; }
 .an-vorschlaege p { margin-bottom: 8px; }
+.verein-treffer button { width: 100%; min-height: 48px; justify-content: flex-start; margin-top: 8px; text-align: left; }
 .an-dritter summary { display: flex; align-items: center; min-height: 52px; margin-bottom: 12px; color: var(--akzent-dunkel); font-weight: 600; cursor: pointer; }
 .an-fehlt { padding: 14px 16px; border-left: 4px solid var(--fehler); background: var(--fehler-hell); color: var(--fehler); font-weight: 600; }
 .an-haken { display: flex; align-items: center; gap: 12px; min-height: 52px; margin-bottom: 16px; font-size: 18px; font-weight: 600; }

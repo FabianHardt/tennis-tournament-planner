@@ -1,10 +1,10 @@
 {% extends "layout.html" %}
 {% macro stern() %}<span class="reg-pflicht">*</span>{% endmacro %}
 
-{% macro feld(name, text, art='text', beispiel='', pflicht=true, laenge=120) %}
+{% macro feld(name, text, art='text', beispiel='', pflicht=true, laenge=120, extra='') %}
 <div class="reg-feld">
     <label for="{{ name }}">{{ text }}{% if pflicht %} {{ stern() }}{% endif %}</label>
-    <input {% if art == 'jahr' %}type="text" inputmode="numeric" pattern="[0-9]{4}"{% else %}type="{{ art }}"{% endif %} id="{{ name }}" name="{{ name }}" maxlength="{{ laenge }}"{% if pflicht %} required{% endif %}{% if beispiel %} placeholder="{{ beispiel }}"{% endif %}>
+    <input {% if art == 'jahr' %}type="text" inputmode="numeric" pattern="[0-9]{4}"{% else %}type="{{ art }}"{% endif %} id="{{ name }}" name="{{ name }}" maxlength="{{ laenge }}"{% if pflicht %} required{% endif %}{% if beispiel %} placeholder="{{ beispiel }}"{% endif %} {{ extra|safe }}>
 </div>
 {% endmacro %}
 
@@ -14,7 +14,7 @@
     <legend>Spieler {{ nr }} {% if pflicht %}{{ stern() }}{% else %}(optional){% endif %}</legend>
     {{ feld(p ~ 'first_name', 'Vorname', beispiel=vorname, pflicht=pflicht) }}
     {{ feld(p ~ 'last_name', 'Nachname', beispiel=nachname, pflicht=pflicht) }}
-    {{ feld(p ~ 'club', 'Tennis-Verein', beispiel=verein, pflicht=pflicht, laenge=200) }}
+    {{ feld(p ~ 'club', 'Tennis-Verein', beispiel=verein, pflicht=pflicht, laenge=200, extra='data-verein autocomplete="off"') }}
     {{ feld(p ~ 'mobile', 'Handynummer', art='tel', beispiel='+49 170 1234567', pflicht=false, laenge=50) }}
     <div class="reg-feld" role="radiogroup" aria-label="Geschlecht Spieler {{ nr }}">
         <span class="reg-titel">Geschlecht{% if pflicht %} {{ stern() }}{% endif %}</span>
@@ -116,4 +116,5 @@
     });
 })();
 </script>
+{% include '_vereinssuche.html' %}
 {% endblock %}

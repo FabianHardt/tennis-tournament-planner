@@ -158,6 +158,33 @@ class SwissMatch(MitErgebnis, db.Model):
     # Wann das Ergebnis erfasst wurde – Grundlage für "gerade eingetragen" auf der Anzeigetafel.
     result_entered_at = db.Column(db.DateTime, nullable=True)
 
+class Verein(db.Model):
+    """Gilt wie die Spieler für alle Turniere."""
+    __tablename__ = "vereine"
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(200), nullable=False)
+    # Name ohne Unterschiede bei Groß-/Kleinschreibung und Leerzeichen; lower() der Datenbank kann keine Umlaute.
+    schluessel = db.Column(db.String(400), nullable=False, unique=True)
+    ort = db.Column(db.String(120), nullable=True)
+    verband = db.Column(db.String(20), nullable=True)
+    nummer = db.Column(db.String(20), nullable=True)
+    herkunft = db.Column(db.String(20), nullable=False, default="Anmeldung")
+    geprueft = db.Column(db.Boolean, nullable=False, default=False, server_default=db.false())
+
+    @classmethod
+    def mit_namen(cls, name):
+        """Der Verein mit diesem Namen, sonst ein neuer, ungeprüfter; None ohne Namen."""
+        name = " ".join((name or "").split())
+        if not name:
+            return None
+        schluessel = name.casefold()
+        verein = cls.query.filter_by(schluessel=schluessel).first()
+        if verein is None:
+            verein = cls(name=name, schluessel=schluessel)
+            db.session.add(verein)
+        return verein
+
+
 class Player(db.Model):
     __tablename__ = "players"
     id = db.Column(db.Integer, primary_key=True)
@@ -165,7 +192,7 @@ class Player(db.Model):
     last_name = db.Column(db.String(120), nullable=False)
     division_id = db.Column(db.Integer, db.ForeignKey("divisions.id"), nullable=True)
     birth_year = db.Column(db.Integer, nullable=True)
-    club_name = db.Column(db.String(200), nullable=True)
+    verein_id = db.Column(db.Integer, db.ForeignKey("vereine.id", name="fk_players_verein_id"), nullable=True)
     mobile_phone = db.Column(db.String(50), nullable=True)
     discipline = db.Column(db.String(50), nullable=True)  # Altfeld ohne Eingabe, wird nicht ausgewertet; maßgeblich ist gender
     gender = db.Column(db.String(10), nullable=True)  # 'Mann' | 'Frau' | None
@@ -174,7 +201,16 @@ class Player(db.Model):
     # Möchte nicht zwei Jahre gespeichert bleiben, sondern nach dem Turnier gelöscht werden.
     loeschwunsch = db.Column(db.Boolean, nullable=False, default=False, server_default=db.false())
     division = db.relationship("Division", foreign_keys=[division_id])
+    verein = db.relationship("Verein")
     turnierteilnahme = db.relationship("Turnierteilnahme", uselist=False, cascade="all")
+
+    @property
+    def club_name(self):
+        return self.verein.name if self.verein else None
+
+    @club_name.setter
+    def club_name(self, name):
+        self.verein = Verein.mit_namen(name)
 
     @property
     def fee(self):

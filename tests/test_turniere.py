@@ -213,7 +213,7 @@ def test_kategoriename_darf_sich_in_einem_neuen_turnier_wiederholen(app, aktuell
 
 def test_jede_tabelle_mit_turnierdaten_ist_begrenzt():
     """Neue Modelle müssen in `turniere.py` eingetragen werden, außer sie gelten turnierübergreifend."""
-    uebergreifend = {"players", "users", "turniere"}
+    uebergreifend = {"players", "users", "turniere", "vereine"}
     begrenzt = {m.__tablename__ for m in turniere.MIT_TURNIER + turniere.MIT_KATEGORIE}
     assert {t.name for t in db.metadata.sorted_tables} == begrenzt | uebergreifend
 

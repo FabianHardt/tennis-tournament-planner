@@ -13,7 +13,7 @@ from tennis import turniere
 from tennis.anzeige.texte import auto_team_name
 from tennis.einstellungen import einstellung_datum
 from tennis.extensions import db
-from tennis.models import Anmeldung, Player, PlayerAvailability, Team, Turnierteilnahme
+from tennis.models import Anmeldung, Player, PlayerAvailability, Team, Turnierteilnahme, Verein
 
 AUFBEWAHREN_JAHRE = 2
 NACH_DEM_TURNIER = timedelta(weeks=2)
@@ -64,12 +64,17 @@ def _bereinige(ids, nachname=None):
 
     gebraucht = turniere.in_ergebnissen() & ids
     db.session.execute(p.delete().where(p.c.id.in_(ids - gebraucht)))
-    leer = {"first_name": "", "club_name": None, "mobile_phone": None, "birth_year": None,
+    leer = {"first_name": "", "verein_id": None, "mobile_phone": None, "birth_year": None,
             "gender": None, "discipline": None, "loeschwunsch": False}
     # Wer nur mit einem Namen gespeichert ist, hat ihn im Vornamen stehen.
     db.session.execute(p.update().where(p.c.id.in_(gebraucht), p.c.last_name == "").values(last_name=ENTFERNT))
     db.session.execute(p.update().where(p.c.id.in_(gebraucht))
                        .values(**leer, **({"last_name": nachname} if nachname else {})))
+
+    # Frei eingetippte Vereine, die niemand mehr hat.
+    v = Verein.__table__
+    db.session.execute(v.delete().where(~v.c.geprueft, v.c.id.notin_(
+        select(p.c.verein_id).where(p.c.verein_id.isnot(None)))))
 
     def beteiligt(tabelle):
         return or_(*(tabelle.c[f"player{n}_id"].in_(ids) for n in (1, 2, 3)))
