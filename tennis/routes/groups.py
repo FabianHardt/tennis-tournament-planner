@@ -1,8 +1,10 @@
 from flask import Blueprint, render_template, request, redirect, url_for, flash
 from flask_login import current_user
+from tennis.anzeige import texte
 from tennis.extensions import db
 from tennis.division_utils import get_active_division_id
 from tennis.models import Group, Team
+from tennis.planung import gruppenauslosung, spieltermine
 from tennis.zugriff import braucht, darf, oeffentlich
 
 groups_bp = Blueprint("groups", __name__)
@@ -96,3 +98,108 @@ def reset_group_assignments():
     db.session.commit()
     flash("Alle Gruppenzuordnungen wurden zurückgesetzt!", "success")
     return redirect(url_for("groups.groups"))
+
+
+def _auslosbar():
+    """(Teams, Gruppen, Hindernis) der aktiven Kategorie."""
+    division_id = get_active_division_id()
+    teams = Team.query.filter_by(division_id=division_id).order_by(Team.name, Team.id).all()
+    gruppen = Group.query.filter_by(division_id=division_id).order_by(Group.name, Group.id).all()
+    hindernis = None
+    if spieltermine.has_any_matches(division_id):
+        hindernis = ("Gruppen können nicht ausgelost werden, nachdem der Spielplan erstellt wurde. "
+                     "Bitte zuerst den Spielplan zurücksetzen.")
+    elif len(gruppen) < 2:
+        hindernis = "Zum Auslosen bitte zuerst mindestens zwei Gruppen anlegen."
+    elif len(teams) < len(gruppen):
+        hindernis = "Zum Auslosen braucht es mindestens so viele Teams wie Gruppen."
+    return teams, gruppen, hindernis
+
+
+def _gelost(teams, gruppen):
+    """Die Zuordnung aus der Vorschau, None, wenn sie nicht mehr zu Teams und Gruppen passt."""
+    try:
+        paare = [tuple(map(int, teil.split(":"))) for teil in request.form.get("zuordnung", "").split(",")]
+        zuordnung = {team: gruppe for team, gruppe in paare}
+    except ValueError:
+        return None
+    if (len(paare) != len(teams) or zuordnung.keys() != {t.id for t in teams}
+            or set(zuordnung.values()) != {g.id for g in gruppen}):
+        return None
+    return zuordnung
+
+
+def _vorschau(teams, gruppen, zuordnung, vereine_trennen):
+    gesetzt = {t.id: nr for nr, t in enumerate(gruppenauslosung.setzliste(teams, len(gruppen)), 1)}
+    felder = [(g, sorted((t for t in teams if zuordnung[t.id] == g.id), key=lambda t: gesetzt.get(t.id, len(teams))))
+              for g in gruppen]
+    return render_template(
+        "gruppen_vorschau.html", felder=felder, gesetzt=gesetzt, vereine_trennen=vereine_trennen,
+        team_mit_verein=texte.team_mit_verein,
+        zuordnung=",".join(f"{team}:{gruppe}" for team, gruppe in zuordnung.items()),
+        gleiche=[(g, verein, dabei) for g, drin in felder for verein, dabei in gruppenauslosung.gleiche_vereine(drin)]
+        if vereine_trennen else [],
+        gesetzte_zusammen=[g for g, drin in felder if sum(t.id in gesetzt for t in drin) > 1],
+        ersetzt=any(t.group_id for t in teams))
+
+
+@groups_bp.route("/groups/auslosen", methods=["GET", "POST"])
+@braucht("teilnehmer", "Nur die Turnierleitung kann Gruppen verwalten.", "groups.groups")
+def auslosen():
+    teams, gruppen, hindernis = _auslosbar()
+    if hindernis:
+        flash(hindernis, "error")
+        return redirect(url_for("groups.groups"))
+    if request.method == "GET":
+        return render_template("gruppen_auslosen.html", teams=teams, gruppen=gruppen,
+                               gesetzt=gruppenauslosung.setzliste(teams, len(gruppen)),
+                               vereine_trennen=request.args.get("vereine") != "0")
+
+    vereine_trennen = "vereine_trennen" in request.form
+    if "setzplatz" in request.form:
+        gewaehlt = [nr for nr in request.form.getlist("setzplatz", type=int) if nr]
+        je_id = {t.id: t for t in teams}
+        if len(set(gewaehlt)) != len(gewaehlt):
+            flash("Ein Team steht mehrfach in der Setzliste.", "error")
+            return redirect(url_for("groups.auslosen", vereine=int(vereine_trennen)))
+        if len(gewaehlt) > len(gruppen) or not je_id.keys() >= set(gewaehlt):
+            flash("Teams oder Gruppen haben sich inzwischen geändert. Bitte die Setzliste prüfen.", "error")
+            return redirect(url_for("groups.auslosen", vereine=int(vereine_trennen)))
+        for team in teams:
+            team.setzplatz = gewaehlt.index(team.id) + 1 if team.id in gewaehlt else None
+        db.session.commit()
+    return _vorschau(teams, gruppen, gruppenauslosung.lose(teams, gruppen, vereine_trennen), vereine_trennen)
+
+
+@groups_bp.route("/groups/auslosen/tauschen", methods=["POST"])
+@braucht("teilnehmer", "Nur die Turnierleitung kann Gruppen verwalten.", "groups.groups")
+def auslosung_tauschen():
+    teams, gruppen, hindernis = _auslosbar()
+    zuordnung = None if hindernis else _gelost(teams, gruppen)
+    if zuordnung is None:
+        return _auslosung_veraltet(hindernis)
+    eins, zwei = request.form.get("team1", type=int), request.form.get("team2", type=int)
+    if eins not in zuordnung or zwei not in zuordnung or zuordnung[eins] == zuordnung[zwei]:
+        flash("Bitte zwei Teams aus verschiedenen Gruppen wählen.", "error")
+    else:
+        zuordnung[eins], zuordnung[zwei] = zuordnung[zwei], zuordnung[eins]
+    return _vorschau(teams, gruppen, zuordnung, "vereine_trennen" in request.form)
+
+
+@groups_bp.route("/groups/auslosen/uebernehmen", methods=["POST"])
+@braucht("teilnehmer", "Nur die Turnierleitung kann Gruppen verwalten.", "groups.groups")
+def auslosung_uebernehmen():
+    teams, gruppen, hindernis = _auslosbar()
+    zuordnung = None if hindernis else _gelost(teams, gruppen)
+    if zuordnung is None:
+        return _auslosung_veraltet(hindernis)
+    for team in teams:
+        team.group_id = zuordnung[team.id]
+    db.session.commit()
+    flash(f"Auslosung übernommen: {len(teams)} Teams in {len(gruppen)} Gruppen.", "success")
+    return redirect(url_for("groups.groups"))
+
+
+def _auslosung_veraltet(hindernis):
+    flash(hindernis or "Teams oder Gruppen haben sich inzwischen geändert. Bitte neu auslosen.", "error")
+    return redirect(url_for("groups.groups" if hindernis else "groups.auslosen"))

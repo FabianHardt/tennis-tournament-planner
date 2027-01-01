@@ -1,0 +1,32 @@
+{% extends "layout.html" %}
+{% set kategorie_leiste = false %}
+{% block title %}Gruppen auslosen{% endblock %}
+{% block buehne %}
+<h1>Gruppen auslosen</h1>
+<p class="buehne-unter">{{ active_division.name }}: {{ teams|length }} Teams in {{ gruppen|length }} Gruppen</p>
+{% endblock %}
+{% block content %}
+<form method="post" action="{{ url_for('groups.auslosen') }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <h2>Setzliste</h2>
+  <p>Die stärksten Teams der Reihe nach, höchstens eins je Gruppe. Sie kommen in verschiedene Gruppen. Ohne Setzliste wird frei gelost.</p>
+  {% for _ in gruppen %}
+  {% set nr = loop.index %}
+  <div class="form-group">
+    <label for="setzplatz-{{ nr }}">Setzplatz {{ nr }}</label>
+    <select id="setzplatz-{{ nr }}" name="setzplatz">
+      <option value="">– frei –</option>
+      {% for t in teams %}
+      <option value="{{ t.id }}" {% if gesetzt|length >= nr and gesetzt[nr - 1].id == t.id %}selected{% endif %}>{{ tname(t) }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  {% endfor %}
+  <h2>Vereine</h2>
+  <label><input type="checkbox" name="vereine_trennen" {% if vereine_trennen %}checked{% endif %}> Gleiche Vereine möglichst in verschiedene Gruppen losen</label>
+  <div class="aktionen">
+    <button type="submit">Auslosen</button>
+    <a href="{{ url_for('groups.groups') }}" role="button" class="secondary">Abbrechen</a>
+  </div>
+</form>
+{% endblock %}

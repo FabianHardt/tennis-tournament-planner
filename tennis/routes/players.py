@@ -481,7 +481,7 @@ def _ziehe_teams_um(player, division):
             continue
         if _validate_team_players(division.id, spieler, exclude_team_id=team.id, bisherige=spieler):
             continue
-        team.division_id, team.group_id = division.id, None
+        team.division_id, team.group_id, team.setzplatz = division.id, None, None
         db.session.flush()
         anmeldungen.verknuepfe(team)
         umgezogen.append(team)

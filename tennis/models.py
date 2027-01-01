@@ -336,6 +336,7 @@ class Team(db.Model):
     player2_id = db.Column(db.Integer, db.ForeignKey("players.id"), nullable=False)
     player3_id = db.Column(db.Integer, db.ForeignKey("players.id"), nullable=True)
     group_id = db.Column(db.Integer, db.ForeignKey("groups.id"), nullable=True)
+    setzplatz = db.Column(db.Integer, nullable=True)  # Rang in der Setzliste der Kategorie, ab 1
     anmeldung_id = db.Column(db.Integer, db.ForeignKey("anmeldungen.id", name="fk_teams_anmeldung"),
                              nullable=True)
     anmeldung = db.relationship("Anmeldung", back_populates="team")

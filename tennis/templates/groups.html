@@ -48,10 +48,13 @@
 <div class="titel-zeile">
   <h2>Teams zuordnen</h2>
   {% if darf("teilnehmer") %}
-  <form method="post" action="{{ url_for('groups.reset_group_assignments') }}" onsubmit="return confirm('Alle Gruppenzuordnungen wirklich zurücksetzen?');">
-    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <button type="submit" class="secondary">Zuordnung zurücksetzen</button>
-  </form>
+  <div class="aktionen">
+    <a href="{{ url_for('groups.auslosen') }}" role="button">Gruppen auslosen</a>
+    <form method="post" action="{{ url_for('groups.reset_group_assignments') }}" onsubmit="return confirm('Alle Gruppenzuordnungen wirklich zurücksetzen?');">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="secondary">Zuordnung zurücksetzen</button>
+    </form>
+  </div>
   {% endif %}
 </div>
 

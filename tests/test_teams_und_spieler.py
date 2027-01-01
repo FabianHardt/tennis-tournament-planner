@@ -173,12 +173,13 @@ def test_team_zieht_erst_mit_dem_letzten_spieler_um(chef):
     spieler = [_spieler(n) for n in ("Max Muster", "Udo Frei", "Kai Neu")]
     a = Anmeldung(player1=spieler[0], player2=spieler[1], player3=spieler[2], division_id=_div().id)
     team = Team(name="Die Drei", division_id=_div().id, anmeldung=a, player1=spieler[0], player2=spieler[1],
-                player3=spieler[2])
+                player3=spieler[2], setzplatz=1)
     db.session.add_all([a, team])
     db.session.commit()
     for p, erwartet in zip(spieler, ("Herren", "Herren", "Herren B")):
         _post(chef, f"/players/{p.id}/participations", division_id=_div("Herren B").id)
         assert (team.division.name, a.eigene_division.name) == (erwartet, erwartet)
+        assert team.setzplatz == (1 if erwartet == "Herren" else None)
 
 
 def test_schon_zugeordnete_werden_uebersprungen_und_gezaehlt(chef):

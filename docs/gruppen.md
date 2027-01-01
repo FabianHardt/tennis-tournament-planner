@@ -20,7 +20,29 @@ einer Gruppe zu.
     Für ein vollständiges KO-Bracket werden **2, 4 oder 8** Gruppen empfohlen. Bei anderen
     Werten erscheint ein Hinweis.
 
-## Teams den Gruppen zuordnen
+## Gruppen auslosen
+
+Lege zuerst mindestens zwei Gruppen an. Dann auf **Gruppen auslosen** klicken:
+
+1. **Setzliste:** Wähle die stärksten Teams der Reihe nach aus, höchstens eins je Gruppe. Ohne
+   Setzliste wird frei gelost.
+2. **Gleiche Vereine trennen** ist eingeschaltet. Spielen fast nur eigene Mitglieder mit, nimm das
+   Häkchen heraus.
+3. **Auslosen** zeigt eine Vorschau. Die Setzliste ist damit gespeichert, die Gruppen noch nicht.
+4. Passt etwas nicht, lose neu oder tausche zwei Teams von Hand.
+5. **Auslosung übernehmen** speichert die Gruppen und ersetzt die bisherige Zuordnung.
+
+Die Gesetzten kommen in verschiedene Gruppen, in welche, entscheidet das Los. Alle Gruppen werden
+gleich groß, höchstens ein Team Unterschied. Lassen sich gleiche Vereine nicht trennen, nennt die
+Vorschau die betroffenen Teams. Ein Team mit mehreren Vereinen zählt zu jedem davon.
+
+!!! note "Schreibweise der Vereine"
+    Groß- und Kleinschreibung und der Zusatz „e.V." spielen keine Rolle. Andere Schreibweisen
+    desselben Vereins gelten als verschieden, gleiche sie vorher bei den Spielern an.
+
+Steht der Spielplan, ist das Auslosen gesperrt.
+
+## Teams von Hand zuordnen
 
 1. Zum Abschnitt **Teams zuordnen** scrollen.
 2. In der Team-Tabelle bei jedem Team im Dropdown die gewünschte Gruppe wählen (Standard
