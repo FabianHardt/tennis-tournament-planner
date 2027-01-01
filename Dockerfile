@@ -1,5 +1,5 @@
 # Dockerfile für Tennis-Doubles Flask-Projekt (optimiert)
-FROM python:3.12-slim
+FROM python:3.12-alpine
 
 # Set common environment variables early to leverage layer caching
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -10,13 +10,12 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
-# Bibliotheken für pg_dump und pg_restore
-RUN apt-get update \
- && apt-get install -y --no-install-recommends libpq5 liblz4-1 libzstd1 \
- && rm -rf /var/lib/apt/lists/*
+# Sicherheitsupdates, die im Basis-Image noch fehlen, und Bibliotheken für pg_dump und pg_restore
+RUN apk upgrade --no-cache \
+ && apk add --no-cache libpq lz4-libs zstd-libs
 
 # Für den Dienst `sicherung`. Version wie der Server in deploy/docker-compose*.yml.
-COPY --from=postgres:16.13-trixie /usr/lib/postgresql/16/bin/pg_dump /usr/lib/postgresql/16/bin/pg_restore /usr/local/bin/
+COPY --from=postgres:16.13-alpine /usr/local/bin/pg_dump /usr/local/bin/pg_restore /usr/local/bin/
 
 # Copy requirements first to take advantage of Docker cache when dependencies don't change
 COPY requirements.txt /app/
@@ -37,7 +36,7 @@ RUN zensical build --strict \
 COPY deploy/docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
 
 # Create a non-root user and give ownership of the app directory and entrypoint
-RUN addgroup --system app && adduser --system --ingroup app app \
+RUN addgroup -S app && adduser -S -H -G app app \
  && chown -R app:app /app /usr/local/bin/docker-entrypoint.sh \
  && chmod +x /usr/local/bin/docker-entrypoint.sh
 
