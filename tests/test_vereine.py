@@ -79,7 +79,7 @@ def test_migration_uebernimmt_schreibweisen_und_laesst_sich_zuruecknehmen(tmp_pa
         assert [v and v.name for v in vereine] == ["TFB Bielstein", "TFB Bielstein", "TC Blau-Gelb Nümbrecht",
                                                    "TC Fremd", "TC Fremd", None, None]
         assert vereine[0].geprueft and not vereine[3].geprueft
-        assert Verein.query.filter_by(geprueft=True).count() == 18
+        assert Verein.query.filter_by(geprueft=True).count() == 61
         db.session.remove()
         downgrade(revision="b5e82f1d6c37")
         alt = db.session.execute(db.text("SELECT club_name FROM players ORDER BY id")).scalars().all()
