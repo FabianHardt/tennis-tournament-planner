@@ -1,11 +1,13 @@
+import hashlib
 import random
 from flask import Blueprint, render_template, request, redirect, url_for, flash
 from tennis.einstellungen import meldefrist_abgelaufen, turnierjahr
-from tennis import anmeldungen
-from tennis.anzeige.texte import auto_team_name as _auto_team_name
+from tennis import anmeldungen, vereine
+from tennis.anzeige.texte import auto_team_name as _auto_team_name, is_singles_division, wann_und_wo
 from tennis.extensions import db
 from tennis.division_utils import get_active_division_id, get_active_division, get_division_players
-from tennis.models import Player, Team, Group, Division
+from tennis.models import Division, Group, Match, Player, SwissMatch, Team
+from tennis.planung import terminpruefung
 from tennis.zugriff import braucht
 from tennis.utils import GESCHLECHT_JE_DISZIPLIN, nach_geschlecht
 
@@ -88,6 +90,15 @@ def _validate_team_players(division_id, players, exclude_team_id=None, bisherige
 
     return None
 
+def _nach_namen(spieler):
+    return sorted(spieler, key=lambda p: ((p.last_name or "").lower(), (p.first_name or "").lower()))
+
+def _freie_spieler(division_id):
+    """Spieler der Kategorie, die dort noch in keinem Team stehen."""
+    vergeben = {pid for t in Team.query.filter_by(division_id=division_id)
+                for pid in (t.player1_id, t.player2_id, t.player3_id)}
+    return _nach_namen(p for p in get_division_players(division_id) if p.id not in vergeben)
+
 @teams_bp.route("/teams", methods=["GET"])
 @braucht("teilnehmer", "Nur die Turnierleitung kann Teams verwalten.", "main.index")
 def teams():
@@ -95,27 +106,13 @@ def teams():
     division_id = get_active_division_id()
     active_division = get_active_division()
     teams = Team.query.filter(Team.division_id == division_id).all()
-    # IDs aller bereits verplanten Spieler sammeln
-    used_ids = set()
-    for t in teams:
-        if t.player1_id:
-            used_ids.add(t.player1_id)
-        if t.player2_id:
-            used_ids.add(t.player2_id)
-        if t.player3_id:
-            used_ids.add(t.player3_id)
-    # Nur Spieler, die noch nicht verplant sind
-    kandidaten = [p for p in get_division_players(division_id) if p.id not in used_ids]
+    kandidaten = _freie_spieler(division_id)
 
     # Geschlecht-Filter je nach Disziplin
     discipline = active_division.discipline if active_division else None
     vorgabe = GESCHLECHT_JE_DISZIPLIN.get(discipline)
 
-    def _sortiert(spieler):
-        return sorted(spieler, key=lambda p: ((p.last_name or "").lower(),
-                                              (p.first_name or "").lower()))
-
-    herren, damen, ohne_geschlecht = nach_geschlecht(_sortiert(kandidaten))
+    herren, damen, ohne_geschlecht = nach_geschlecht(kandidaten)
     if vorgabe:
         kandidaten = herren if vorgabe == "Mann" else damen
     elif discipline != "Mixed":
@@ -126,7 +123,7 @@ def teams():
         available_players_men, available_players_women = herren, damen
         available_players = None
     else:
-        available_players = _sortiert(kandidaten)
+        available_players = kandidaten
         available_players_men   = None
         available_players_women = None
 
@@ -278,7 +275,78 @@ def update_team_members(tid):
     anmeldungen.verknuepfe(team)
     db.session.commit()
     flash(f"Aufstellung von '{team.name}' aktualisiert.", "success")
+    neue = [p for p in (p1, p2, p3) if p and p not in alte_aufstellung]
+    for satz in terminpruefung.nach_spielertausch(team, neue) if neue else ():
+        flash(f"Passt nicht zum Spielplan: {satz}", "warning")
     return redirect(url_for("teams.teams"))
+
+NEUE_PERSON = ("vorname", "nachname", "geburtsjahr", "verein", "handy")
+
+def _ersatz_eingabe(form, nr):
+    """Was für Platz `nr` eingetragen ist. Eine Antwort auf „dieselbe Person?“ gilt nur für den gefragten Namen."""
+    eingabe = {f: form.get(f"p{nr}_{f}", "").strip() for f in ("wer", "wahl", *NEUE_PERSON)}
+    if form.get(f"p{nr}_gefragt", "") != f"{eingabe['vorname']} {eingabe['nachname']}":
+        eingabe["wahl"] = ""
+    return eingabe
+
+def _ersatz_personen(mitglieder, eingaben, frei):
+    for player, eingabe in zip(mitglieder, eingaben):
+        if eingabe["wer"] == "neu":
+            yield {**anmeldungen.leere_person(), **{f: eingabe[f] for f in ("wahl", *NEUE_PERSON)}}
+        else:
+            yield anmeldungen.person_aus(frei.get(eingabe["wer"], player))
+
+@teams_bp.route("/teams/<int:tid>/ersatz", methods=["GET", "POST"])
+@braucht("teilnehmer", "Nur die Turnierleitung kann die Team-Aufstellung ändern.", "teams.teams", "error")
+def ersatz(tid):
+    """Einen oder beide Spieler ersetzen, auch durch jemanden, den es noch nicht gibt."""
+    division_id = get_active_division_id()
+    team = Team.query.filter_by(id=tid, division_id=division_id).first()
+    if not team or is_singles_division(team.division):
+        flash("Team nicht gefunden.", "error")
+        return redirect(url_for("teams.teams"))
+
+    mitglieder = [p for p in (team.player1, team.player2, team.player3) if p]
+    alter_name = team.name
+    frei = {str(p.id): p for p in _freie_spieler(division_id)}
+    eingaben = [_ersatz_eingabe(request.form, nr) for nr in range(1, len(mitglieder) + 1)]
+    fehler, warnungen, kennung = [], [], ""
+    if request.method == "POST":
+        if not any(e["wer"] for e in eingaben):
+            fehler = [anmeldungen.Fehler(0, "Bitte auswählen, wer für wen einspringt.")]
+        elif any(e["wer"] not in ("", "neu", *frei) for e in eingaben):
+            fehler = [anmeldungen.Fehler(0, "Diese Person ist inzwischen nicht mehr frei. Bitte neu auswählen.")]
+        else:
+            fehler = anmeldungen.ersetze(team, list(_ersatz_personen(mitglieder, eingaben, frei)))
+        if not fehler:
+            spieler = [p for p in (team.player1, team.player2, team.player3) if p]
+            falsch = _validate_team_players(division_id, spieler, exclude_team_id=team.id, bisherige=mitglieder)
+            fehler = [anmeldungen.Fehler(0, falsch[0])] if falsch else []
+        if not fehler:
+            neue = [p for p in spieler if p not in mitglieder]
+            warnungen = terminpruefung.nach_spielertausch(team, neue)
+            kennung = hashlib.sha256(repr(warnungen).encode()).hexdigest()[:16]
+            if not warnungen or request.form.get("bestaetigt") == kennung:
+                db.session.commit()
+                flash(f"'{team.name}' spielt jetzt mit {' und '.join(p.name for p in spieler)}. "
+                      "Ergebnisse und Termine sind geblieben.", "success")
+                return redirect(url_for("teams.teams"))
+        db.session.rollback()
+
+    spiele = [m for modell in (Match, SwissMatch)
+              for m in modell.query.filter((modell.team1_id == tid) | (modell.team2_id == tid))]
+    offene = sorted((m for m in spiele if not m.is_completed), key=lambda m: (m.start_time is None, m.start_time or 0))
+    mixed = team.division.discipline == "Mixed"
+    vorgabe = GESCHLECHT_JE_DISZIPLIN.get(team.division.discipline)
+    plaetze = []
+    for nr, (player, eingabe) in enumerate(zip(mitglieder, eingaben), 1):
+        geschlecht = player.gender if mixed and nr < 3 else vorgabe
+        plaetze.append((nr, player, eingabe, [p for p in frei.values() if not geschlecht or p.gender == geschlecht]))
+    return render_template(
+        "team_ersatz.html", team=team, name=alter_name, plaetze=plaetze, fehler=fehler, warnungen=warnungen,
+        kennung=kennung, offene=[(terminpruefung.bezeichnung(m), wann_und_wo(m.start_time, m.court)
+                                  if m.start_time else "noch ohne Termin") for m in offene],
+        gespielt=len(spiele) - len(offene), jahr=turnierjahr(), vereine=vereine.vorschlaege(auch_ungeprueft=True))
 
 @teams_bp.route("/teams/delete/<int:tid>", methods=["POST"])
 @braucht("teilnehmer", "Nur die Turnierleitung kann Teams verwalten.", "teams.teams")

@@ -119,7 +119,7 @@ Pfade in diesem Abschnitt gelten ab `tennis/`, Importe immer absolut (`from tenn
 - `anmeldungen` — telefonische Anmeldungen aufnehmen, ändern, abmelden (Logik in `anmeldungen.py`)
 - `players` — CRUD for players; manages `Participation` records (player ↔ division links)
 - `vereine` — Vereine prüfen, ändern, zusammenführen und löschen (Logik in `vereine.py`)
-- `teams` — create/delete teams (2–3 players), auto-draw (random pairing), reset
+- `teams` — create/delete teams (2–3 players), auto-draw (random pairing), reset; „Spieler ersetzen“ auch bei stehendem Spielplan (`anmeldungen.ersetze()`, das Team bleibt dasselbe)
 - `groups` — assign teams to groups/pools within a division
 - `schedule` — round-robin schedule generation, time/court assignment, fee tracking
 - `ko` — knockout bracket management

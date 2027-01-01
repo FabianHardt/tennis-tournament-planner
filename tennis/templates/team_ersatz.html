@@ -1,0 +1,69 @@
+{% extends "layout.html" %}
+{% set kategorie_leiste = false %}
+{% block title %}Spieler ersetzen{% endblock %}
+{% block buehne %}
+<h1>Spieler ersetzen</h1>
+<p class="buehne-unter">{{ name }} ({{ team.division.name }})</p>
+{% endblock %}
+{% block content %}
+<form method="post" class="schlicht">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  {% for f in fehler %}
+  <div class="hinweis" role="alert">
+    <p>{{ f.text }}</p>
+    {% for wert, text in f.antworten %}
+    <label class="an-wahl"><input type="radio" name="p{{ f.frage }}_wahl" value="{{ wert }}"><span>{{ text }}</span></label>
+    {% endfor %}
+  </div>
+  {% endfor %}
+  {% if warnungen %}
+  <div class="hinweis" role="alert">
+    <strong>Das passt nicht zum Spielplan:</strong>
+    <ul>{% for satz in warnungen %}<li>{{ satz }}</li>{% endfor %}</ul>
+    <p>Noch ist nichts gespeichert. Du kannst trotzdem ersetzen und die Spiele danach verlegen.</p>
+  </div>
+  <input type="hidden" name="bestaetigt" value="{{ kennung }}">
+  {% endif %}
+
+  {% for nr, player, eingabe, frei in plaetze %}
+  <div class="kasten ersatz-platz">
+    <div class="form-group">
+      <label for="p{{ nr }}_wer">Wer spielt für {{ player.name }}?</label>
+      <select id="p{{ nr }}_wer" name="p{{ nr }}_wer">
+        <option value="">{{ player.name }} spielt weiter</option>
+        <option value="neu"{% if eingabe.wer == 'neu' %} selected{% endif %}>Jemand Neues eintragen …</option>
+        {% for p in frei %}
+        <option value="{{ p.id }}"{% if eingabe.wer == p.id|string %} selected{% endif %}>{{ p.name }}{% if p.get_age(jahr) %} ({{ p.get_age(jahr) }}){% endif %}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="planung-felder ersatz-neu">
+      {% for feld, text, laenge, extra in [
+        ('vorname', 'Vorname', 120, ''), ('nachname', 'Nachname', 120, ''),
+        ('geburtsjahr', 'Geburtsjahr, zum Beispiel 1965', 4, 'inputmode="numeric" pattern="[0-9]{4}"'),
+        ('verein', 'Verein', 200, 'data-verein'), ('handy', 'Handynummer', 50, 'inputmode="tel"')] %}
+      <div class="form-group">
+        <label for="p{{ nr }}_{{ feld }}">{{ text }}</label>
+        <input type="text" id="p{{ nr }}_{{ feld }}" name="p{{ nr }}_{{ feld }}" value="{{ eingabe[feld] }}" maxlength="{{ laenge }}" autocomplete="off" {{ extra|safe }}>
+      </div>
+      {% endfor %}
+      <input type="hidden" name="p{{ nr }}_gefragt" value="{{ eingabe.vorname }} {{ eingabe.nachname }}">
+      {% if eingabe.wahl and nr not in fehler|map(attribute='frage') %}<input type="hidden" name="p{{ nr }}_wahl" value="{{ eingabe.wahl }}">{% endif %}
+    </div>
+  </div>
+  {% endfor %}
+
+  <div class="aktionen">
+    <button type="submit">{{ 'Trotzdem ersetzen' if warnungen else 'Ersetzen' }}</button>
+    <a href="{{ url_for('teams.teams') }}" role="button" class="secondary">Abbrechen</a>
+  </div>
+</form>
+
+<div class="kasten">
+<h2 class="section-title">Was bleibt</h2>
+<p>{% if gespielt %}{{ 'Ein Ergebnis bleibt' if gespielt == 1 else gespielt ~ ' Ergebnisse bleiben' }} stehen. {% endif %}{% if offene %}Diese Spiele übernimmt die neue Aufstellung:{% else %}Offene Spiele gibt es zurzeit nicht.{% endif %}</p>
+{% if offene %}<ul>{% for spiel, wann in offene %}<li>{{ spiel }}: {{ wann }}</li>{% endfor %}</ul>{% endif %}
+<p>Wer ersetzt wird, bleibt in der Kategorie und kann später wieder einspringen.</p>
+</div>
+{% endblock %}
+{% block scripts %}{% include '_vereinssuche.html' %}{% endblock %}

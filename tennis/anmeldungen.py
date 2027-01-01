@@ -327,10 +327,11 @@ def _spielplan_steht(division, admin):
     return f"Der Spielplan für {division.name} steht schon, deshalb geht das nicht mehr. {was_tun}"
 
 
-def speichere(daten, anmeldung=None, admin=False, trotzdem=False):
+def speichere(daten, anmeldung=None, admin=False, trotzdem=False, ersetzte_bleiben=False):
     """Anmeldung prüfen und speichern. Gibt (anmeldung, fehler) zurück; den Commit macht der Aufrufer.
 
-    `daten` wird dabei ergänzt, etwa um die Angaben einer wiedererkannten Person.
+    `daten` wird dabei ergänzt, etwa um die Angaben einer wiedererkannten Person. Mit `ersetzte_bleiben`
+    gehören Spieler, die das Team verlassen, weiter zur Kategorie.
     """
     fehler = []
     frist = meldefrist_abgelaufen()
@@ -406,7 +407,7 @@ def speichere(daten, anmeldung=None, admin=False, trotzdem=False):
         anmeldung = Anmeldung(player1=spieler[0])
         db.session.add(anmeldung)
     for player in alt_spieler:
-        if alt_division and (andere_konkurrenz or player not in spieler):
+        if alt_division and (andere_konkurrenz or (player not in spieler and not ersetzte_bleiben)):
             _nimm_aus_konkurrenz(player, alt_division)
     anmeldung.bemerkung = daten["bemerkung"] or None
     _stelle_auf(anmeldung, spieler, division)
@@ -416,6 +417,24 @@ def speichere(daten, anmeldung=None, admin=False, trotzdem=False):
     if admin:
         anmeldung.geprueft_am = datetime.now()
     return anmeldung, []
+
+
+def ersetze(team, personen):
+    """Die Aufstellung von `team` durch `personen` ersetzen, auch wenn der Spielplan schon steht.
+
+    Das Team bleibt dasselbe, damit auch seine Ergebnisse und Termine. Gibt die Fehler zurück wie `speichere()`.
+    """
+    if team.anmeldung is None:
+        verknuepfe(team)
+    bisher = [team.player1, team.player2, team.player3]
+    daten = {"konkurrenz": str(team.division_id), "bemerkung": team.anmeldung.bemerkung or "",
+             "personen": personen + [leere_person()] * (3 - len(personen))}
+    fehler = speichere(daten, team.anmeldung, admin=True, ersetzte_bleiben=True)[1]
+    if not fehler and team.division.discipline == "Mixed":
+        for alt, neu in zip(bisher, (team.player1, team.player2, team.player3)):
+            if alt and neu and not neu.gender:
+                neu.gender = alt.gender
+    return fehler
 
 
 def _pruefe_geschlecht(division, personen, bekannte):
