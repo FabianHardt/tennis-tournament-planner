@@ -82,3 +82,55 @@ fuehre_aus() {
   code=$(docker_api GET "/exec/$exec_id/json" | jq -r 'if .Running then 1 else .ExitCode end') || return 1
   return "$code"
 }
+
+# Portainer nimmt ein Update nur an und stellt danach um. Wartet, bis der Stack aktiv und die App gesund ist.
+warte_auf_stack() {
+  local stack_id="$1" ende stack status app zustand
+  ende=$((SECONDS + ${DEPLOY_WARTEN:-300}))
+  while :; do
+    stack=$(curl -fsS -m 15 -H "X-API-Key: $PORTAINER_API_KEY" "$PORTAINER_URL/api/stacks/$stack_id") || stack='{}'
+    status=$(jq -r '.Status // 0' <<<"$stack")
+    # 1 aktiv, 2 gestoppt, 3 wird umgestellt, 4 Fehler
+    case "$status" in
+      1) break ;;
+      2|4)
+        echo "✗ Portainer konnte den Stack nicht umstellen (Status $status):" >&2
+        jq -r '.DeploymentStatus[-1]?.Message // empty' <<<"$stack" >&2
+        return 1 ;;
+    esac
+    [ "$SECONDS" -lt "$ende" ] || { echo "✗ Portainer stellt den Stack nach ${DEPLOY_WARTEN:-300} s noch um." >&2; return 1; }
+    sleep "${DEPLOY_TAKT:-3}"
+  done
+
+  while :; do
+    app=$(container_von app) || app=""
+    zustand=""
+    [ -z "$app" ] || zustand=$(docker_api GET "/containers/$app/json" -m 15 \
+      | jq -r 'if .RestartCount >= 3 then "neustart" else .State.Health.Status // .State.Status end') || zustand=""
+    [ "$zustand" != healthy ] || return 0
+    if [ "$zustand" = neustart ] || [ "$zustand" = unhealthy ] || [ "$SECONDS" -ge "$ende" ]; then
+      echo "✗ Die App ist nicht gesund (${zustand:-kein laufender Container}). Letzte Meldungen:" >&2
+      [ -z "$app" ] || docker_api GET "/containers/$app/logs?stdout=1&stderr=1&tail=20" -m 15 \
+        | LC_ALL=C tr -d '\000-\010\016-\037' >&2 || true
+      return 1
+    fi
+    sleep "${DEPLOY_TAKT:-3}"
+  done
+}
+
+# Löscht auf dem Host alle Tags von $1 bis auf die $2 neuesten. Benutzte Images lehnt Docker ab.
+raeume_host_auf() {
+  local repo="$1" behalten="$2" tag anzahl=0 veraltet
+  veraltet=$(docker_api GET /images/json -m 30 | jq -r --arg repo "$repo:" --argjson n "$behalten" '
+    [.[] | .Created as $c | (.RepoTags // [])[] | select(startswith($repo) and . != $repo + "latest") | {c: $c, t: .}]
+    | sort_by(.c) | reverse | .[$n:][].t') || { echo "  … Images nicht abrufbar, nichts entfernt"; return 0; }
+  for tag in $veraltet; do
+    if docker_api DELETE "/images/$tag" -m 60 >/dev/null 2>&1; then
+      echo "  ✂ ${tag##*:}"
+      anzahl=$((anzahl + 1))
+    else
+      echo "  … ${tag##*:} übersprungen (noch in Benutzung?)"
+    fi
+  done
+  echo "  → $anzahl Image(s) entfernt"
+}

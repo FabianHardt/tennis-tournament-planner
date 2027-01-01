@@ -374,6 +374,17 @@ if [ "$HTTP_CODE" -lt 200 ] || [ "$HTTP_CODE" -ge 300 ]; then
   exit 1
 fi
 
+[ -n "$STACK_ID" ] && [ "$STACK_ID" != null ] || STACK_ID=$(jq -r .Id /tmp/portainer-resp.json)
+echo "  → Warten, bis die App läuft"
+warte_auf_stack "$STACK_ID" || exit 1
+
+HOST_KEEP="${HOST_KEEP:-$KEEP_IMAGES}"
+if [ "$HOST_KEEP" -gt 0 ] 2>/dev/null; then
+  echo ""
+  echo "Alte Images auf dem Portainer-Host aufräumen (die letzten $HOST_KEEP bleiben)"
+  raeume_host_auf "$APP_REPO" "$HOST_KEEP"
+fi
+
 echo ""
 echo "✓ Deploy fertig."
 echo "  Image $VERSION ist in der Registry,"
