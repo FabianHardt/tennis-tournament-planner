@@ -43,3 +43,26 @@ def test_dialog_nennt_die_kategorien_der_person(page):
     page.goto("/players")
     page.locator("tr", has_text="Dieter Dialog").get_by_role("button", name="Kategorien").click()
     expect(page.locator("#participationList")).to_contain_text("Dialogprobe")
+
+
+def test_lk_im_dialog_eintragen(page):
+    pages.login(page)
+    pages.create_division(page, "LK-Probe")
+    pages.set_division_discipline(page, "LK-Probe", "Herren Einzel")
+    pages.create_and_assign_player(page, "Ludwig", "Klasse", "LK-Probe", "Mann")
+
+    def oeffne():
+        page.goto("/players")
+        page.locator("tr", has_text="Ludwig Klasse").get_by_role("button", name="Ändern").click()
+
+    oeffne()
+    expect(page.locator("#editPlayerLkStand")).to_have_text("Noch nicht geprüft")
+    page.get_by_label("Leistungsklasse (LK)").fill("12,3")
+    page.get_by_label("ID-Nummer bei nuLiga").fill("99900001")
+    page.get_by_label("Heute bei nuLiga geprüft").check()
+    page.locator("#editPlayerForm").get_by_role("button", name="Speichern").click()
+    expect(page.locator("tr", has_text="Ludwig Klasse")).to_contain_text("12,3")
+    oeffne()
+    expect(page.get_by_label("Leistungsklasse (LK)")).to_have_value("12,3")
+    expect(page.locator("#editPlayerLkStand")).to_contain_text("Zuletzt geprüft am")
+    expect(page.get_by_label("Heute bei nuLiga geprüft")).not_to_be_checked()

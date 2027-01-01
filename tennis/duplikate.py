@@ -27,7 +27,8 @@ AEHNLICH_AB = 0.85
 #: Angaben, bei denen der Admin zwischen beiden Einträgen wählt.
 ANGABEN = {"name": ("Name", ("first_name", "last_name")), "verein": ("Verein", ("verein_id",)),
            "handy": ("Handynummer", ("mobile_phone",)), "geburtsjahr": ("Geburtsjahr", ("birth_year",)),
-           "geschlecht": ("Geschlecht", ("gender",))}
+           "geschlecht": ("Geschlecht", ("gender",)), "lk": ("LK", ("lk",)),
+           "nuliga": ("ID-Nummer bei nuLiga", ("nuliga_id",))}
 
 Paar = namedtuple("Paar", "a b grund")
 
@@ -179,6 +180,8 @@ def hinweise(a, b):
 def _wert(player, feld):
     if feld == "verein":
         return player.club_name or ""
+    if feld == "lk":
+        return player.lk_text
     return " ".join(str(getattr(player, s) or "") for s in ANGABEN[feld][1]).strip()
 
 
@@ -199,11 +202,16 @@ def fuehre_zusammen(bleibt, geht, wahl):
     `wahl` ist {Feld: Spieler-ID}, von wem die Angabe stammt. `hindernisse` prüft der Aufrufer vorher.
     """
     umbenennen = anmeldungen.automatisch_benannte_teams([bleibt.id, geht.id])
+
+    def geprueftes(p):
+        return p.lk, p.nuliga_id, p.verein_id
+    pruefungen = [(geprueftes(p), p.lk_geprueft_am) for p in (bleibt, geht) if p.lk_geprueft_am]
     for feld, _bezeichnung, werte in angaben(bleibt, geht):
         moeglich = [pid for pid, _w in werte]
         if moeglich and (wahl.get(feld) if wahl.get(feld) in moeglich else moeglich[0]) == geht.id:
             for spalte in ANGABEN[feld][1]:
                 setattr(bleibt, spalte, getattr(geht, spalte))
+    bleibt.lk_geprueft_am = max((am for werte, am in pruefungen if werte == geprueftes(bleibt)), default=None)
     bleibt.zuletzt_dabei = max(bleibt.zuletzt_dabei, geht.zuletzt_dabei)
     bleibt.loeschwunsch = bleibt.loeschwunsch or geht.loeschwunsch
     bleibt.division_id = bleibt.division_id or geht.division_id

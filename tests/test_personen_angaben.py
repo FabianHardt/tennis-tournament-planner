@@ -1,5 +1,6 @@
 import json
 import re
+from datetime import date
 from html import unescape
 
 import pytest
@@ -52,7 +53,8 @@ def test_bearbeiten_uebergibt_alle_angaben(auth_client, disziplin, name):
     d = Division(name="K", discipline=disziplin)
     db.session.add(d)
     db.session.flush()
-    p = Player(first_name="Jo", last_name=name, gender="Frau", division_id=d.id)
+    p = Player(first_name="Jo", last_name=name, gender="Frau", division_id=d.id, lk=12.3,
+               nuliga_id="99900001", lk_geprueft_am=date(2026, 5, 1))
     db.session.add(p)
     db.session.flush()
     if disziplin:
@@ -64,7 +66,7 @@ def test_bearbeiten_uebergibt_alle_angaben(auth_client, disziplin, name):
     assert aufrufe
     for aufruf in aufrufe:
         argumente = json.loads("[" + re.fullmatch(r"openEditPlayer\((.*)\)", aufruf)[1] + "]")
-        assert argumente == [p.id, f"Jo {name}", "", "", "", "Frau", False]
+        assert argumente == [p.id, f"Jo {name}", "", "", "", "Frau", False, "12,3", "99900001", "01.05.2026"]
 
 
 def test_rueckfragen_vertragen_namen_mit_apostroph(auth_client):

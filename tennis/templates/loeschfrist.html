@@ -14,7 +14,7 @@
     <li>{{ p.name }}{% if p.club_name %}, {{ p.club_name }}{% endif %} ({{ 'auf eigenen Wunsch' if p.loeschwunsch else 'zuletzt dabei: ' ~ p.zuletzt_dabei.strftime('%d.%m.%Y') }})</li>
     {% endfor %}
   </ul>
-  <p>Gelöscht werden Vorname, Verein, Handynummer, Geburtsjahr, Geschlecht, Startgeld, Verfügbarkeiten und Bemerkungen. In früheren Ergebnissen bleibt nur der Nachname. Das lässt sich nicht rückgängig machen.</p>
+  <p>Gelöscht werden Vorname, Verein, Handynummer, Geburtsjahr, Geschlecht, Leistungsklasse, ID-Nummer bei nuLiga, Startgeld, Verfügbarkeiten und Bemerkungen. In früheren Ergebnissen bleibt nur der Nachname. Das lässt sich nicht rückgängig machen.</p>
   <form method="post">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     {% for p in spieler %}<input type="hidden" name="spieler" value="{{ p.id }}">{% endfor %}

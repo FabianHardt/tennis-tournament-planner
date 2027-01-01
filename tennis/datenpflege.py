@@ -65,7 +65,8 @@ def _bereinige(ids, nachname=None):
     gebraucht = turniere.in_ergebnissen() & ids
     db.session.execute(p.delete().where(p.c.id.in_(ids - gebraucht)))
     leer = {"first_name": "", "verein_id": None, "mobile_phone": None, "birth_year": None,
-            "gender": None, "discipline": None, "loeschwunsch": False}
+            "gender": None, "discipline": None, "loeschwunsch": False, "lk": None, "nuliga_id": None,
+            "lk_geprueft_am": None}
     # Wer nur mit einem Namen gespeichert ist, hat ihn im Vornamen stehen.
     db.session.execute(p.update().where(p.c.id.in_(gebraucht), p.c.last_name == "").values(last_name=ENTFERNT))
     db.session.execute(p.update().where(p.c.id.in_(gebraucht))

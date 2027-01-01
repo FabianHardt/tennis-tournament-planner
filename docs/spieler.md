@@ -59,9 +59,23 @@ lehnt die App eine zweite Kategorie ab und nennt die vorhandene. Das gilt unter 
 ## Spieler bearbeiten oder löschen
 
 - **Bearbeiten:** Der Button **Ändern** öffnet „Spieler ändern" (Name, Verein,
-  Handynummer, Geburtsjahr, Geschlecht). Mit **Speichern** übernehmen.
+  Handynummer, Geburtsjahr, Geschlecht, Leistungsklasse, ID-Nummer bei nuLiga). Mit **Speichern** übernehmen.
 - **Löschen:** Der Button **Löschen**, nach Bestätigung. Verbleiben in einem Team dadurch
   weniger als zwei Spieler, wird das ganze Team (samt Spielen) mitgelöscht.
+
+## Leistungsklasse und Verein prüfen
+
+Die Leistungsklasse (LK) sieht nur die Turnierleitung. Sie steht in der Spielerliste in der Spalte **LK**.
+
+1. In der Zeile des Spielers auf **Ändern** klicken.
+2. **LK und Verein bei nuLiga nachsehen** öffnet die LK-Rangliste des Tennisverbands Mittelrhein in einem neuen
+   Tab. Dort nach dem Namen suchen. Bei gleichen Namen hilft der Jahrgang in Klammern.
+3. **Leistungsklasse**, **ID-Nummer** und bei Bedarf den **Verein** eintragen.
+4. **Heute bei nuLiga geprüft** anhaken und speichern. Beim nächsten Öffnen steht dort, wann zuletzt geprüft wurde.
+
+- **Nicht gefunden?** Das ist kein Fehler. Viele Hobbyspieler haben keine LK, andere spielen in einem anderen
+  Verband. Das Feld bleibt dann leer, den Haken kannst du trotzdem setzen.
+- **Später geändert:** Ändern sich LK, ID-Nummer oder Verein ohne neuen Haken, gilt der Spieler wieder als nicht geprüft.
 
 ## Doppelte Spieler zusammenführen
 

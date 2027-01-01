@@ -1,5 +1,5 @@
 from flask import Blueprint, abort, render_template, request, redirect, url_for, flash
-from datetime import datetime
+from datetime import date, datetime
 from sqlalchemy.orm import joinedload
 from tennis import anmeldungen, datenpflege, duplikate, turniere, vereine
 from tennis.anzeige.texte import auto_team_name, is_singles_division
@@ -9,7 +9,7 @@ from tennis.planung.spieltermine import has_any_matches, unpassende_spiele
 from tennis.routes.teams import _validate_team_players
 from tennis.zugriff import braucht, darf
 from tennis.models import (Division, FreizeitMatch, Match, Participation, Player, PlayerAvailability,
-                    SwissMatch, Team, angesehenes_archiv, geburtsjahr_aus, geschlecht_aus)
+                    SwissMatch, Team, angesehenes_archiv, geburtsjahr_aus, geschlecht_aus, lk_aus)
 from tennis.einstellungen import einstellung_zahl, turnierjahr
 from tennis.utils import GESCHLECHT_JE_DISZIPLIN
 
@@ -417,6 +417,16 @@ def edit_player(pid):
         flash("Ungültiges Geburtsjahr. Bitte vierstellig angeben, zum Beispiel 1965.", "error")
         return redirect(url_for("players.players"))
     
+    try:
+        lk = lk_aus(request.form)
+    except ValueError:
+        flash("Ungültige LK. Bitte eine Zahl zwischen 1,0 und 25,0 angeben, zum Beispiel 12,3.", "error")
+        return redirect(url_for("players.players"))
+    nuliga_id = request.form.get("nuliga_id", "").strip()
+    if nuliga_id and not (nuliga_id.isascii() and nuliga_id.isdigit() and len(nuliga_id) <= 20):
+        flash("Ungültige ID-Nummer. Sie besteht nur aus Ziffern.", "error")
+        return redirect(url_for("players.players"))
+
     # Split name: letztes Wort ist last_name, alles andere ist first_name
     name_parts = new_name.strip().split() if new_name else []
     if len(name_parts) == 0:
@@ -448,6 +458,13 @@ def edit_player(pid):
         player.loeschwunsch = request.form.get("loeschwunsch") == "1"
     if "birth_year" in request.form:
         player.birth_year = geburtsjahr
+    if "lk" in request.form:
+        neu = lk, nuliga_id or None
+        if neu != (player.lk, player.nuliga_id):
+            player.lk_geprueft_am = None
+        player.lk, player.nuliga_id = neu
+        if request.form.get("lk_geprueft") == "1":
+            player.lk_geprueft_am = date.today()
 
     for t in auto_named:
         t.name = auto_team_name([t.player1, t.player2, t.player3])

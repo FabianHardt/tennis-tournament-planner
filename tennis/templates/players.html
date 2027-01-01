@@ -1,7 +1,7 @@
 {% extends "layout.html" %}
 {% macro daten_zellen(p) %}
 <td{% if not p.gender %} class="nur-desktop"{% endif %}>{{ p.gender or '-' }}</td>
-{% for wert in (p.club_name, p.mobile_phone, p.get_age(jahr)) %}
+{% for wert in (p.club_name, p.lk_text, p.mobile_phone, p.get_age(jahr)) %}
 <td{% if not wert %} class="nur-desktop"{% endif %}>{{ wert or '-' }}</td>
 {% endfor %}
 {% endmacro %}
@@ -21,7 +21,7 @@
 
 {# tojson maskiert Apostrophe; das umgebende Attribut braucht deshalb einfache Anführungszeichen. #}
 {% macro bearbeiten_aufruf(p) -%}
-openEditPlayer({{ p.id }}, {{ p.name|tojson }}, {{ (p.club_name or '')|tojson }}, {{ (p.mobile_phone or '')|tojson }}, {{ (p.birth_year or '')|string|tojson }}, {{ (p.gender or '')|tojson }}, {{ p.loeschwunsch|tojson }})
+openEditPlayer({{ p.id }}, {{ p.name|tojson }}, {{ (p.club_name or '')|tojson }}, {{ (p.mobile_phone or '')|tojson }}, {{ (p.birth_year or '')|string|tojson }}, {{ (p.gender or '')|tojson }}, {{ p.loeschwunsch|tojson }}, {{ p.lk_text|tojson }}, {{ (p.nuliga_id or '')|tojson }}, {{ (p.lk_geprueft_am.strftime('%d.%m.%Y') if p.lk_geprueft_am else '')|tojson }})
 {%- endmacro %}
 
 {% macro loeschen_form(p) %}
@@ -130,7 +130,7 @@ openEditPlayer({{ p.id }}, {{ p.name|tojson }}, {{ (p.club_name or '')|tojson }}
     <thead>
       <tr>
         {% if darf("teilnehmer") %}<th><input type="checkbox" id="poolSelectAll" title="Alle auswählen"></th>{% endif %}
-        <th>#</th><th>Name</th><th>Geschlecht</th><th>Verein</th><th>Handy</th><th>Alter</th><th>Bewerbe</th><th>Aktion</th>
+        <th>#</th><th>Name</th><th>Geschlecht</th><th>Verein</th><th>LK</th><th>Handy</th><th>Alter</th><th>Bewerbe</th><th>Aktion</th>
       </tr>
     </thead>
     <tbody>
@@ -179,7 +179,7 @@ openEditPlayer({{ p.id }}, {{ p.name|tojson }}, {{ (p.club_name or '')|tojson }}
   <table class="karten-tabelle spieler-tabelle">
     <thead>
       <tr>
-        <th>#</th><th>Name</th><th>Geschlecht</th><th>Verein</th><th>Handy</th><th>Alter</th><th>Bewerbe</th><th>Aktion</th>
+        <th>#</th><th>Name</th><th>Geschlecht</th><th>Verein</th><th>LK</th><th>Handy</th><th>Alter</th><th>Bewerbe</th><th>Aktion</th>
       </tr>
     </thead>
     <tbody>
@@ -206,7 +206,7 @@ openEditPlayer({{ p.id }}, {{ p.name|tojson }}, {{ (p.club_name or '')|tojson }}
   <table class="karten-tabelle spieler-tabelle">
     <thead>
       <tr>
-        <th>#</th><th>Name</th><th>Geschlecht</th><th>Verein</th><th>Handy</th><th>Alter</th><th>Bewerbe</th><th>Aktion</th>
+        <th>#</th><th>Name</th><th>Geschlecht</th><th>Verein</th><th>LK</th><th>Handy</th><th>Alter</th><th>Bewerbe</th><th>Aktion</th>
       </tr>
     </thead>
     <tbody>
@@ -246,6 +246,7 @@ openEditPlayer({{ p.id }}, {{ p.name|tojson }}, {{ (p.club_name or '')|tojson }}
       <th>Name</th>
       <th>Geschlecht</th>
       <th>Verein</th>
+      <th>LK</th>
       <th>Handy</th>
       <th>Alter</th>
       <th>Bewerbe</th>
@@ -257,10 +258,10 @@ openEditPlayer({{ p.id }}, {{ p.name|tojson }}, {{ (p.club_name or '')|tojson }}
     {% for item in grouped_data %}
       {% if item.type == 'player' and not ns.first_player_shown %}
         {% set ns.first_player_shown = true %}
-<tr class="team-zeile"><td colspan="8">Einzeln ohne Team</td></tr>
+<tr class="team-zeile"><td colspan="9">Einzeln ohne Team</td></tr>
       {% endif %}
       {% if item.type == 'team' %}
-        <tr class="team-zeile"><td colspan="8">{{ item.team.name }}</td></tr>
+        <tr class="team-zeile"><td colspan="9">{{ item.team.name }}</td></tr>
         {% for p in item.players %}
         <tr data-player-id="{{ p.id }}">
           <td class="nur-desktop"></td>
@@ -285,7 +286,7 @@ openEditPlayer({{ p.id }}, {{ p.name|tojson }}, {{ (p.club_name or '')|tojson }}
       {% endif %}
     {% endfor %}
     {% if not grouped_data %}
-      <tr><td colspan="8" class="muted">Keine Spieler vorhanden.</td></tr>
+      <tr><td colspan="9" class="muted">Keine Spieler vorhanden.</td></tr>
       {% endif %}
   </tbody>
 </table>
@@ -321,6 +322,17 @@ openEditPlayer({{ p.id }}, {{ p.name|tojson }}, {{ (p.club_name or '')|tojson }}
           <option value="Frau">Frau</option>
         </select>
       </div>
+      <div class="form-group">
+        <label for="editPlayerLk">Leistungsklasse (LK)</label>
+        <input type="text" inputmode="decimal" pattern="[0-9]{1,2}([.,][0-9])?" maxlength="4" title="Zwischen 1,0 und 25,0, z. B. 12,3" name="lk" id="editPlayerLk" />
+      </div>
+      <div class="form-group">
+        <label for="editPlayerNuligaId">ID-Nummer bei nuLiga</label>
+        <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="20" title="Nur Ziffern" name="nuliga_id" id="editPlayerNuligaId" />
+      </div>
+      <p><a href="https://tvm.liga.nu/cgi-bin/WebObjects/nuLigaTENDE.woa/wa/rankingListLKSearch?federation=TVM&amp;region=DE.WE.TVM" class="ziel" target="_blank" rel="noopener noreferrer">LK und Verein bei nuLiga nachsehen</a><br>
+        <span id="editPlayerLkStand"></span></p>
+      <label class="an-haken"><input type="checkbox" name="lk_geprueft" value="1" id="editPlayerLkGeprueft"> Heute bei nuLiga geprüft</label>
       <input type="hidden" name="loeschwunsch_gefragt" value="1">
       <label class="an-haken"><input type="checkbox" name="loeschwunsch" value="1" id="editPlayerLoeschwunsch"> Daten nach dem Turnier löschen</label>
     </div>
@@ -380,7 +392,7 @@ function closeManageParticipations() {
   document.getElementById('participationDialog').close();
 }
 
-function openEditPlayer(pid, name, club, phone, birthYear, gender, loeschwunsch) {
+function openEditPlayer(pid, name, club, phone, birthYear, gender, loeschwunsch, lk, nuligaId, geprueftAm) {
   const dialog = document.getElementById('editPlayerDialog');
   const form = document.getElementById('editPlayerForm');
   const input = document.getElementById('editPlayerName');
@@ -395,6 +407,10 @@ function openEditPlayer(pid, name, club, phone, birthYear, gender, loeschwunsch)
   birthYearInput.value = birthYear || '';
   genderInput.value = gender || '';
   document.getElementById('editPlayerLoeschwunsch').checked = loeschwunsch;
+  document.getElementById('editPlayerLk').value = lk;
+  document.getElementById('editPlayerNuligaId').value = nuligaId;
+  document.getElementById('editPlayerLkGeprueft').checked = false;
+  document.getElementById('editPlayerLkStand').textContent = geprueftAm ? `Zuletzt geprüft am ${geprueftAm}` : 'Noch nicht geprüft';
   form.action = `/players/edit/${pid}`;
   dialog.showModal();
   input.focus();
