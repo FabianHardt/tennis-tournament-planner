@@ -96,7 +96,8 @@ openEditPlayer({{ p.id }}, {{ p.name|tojson }}, {{ (p.club_name or '')|tojson }}
     </div>
     <button type="submit">Hinzufügen</button>
   </form>
-  <p><a href="{{ url_for('players.duplikate_liste') }}" class="ziel">Doppelte Spieler prüfen</a></p>
+  <p><a href="{{ url_for('players.duplikate_liste') }}" class="ziel">Doppelte Spieler prüfen</a>
+    <a href="{{ url_for('vereine.liste') }}" class="ziel">Vereine prüfen</a></p>
 </div>
 {% else %}
 <div class="alert alert-info">

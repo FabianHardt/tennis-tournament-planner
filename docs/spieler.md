@@ -21,7 +21,8 @@ zugeordnete Personen.
 
 !!! tip "Verein"
     Beim Tippen schlägt die App bekannte Vereine vor, auch nach dem Ort. Tippe den passenden an, dann
-    ist er überall gleich geschrieben. Fehlt er, trag den Namen einfach ein.
+    ist er überall gleich geschrieben. Fehlt er, trag den Namen einfach ein und
+    prüfe ihn später unter [Vereine](vereine.md).
 
 Der neue Spieler landet zunächst ohne Kategorie und ohne Team im **Sammelbecken**.
 

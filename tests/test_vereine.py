@@ -5,7 +5,7 @@ import re
 import pytest
 from flask_migrate import downgrade, upgrade
 
-from tennis import create_app, duplikate
+from tennis import create_app, duplikate, vereine
 from tennis.einstellungen import setze_einstellung
 from tennis.extensions import db
 from tennis.models import Player, Verein
@@ -64,6 +64,77 @@ def test_zusammenfuehren_uebernimmt_den_gewaehlten_verein(app):
     duplikate.fuehre_zusammen(a, b, {"verein": b.id})
     db.session.commit()
     assert Player.query.one().club_name == "TC Zwei"
+
+
+@pytest.mark.parametrize("name, gemeint", [
+    ("Tennisclub Blau-Weiß Musterdorf e.V.", "TC BW Musterdorf"),
+    ("TC 77 Musterdorf", "TC BW Musterdorf"),
+    ("TFB Seeblik", "TFB Seeblick"),
+    ("TC Berg", None),
+    ("TC Woanders", None)])
+def test_aehnlicher_verein_wird_erkannt(app, name, gemeint):
+    bekannte = [_verein(n) for n in ("TC BW Musterdorf", "TFB Seeblick", "TC Bergtal")]
+    if name == "TC 77 Musterdorf":
+        bekannte[0].name = "TC Musterdorf"
+        gemeint = "TC Musterdorf"
+    treffer = vereine.aehnlichster(_verein(name, geprueft=False), bekannte)
+    assert (treffer and treffer.name) == gemeint
+
+
+def test_liste_zeigt_ungepruefte_mit_vorschlag_und_bestaetigen_reicht(auth_client):
+    db.session.add(Player(first_name="Eva", last_name="Neu", club_name="TC Muster 77"))
+    _verein("TC Muster")
+    html = auth_client.get("/vereine").get_data(as_text=True)
+    assert "1 Spieler: Eva Neu" in html and "Vielleicht gemeint: <strong>TC Muster</strong>" in html
+    neu = Verein.query.filter_by(geprueft=False).one()
+    auth_client.post(f"/vereine/{neu.id}/geprueft")
+    assert "Alle Vereine sind geprüft." in auth_client.get("/vereine").get_data(as_text=True)
+
+
+def test_umbenennen_gilt_fuer_alle_spieler_und_doppelte_namen_werden_abgelehnt(auth_client):
+    vorhanden = _verein("TC Muster")
+    db.session.add(Player(first_name="Eva", last_name="Neu", club_name="TC Nue"))
+    db.session.commit()
+    pfad = f"/vereine/{Verein.query.filter_by(name='TC Nue').one().id}"
+    for falsch, grund in (({"name": " "}, "Bitte einen Namen"), ({"name": "tc  MUSTER"}, "gibt es schon"),
+                          ({"name": "x" * 201}, "zu lang")):
+        assert grund in auth_client.post(pfad, data=falsch).get_data(as_text=True)
+    assert Player.query.one().club_name == "TC Nue"
+    auth_client.post(pfad, data={"name": " TC  Neu ", "ort": "Neustadt", "verband": "TVM", "nummer": "", "geprueft": "1"})
+    verein = Player.query.one().verein
+    assert (verein.name, verein.ort, verein.verband, verein.nummer, verein.geprueft) == (
+        "TC Neu", "Neustadt", "TVM", None, True)
+    assert vorhanden.name == "TC Muster" and Verein.mit_namen("tc neu") is verein
+
+
+def test_vereine_zusammenfuehren_haengt_spieler_um(auth_client):
+    ziel = _verein("TFB Seeblick", ort="Seestadt").id
+    db.session.add_all([Player(first_name=n, last_name="X", club_name="TF Seeblick") for n in ("A", "B")])
+    db.session.commit()
+    alt = Verein.query.filter_by(name="TF Seeblick").one().id
+    pfad = f"/vereine/{alt}/zusammenfuehren"
+    html = auth_client.get(f"{pfad}?mit={ziel}").get_data(as_text=True)
+    assert f'value="{ziel}" selected' in html and "2 Spieler wechseln" in html
+    for falsch in ("", alt, 9999):
+        auth_client.post(pfad, data={"mit": falsch})
+    assert Verein.query.count() == 2
+    auth_client.post(pfad, data={"mit": ziel})
+    assert [p.club_name for p in Player.query] == ["TFB Seeblick"] * 2
+    assert [v.id for v in Verein.query] == [ziel]
+    assert auth_client.get(f"/vereine/{alt}", follow_redirects=True).get_data(as_text=True).count("gibt es nicht mehr") == 1
+
+
+def test_loeschen_nur_ohne_spieler(auth_client):
+    leer, benutzt = _verein("TC Leer", geprueft=False).id, _verein("TC Voll", geprueft=False).id
+    db.session.add(Player(first_name="Eva", last_name="Neu", club_name="TC Voll"))
+    db.session.commit()
+    html = auth_client.get("/vereine").get_data(as_text=True)
+    assert f"/vereine/{leer}/loeschen" in html and f"/vereine/{benutzt}/loeschen" not in html
+    assert f"/vereine/{benutzt}/loeschen" not in auth_client.get(f"/vereine/{benutzt}").get_data(as_text=True)
+    assert "gehören noch Spieler" in auth_client.post(
+        f"/vereine/{benutzt}/loeschen", follow_redirects=True).get_data(as_text=True)
+    auth_client.post(f"/vereine/{leer}/loeschen")
+    assert [v.name for v in Verein.query] == ["TC Voll"] and Player.query.one().club_name == "TC Voll"
 
 
 def test_migration_uebernimmt_schreibweisen_und_laesst_sich_zuruecknehmen(tmp_path):

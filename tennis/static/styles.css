@@ -1539,6 +1539,7 @@ form.planung + form.planung { margin-top: 16px; padding-top: 16px; border-top: 1
 .duplikat h2 { margin-top: 0; }
 .duplikat ul { padding-left: 20px; }
 .duplikat li + li { margin-top: 14px; }
+@media (max-width: 768px) { .verein .aktionen form, .verein .aktionen form button { width: 100%; } }
 .kasten, .ergebnis-kasten { margin-bottom: 36px; padding: 24px; border: 1px solid var(--linie); border-top: 3px solid var(--akzent-dunkel); background: var(--flaeche); }
 .ergebnis-kasten { background: var(--grund); }
 .kasten form, .ergebnis-kasten form, .section-box form, form.schlicht, td form { margin: 0; padding: 0; border: 0; background: none; }

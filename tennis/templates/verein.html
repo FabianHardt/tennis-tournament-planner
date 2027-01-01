@@ -1,0 +1,32 @@
+{% extends "layout.html" %}
+{% set kategorie_leiste = false %}
+{% block title %}Verein ändern{% endblock %}
+{% block buehne %}
+<h1>Verein ändern</h1>
+<p class="buehne-unter">{{ verein.name }}</p>
+{% endblock %}
+{% block content %}
+<div class="kasten">
+  <form method="post" class="planung">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% for feld, text in [('name', 'Name'), ('ort', 'Ort'), ('verband', 'Verband, zum Beispiel TVM'), ('nummer', 'Vereinsnummer')] %}
+    <div class="form-group">
+      <label for="verein-{{ feld }}">{{ text }}</label>
+      <input type="text" id="verein-{{ feld }}" name="{{ feld }}" value="{{ eingabe[feld] or '' }}" maxlength="{{ laengen[feld] }}" autocomplete="off"{% if feld == 'name' %} required{% endif %}>
+    </div>
+    {% endfor %}
+    <label class="ganz"><input type="checkbox" name="geprueft" value="1"{% if eingabe.geprueft %} checked{% endif %}> Geprüft, bei der Anmeldung vorschlagen</label>
+    <div class="aktionen">
+      <button type="submit">Speichern</button>
+      <a href="{{ url_for('vereine.liste') }}" role="button" class="secondary">Abbrechen</a>
+    </div>
+  </form>
+  <p>Der neue Name gilt für alle Spieler dieses Vereins, auch in früheren Turnieren.</p>
+</div>
+<a href="{{ url_for('vereine.zusammenfuehren', nummer=verein.id) }}" class="ziel">Mit einem anderen Verein zusammenführen …</a>
+{% if spieler %}
+<p>Löschen geht erst, wenn kein Spieler mehr dazugehört. Zurzeit {{ 'ist' if spieler|length == 1 else 'sind' }} es {{ spieler|length }}, auch aus früheren Turnieren.</p>
+{% else %}
+{% with v = verein %}{% include '_verein_loeschen.html' %}{% endwith %}
+{% endif %}
+{% endblock %}

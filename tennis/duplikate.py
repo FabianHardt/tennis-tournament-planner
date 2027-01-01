@@ -34,7 +34,7 @@ Paar = namedtuple("Paar", "a b grund")
 
 # --- Finden ---
 
-def _worte(text):
+def worte(text):
     text = (text or "").casefold()
     for umlaut, ersatz in (("ä", "ae"), ("ö", "oe"), ("ü", "ue"), ("ß", "ss")):
         text = text.replace(umlaut, ersatz)
@@ -47,7 +47,7 @@ def _handy(nummer):
     return ziffern[-9:] if len(ziffern) >= 7 else None
 
 
-def _aehnlich(a, b):
+def aehnlich(a, b):
     if len(a) > 1 and len(b) > 1 and (set(a) <= set(b) or set(b) <= set(a)):
         return True
     return SequenceMatcher(None, " ".join(a), " ".join(b)).ratio() >= AEHNLICH_AB
@@ -60,14 +60,14 @@ def _alle_paare():
         select(p.id, p.first_name, p.last_name, Verein.name.label("club_name"), p.mobile_phone, p.birth_year, p.gender)
         .select_from(Player.__table__.outerjoin(Verein.__table__))
         .where(p.first_name != "", p.last_name != ENTFERNT).order_by(p.id)).all()
-    worte = {s.id: _worte(f"{s.first_name} {s.last_name}") for s in spieler}
+    namen = {s.id: worte(f"{s.first_name} {s.last_name}") for s in spieler}
     gleich, handy, jahrgang = defaultdict(list), defaultdict(list), defaultdict(list)
     for s in spieler:
-        gleich[worte[s.id]].append(s)
+        gleich[namen[s.id]].append(s)
         if _handy(s.mobile_phone):
             handy[_handy(s.mobile_phone)].append(s)
-        if s.birth_year and _worte(s.club_name):
-            jahrgang[s.birth_year, _worte(s.club_name)].append(s)
+        if s.birth_year and worte(s.club_name):
+            jahrgang[s.birth_year, worte(s.club_name)].append(s)
 
     paare = {}
     for name, gruppe in gleich.items():
@@ -77,7 +77,7 @@ def _alle_paare():
         for gruppe in gruende.values():
             for a, b in combinations(gruppe, 2):
                 verschiedenes_geschlecht = a.gender and b.gender and a.gender != b.gender
-                if not verschiedenes_geschlecht and _aehnlich(worte[a.id], worte[b.id]):
+                if not verschiedenes_geschlecht and aehnlich(namen[a.id], namen[b.id]):
                     paare.setdefault((a.id, b.id), f"Ähnlicher Name, {grund}")
     return paare
 
