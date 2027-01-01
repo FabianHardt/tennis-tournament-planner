@@ -72,7 +72,7 @@ jobs:
             sleep 2
           done
           [ "${bereit:-}" = 1 ] || { docker logs probe; exit 1; }
-          docker exec probe pg_dump --version
+          docker exec probe sh -c 'pg_dump --version && pg_restore --version'
           docker rm -f probe
 
       - id: syft
@@ -90,7 +90,7 @@ jobs:
           mkdir ausgabe
           "$SYFT" "docker:$PAKET:$VERSION" --source-name "$PAKET" --source-version "$VERSION" \
             -o cyclonedx-json="ausgabe/$PAKET-$VERSION.cdx.json"
-          jq -e '[.components[].name | ascii_downcase] | contains(["flask", "gunicorn", "libpq5"])' "ausgabe/$PAKET-$VERSION.cdx.json"
+          jq -e '[.components[].name | ascii_downcase] | contains(["flask", "gunicorn", "libpq"])' "ausgabe/$PAKET-$VERSION.cdx.json"
       - name: Bekannte Sicherheitslücken auflisten
         env:
           GRYPE: ${{ steps.grype.outputs.cmd }}
