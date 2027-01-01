@@ -168,3 +168,40 @@ def test_braucht_gruppen_und_genug_teams(auth_client, tournament):
     db.session.commit()
     auth_client.get("/groups/auslosen")
     assert "zwei Gruppen anlegen" in _meldungen(auth_client)
+
+
+# --- Live-Auslosung ----------------------------------------------------------------------------
+
+def _gezogen(html):
+    lose = re.findall(r'data-nr="(\d+)" data-name="([^"]+)" data-gruppe="([^"]+)"', html)
+    return [(team, gruppe) for _nr, team, gruppe in sorted(lose, key=lambda los: int(los[0]))]
+
+
+def test_live_auslosung_zeigt_das_gespeicherte_ergebnis_gesetzte_zuerst(auth_client, tournament):
+    t = tournament["teams"]
+    db.session.get(Team, t["B3"]).setzplatz = 1
+    db.session.get(Team, t["A2"]).setzplatz = 2
+    db.session.commit()
+    pfad = f"/groups/auslosung/{tournament['division_id']}"
+    gezogen = _gezogen(auth_client.get(pfad).get_data(as_text=True))
+    assert gezogen[:2] == [("Golf", "Gruppe B"), ("Bravo", "Gruppe A")]
+    assert dict(gezogen) == {team.name: team.group.name for team in Team.query}
+    assert _gezogen(auth_client.get(pfad).get_data(as_text=True)) == gezogen
+
+
+def test_live_auslosung_wird_nur_vor_dem_spielplan_angeboten(auth_client, tournament):
+    pfad, t = f"/groups/auslosung/{tournament['division_id']}", tournament["teams"]
+    for seite in ("/groups", "/anzeigetafel"):
+        assert pfad in auth_client.get(seite).get_data(as_text=True)
+    db.session.add(Match(round_no=1, division_id=tournament["division_id"], team1_id=t["A1"], team2_id=t["A2"]))
+    db.session.commit()
+    for seite in ("/groups", "/anzeigetafel"):
+        assert pfad not in auth_client.get(seite).get_data(as_text=True)
+
+
+def test_ohne_fertige_gruppen_keine_live_auslosung(auth_client, tournament):
+    db.session.get(Team, tournament["teams"]["A1"]).group_id = None
+    db.session.commit()
+    assert auth_client.get(f"/groups/auslosung/{tournament['division_id']}").status_code == 404
+    assert auth_client.get("/groups/auslosung/999").status_code == 404
+    assert "/groups/auslosung/" not in auth_client.get("/groups").get_data(as_text=True)

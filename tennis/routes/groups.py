@@ -1,9 +1,9 @@
-from flask import Blueprint, render_template, request, redirect, url_for, flash
+from flask import Blueprint, abort, render_template, request, redirect, url_for, flash
 from flask_login import current_user
 from tennis.anzeige import texte
 from tennis.extensions import db
 from tennis.division_utils import get_active_division_id
-from tennis.models import Group, Team
+from tennis.models import Division, Group, Team
 from tennis.planung import gruppenauslosung, spieltermine
 from tennis.zugriff import braucht, darf, oeffentlich
 
@@ -40,7 +40,8 @@ def groups():
 
     all_groups = Group.query.filter(Group.division_id == division_id).all()
     all_teams = Team.query.filter(Team.division_id == division_id).all()
-    return render_template("groups.html", groups=all_groups, teams=all_teams)
+    zeigbar = darf("anzeigetafel") and any(d.id == division_id for d in live_auslosungen())
+    return render_template("groups.html", groups=all_groups, teams=all_teams, live_auslosung=zeigbar)
 
 @groups_bp.route("/groups/delete/<int:gid>", methods=["POST"])
 @braucht("teilnehmer", "Nur die Turnierleitung kann Gruppen verwalten.", "groups.groups")
@@ -100,11 +101,30 @@ def reset_group_assignments():
     return redirect(url_for("groups.groups"))
 
 
+def _teams_und_gruppen(division_id):
+    return (Team.query.filter_by(division_id=division_id).order_by(Team.name, Team.id).all(),
+            Group.query.filter_by(division_id=division_id).order_by(Group.name, Group.id).all())
+
+
+def live_auslosungen():
+    """Kategorien, deren Auslosung sich zeigen lässt: alle Teams zugeordnet, noch kein Spielplan."""
+    return [d for d in Division.query.order_by(Division.id)
+            if gruppenauslosung.ziehung(*_teams_und_gruppen(d.id)) and not spieltermine.has_any_matches(d.id)]
+
+
+@groups_bp.route("/groups/auslosung/<int:division_id>")
+@braucht("anzeigetafel", "Die Anzeigetafel legt die Turnierleitung auf.", "groups.groups")
+def auslosung_live(division_id):
+    kategorie = Division.query.filter_by(id=division_id).first_or_404()
+    felder = gruppenauslosung.ziehung(*_teams_und_gruppen(division_id)) or abort(404)
+    return render_template("auslosung_live.html", kategorie=kategorie, felder=felder,
+                           name=lambda team: texte.team_display_name(team, kategorie))
+
+
 def _auslosbar():
     """(Teams, Gruppen, Hindernis) der aktiven Kategorie."""
     division_id = get_active_division_id()
-    teams = Team.query.filter_by(division_id=division_id).order_by(Team.name, Team.id).all()
-    gruppen = Group.query.filter_by(division_id=division_id).order_by(Group.name, Group.id).all()
+    teams, gruppen = _teams_und_gruppen(division_id)
     hindernis = None
     if spieltermine.has_any_matches(division_id):
         hindernis = ("Gruppen können nicht ausgelost werden, nachdem der Spielplan erstellt wurde. "

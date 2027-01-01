@@ -37,7 +37,7 @@ SPIELBETRIEB = {
     "freizeit.freizeit", "platzvergabe.plaetze", "platzvergabe.auswahl", "platzvergabe.aufrufen",
     "platzvergabe.beginn", "platzvergabe.zuruecknehmen", "handbuch.turnierleitung",
 }
-ANZEIGE = {"schedule.anzeigetafel", "handbuch.turnierleitung"}
+ANZEIGE = {"schedule.anzeigetafel", "groups.auslosung_live", "handbuch.turnierleitung"}
 
 #: Nur für Admins, die Turnierleitung darf alles andere.
 NUR_ADMIN = {"config", "konten", "turniere"}

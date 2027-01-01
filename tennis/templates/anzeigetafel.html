@@ -130,12 +130,15 @@
     </select>
     <button type="button" id="atz-fullscreen" title="Vollbild (F)">Vollbild</button>
     <a href="{{ url_for('schedule.schedule_board') }}" role="button" class="secondary">Zum Spielplan</a>
+    {% for k in auslosungen %}<a href="{{ url_for('groups.auslosung_live', division_id=k.id) }}" role="button" class="secondary">Auslosung {{ k.name }}</a>
+    {% endfor %}
     <span id="atz-counter">–</span>
   </div>
 </div>
 {% endblock %}
 
 {% block scripts %}
+<script src="{{ url_for('static', filename='vollbild.js') }}"></script>
 <script>
 (function () {
   'use strict';
@@ -148,9 +151,7 @@
   const btnPrev    = document.getElementById('atz-prev');
   const btnNext    = document.getElementById('atz-next');
   const btnPP      = document.getElementById('atz-playpause');
-  const btnFS      = document.getElementById('atz-fullscreen');
   const selSpeed   = document.getElementById('atz-speed');
-  const wrap       = document.getElementById('anzeigetafel-wrap');
   const progressBar = document.getElementById('atz-progress-bar');
   const uhr        = document.getElementById('atz-uhr');
 
@@ -270,38 +271,11 @@
     if (playing && !imVollbild()) startPlay();
   });
 
-  /* ---- Im Vollbild erscheinen Knöpfe und Mauszeiger nur bei Mausbewegung ---- */
-  let ruhe = null;
-  wrap.addEventListener('mousemove', function () {
-    wrap.classList.add('atz-bedienen');
-    clearTimeout(ruhe);
-    ruhe = setTimeout(function () { wrap.classList.remove('atz-bedienen'); }, 3000);
-  });
-
-  /* ---- Fullscreen ---- */
-  btnFS.addEventListener('click', toggleFullscreen);
-
   function imVollbild() {
     return document.body.classList.contains('atz-fullscreen');
   }
 
-  function toggleFullscreen() {
-    if (!document.fullscreenElement) {
-      wrap.requestFullscreen().catch(function () {});
-      document.body.classList.add('atz-fullscreen');
-    } else {
-      document.exitFullscreen().catch(function () {});
-      document.body.classList.remove('atz-fullscreen');
-    }
-  }
-
   document.addEventListener('fullscreenchange', function () {
-    if (!document.fullscreenElement) {
-      document.body.classList.remove('atz-fullscreen');
-      btnFS.innerHTML = 'Vollbild';
-    } else {
-      btnFS.innerHTML = 'Beenden';
-    }
     if (playing) startPlay();
   });
 
@@ -311,7 +285,6 @@
     if (e.key === 'ArrowLeft')  { showSlide(current - 1); if (playing) startPlay(); }
     if (e.key === 'ArrowRight') { showSlide(current + 1); if (playing) startPlay(); }
     if (e.key === ' ')          { e.preventDefault(); setPlaying(!playing); }
-    if (e.key === 'f' || e.key === 'F') toggleFullscreen();
   });
 
   /* ---- Auffrischen ----

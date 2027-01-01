@@ -97,3 +97,18 @@ def gleiche_vereine(teams):
             namen.setdefault(schluessel, name)
             beteiligte[schluessel].append(team)
     return [(namen[s], dabei) for s, dabei in beteiligte.items() if len(dabei) > 1]
+
+
+def ziehung(teams, gruppen):
+    """[(Gruppe, [(Nummer, Team)])] in der Reihenfolge, in der die Live-Auslosung die Teams zieht.
+
+    Erst die Gesetzten, dann die übrigen gemischt. Dieselbe Zuordnung ergibt immer dieselbe Reihenfolge.
+    None, solange Teams keine Gruppe haben oder Gruppen leer sind.
+    """
+    if len(gruppen) < 2 or {t.group_id for t in teams} != {g.id for g in gruppen}:
+        return None
+    gesetzt = setzliste(teams, len(gruppen))
+    rest = sorted((t for t in teams if t not in gesetzt), key=lambda t: t.id)
+    random.Random(str([(t.id, t.group_id) for t in rest])).shuffle(rest)
+    nummeriert = list(enumerate(gesetzt + rest, 1))
+    return [(g, [(nr, t) for nr, t in nummeriert if t.group_id == g.id]) for g in gruppen]

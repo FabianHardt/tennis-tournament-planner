@@ -1,0 +1,59 @@
+{% extends "layout.html" %}
+{% set kategorie_leiste = false %}
+{% block title %}Auslosung {{ kategorie.name }}{% endblock %}
+{% block kopf %}<link rel="stylesheet" href="{{ url_for('static', filename='anzeigetafel.css') }}">{% endblock %}
+{% block schriftschalter %}{% endblock %}
+{% block content %}
+<div class="atz-nur-grosser-schirm">
+  <h1>Live-Auslosung</h1>
+  <p>Die Live-Auslosung ist für Beamer und Fernseher gebaut. Bitte an einem Rechner oder Tablet öffnen.</p>
+</div>
+
+<div id="anzeigetafel-wrap">
+  <div id="atz-schirm">
+    <header id="atz-kopf">
+      <img src="{{ url_for('static', filename='logo-zeichen.png') }}" alt="">
+      <div class="atz-turnier">
+        <h1>Auslosung {{ kategorie.name }}</h1>
+        <p>{{ tournament_name }}</p>
+      </div>
+    </header>
+    <div id="los-buehne" aria-live="polite">
+      <p id="los-team"></p>
+      <p id="los-gruppe"></p>
+    </div>
+    <div id="los-gruppen" style="--spalten: {{ 4 if felder|length > 4 else felder|length }};">
+      {% for gruppe, lose in felder %}
+      <section class="los-gruppe">
+        <h2>{{ gruppe.name }}</h2>
+        <ol>
+          {% for nr, team in lose %}
+          <li class="los-team" data-nr="{{ nr }}" data-name="{{ name(team) }}" data-gruppe="{{ gruppe.name }}"><span>{{ name(team) }}</span></li>
+          {% endfor %}
+        </ol>
+      </section>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div id="atz-controls">
+    <button type="button" id="los-weiter" title="Nächstes Team ziehen (Leertaste oder Pfeil rechts)">Nächstes Team</button>
+    <button type="button" class="secondary" id="los-automatik">Von selbst ziehen</button>
+    <select id="los-tempo" aria-label="Zeit je Team">
+      <option value="10000">Langsam (10 s)</option>
+      <option value="6000" selected>Normal (6 s)</option>
+      <option value="3000">Schnell (3 s)</option>
+    </select>
+    <button type="button" class="secondary" id="los-zurueck" title="Letztes Team zurücklegen (Pfeil links)">Zurück</button>
+    <button type="button" class="secondary" id="los-von-vorn">Von vorn</button>
+    <button type="button" class="secondary" id="atz-fullscreen" title="Vollbild (F)">Vollbild</button>
+    {% if darf("teilnehmer") %}<a href="{{ url_for('groups.groups') }}" role="button" class="secondary">Zu den Gruppen</a>{% endif %}
+    <a href="{{ url_for('schedule.anzeigetafel') }}" role="button" class="secondary">Zur Anzeigetafel</a>
+    <span id="atz-counter"></span>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='vollbild.js') }}"></script>
+<script src="{{ url_for('static', filename='auslosung.js') }}"></script>
+{% endblock %}

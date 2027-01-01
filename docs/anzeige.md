@@ -55,6 +55,7 @@ zeigt die Tafel nicht, er steht im Spielplan am Handy.
 | **Langsam (15 s) / Normal (10 s) / Schnell (6 s)** | so lange steht jede Folie | – |
 | **Vollbild** | Vollbildmodus | F |
 | **Zum Spielplan** | zurück zum Spielplan | – |
+| **Auslosung …** | zeigt die [Live-Auslosung](gruppen.md#live-am-beamer-zeigen) einer Kategorie, bis ihr Spielplan steht | – |
 
 Im Vollbild sind die Knöpfe ausgeblendet. Bewege die Maus, dann erscheinen sie für drei Sekunden.
 Außerhalb des Vollbilds hält die Tafel an, solange die Maus auf einer Folie liegt. Die gewählte
