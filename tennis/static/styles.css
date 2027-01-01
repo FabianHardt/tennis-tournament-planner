@@ -1513,6 +1513,7 @@ html.gross .ko-tree-container { margin-left: calc(50% - 40vw); margin-right: cal
 form.planung { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 16px; align-items: end; }
 form.planung .form-group { margin: 0; }
 form.planung .ganz, form.planung .aktionen { grid-column: 1 / -1; margin: 0; }
+.ersatz-platz:not(:has(option[value="neu"]:checked)) .ersatz-neu { display: none; }
 form.planung + form.planung { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--linie); justify-items: start; }
 .zeilen-form { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 0 0 28px; padding: 0; border: 0; }
 .zeilen-form :is(input, select) { min-height: 48px; padding: 0 12px; border: 1px solid var(--linie-feld); border-radius: var(--ecke); font-size: 16px; }

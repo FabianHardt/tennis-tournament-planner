@@ -240,3 +240,24 @@ class Plan:
 
 def pruefe(neue_termine):
     return Plan().pruefe(neue_termine)
+
+
+def nach_spielertausch(team, neue):
+    """Zu welchen geplanten Spielen von `team` die Spieler `neue` nicht können, als Sätze.
+
+    Die neue Aufstellung muss schon eingetragen sein.
+    """
+    plan, ids = Plan(), {p.id for p in neue}
+    saetze = []
+    for spiel, (beginn, platz) in sorted(plan.termine.items(), key=lambda eintrag: eintrag[1][0]):
+        if team not in (getattr(spiel, "team1", None), getattr(spiel, "team2", None)):
+            continue
+        gruende = list(plan.nicht_verfuegbar(ids, beginn))
+        for anderer, (anderer_beginn, _platz_) in plan.termine.items():
+            doppelt = ids & plan.spieler(anderer)
+            if (anderer is not spiel and doppelt and anderer_beginn < beginn + plan.dauer
+                    and beginn < anderer_beginn + plan.dauer):
+                gruende.append(plan.doppelt_satz(doppelt, anderer, anderer_beginn))
+        if gruende:
+            saetze.append(f"{bezeichnung(spiel)}, {wann_und_wo(beginn, platz)}: {' '.join(gruende)}")
+    return saetze

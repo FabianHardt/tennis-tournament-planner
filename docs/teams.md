@@ -65,6 +65,30 @@ stehen nur Spieler der aktiven Kategorie, die in keinem anderen Team dieser Kate
 stehen. Geschlechts- und Mindestalters-Regeln gelten wie beim Anlegen. Ein automatisch
 generierter Teamname wird mitgezogen, ein manuell vergebener bleibt stehen.
 
+Kann jemand Neues zu einem schon geplanten Spiel nicht, nennt die Seite das Spiel nach dem Speichern.
+
+## Spieler ersetzen, zum Beispiel bei einer Verletzung
+
+Fällt jemand aus, klickst du beim Team auf **Spieler ersetzen**. Das geht jederzeit, auch wenn das
+Team schon gespielt hat oder in der Endrunde steht.
+
+1. Für jeden Platz wählen, wer weiterspielt und wer einspringt. Es lassen sich auch **beide**
+   Spieler ersetzen, dann spielt ein anderes Team auf diesem Platz weiter.
+2. Steht der Ersatz nicht in der Liste, **Jemand Neues eintragen …** wählen. Die Person wird
+   dabei angelegt und der Kategorie zugeordnet. Gibt es den Namen schon, fragt die App, ob es
+   dieselbe Person ist.
+3. Auf **Ersetzen** klicken.
+
+Alle Ergebnisse, Termine und die Gruppe bleiben stehen. Kann der Ersatz zu einem geplanten Spiel
+nicht, oder spielt er dann schon in einer anderen Kategorie, zeigt die App das vor dem Speichern.
+Mit **Trotzdem ersetzen** speicherst du und verlegst das Spiel danach.
+
+Wer ersetzt wurde, bleibt in der Kategorie und kann später auf dem gleichen Weg zurückkommen.
+
+!!! note "Alte Ergebnisse zeigen den neuen Namen"
+    Ein automatisch gebildeter Teamname richtet sich nach der aktuellen Aufstellung. Er steht dann
+    auch bei Spielen, die noch in der alten Aufstellung gespielt wurden.
+
 ## Teams löschen / zurücksetzen
 
 - **Einzelnes Team löschen:** In der Tabelle bei **Aktion** auf **Löschen** klicken.
@@ -76,7 +100,7 @@ generierter Teamname wird mitgezogen, ein manuell vergebener bleibt stehen.
 - **Spielplan-Sperre:** Ist der Spielplan bereits erstellt, sind *Team anlegen*, *Team
   löschen*, *automatisch losen* und *zurücksetzen* gesperrt („Der Spielplan steht
   schon"). Zuerst den Spielplan zurücksetzen. Weiter möglich bleiben **Team
-  umbenennen** und die **Aufstellung ändern** (siehe unten).
+  umbenennen**, **Aufstellung ändern** und **Spieler ersetzen**.
 - **Geschlechts-Regeln je Disziplin:** *Herren Doppel* nur Männer, *Damen Doppel* nur
   Frauen, *Mixed* genau 1 Mann + 1 Frau. Verstöße werden abgelehnt.
 - **Mindest-Alterssumme:** Hat die Kategorie ein Mindestalter, muss die **Summe der zwei

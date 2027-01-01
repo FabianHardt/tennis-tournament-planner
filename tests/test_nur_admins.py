@@ -67,6 +67,8 @@ POST /availability/add
 POST /availability/1/delete
 POST /teams/rename/1
 POST /teams/1/members
+GET  /teams/1/ersatz
+POST /teams/1/ersatz
 GET  /players
 POST /players
 POST /players/delete/1

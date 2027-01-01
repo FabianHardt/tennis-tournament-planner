@@ -11,7 +11,7 @@
 {% if schedule_locked %}
 <div class="hinweis gesperrt">
   <h2 class="section-title">Der Spielplan steht schon</h2>
-  <p>Neue Teams anlegen, Teams löschen und das automatische Losen sind gesperrt, solange der Spielplan besteht. <strong>Weiter möglich:</strong> Teamname ändern sowie die Aufstellung anpassen – also einen Spieler 1:1 austauschen (z.&nbsp;B. bei Verletzung oder Krankheit) oder ein Zweierteam auf drei Spieler erweitern. Der Spielplan bleibt dabei unverändert.</p>
+  <p>Neue Teams anlegen, Teams löschen und das automatische Losen sind gesperrt, solange der Spielplan besteht. <strong>Weiter möglich:</strong> Teamname ändern, ein Zweierteam auf drei Spieler erweitern und Spieler ersetzen, zum Beispiel bei einer Verletzung. Spielplan und Ergebnisse bleiben dabei unverändert.</p>
 </div>
 {% endif %}
 
@@ -168,6 +168,7 @@
       <td>{{ t.group.name if t.group else '-' }}</td>
       <td>
         {% if darf("teilnehmer") %}
+        {% if not is_singles %}<a href="{{ url_for('teams.ersatz', tid=t.id) }}" role="button" class="secondary">Spieler ersetzen</a>{% endif %}
         <form method="post" action="{{ url_for('teams.delete_team', tid=t.id) }}" onsubmit="return confirm('Team löschen? Der Spielplan wird zurückgesetzt.');">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <button class="secondary" type="submit" {% if schedule_locked %}disabled{% endif %} {% if not schedule_locked %}onmouseover="this.style.background='#ff5252'; this.style.transform='translateY(-2px)';"{% endif %}>Löschen</button>
