@@ -39,7 +39,7 @@ Vorschau die betroffenen Teams. Ein Team mit mehreren Vereinen zählt zu jedem d
 !!! note "Schreibweise der Vereine"
     Groß- und Kleinschreibung und der Zusatz „e.V." spielen keine Rolle. Andere Schreibweisen
     desselben Vereins gelten als verschieden. Wähle deshalb bei den Spielern möglichst den
-    vorgeschlagenen Verein.
+    vorgeschlagenen Verein oder führe sie unter [Vereine](vereine.md) zusammen.
 
 Steht der Spielplan, ist das Auslosen gesperrt.
 

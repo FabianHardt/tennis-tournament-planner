@@ -76,6 +76,12 @@ GET  /players/duplikate
 GET  /players/zusammenfuehren/1/2
 POST /players/zusammenfuehren/1/2
 POST /players/verschieden/1/2
+GET  /vereine
+GET  /vereine/1
+POST /vereine/1
+POST /vereine/1/geprueft
+GET  /vereine/1/zusammenfuehren
+POST /vereine/1/zusammenfuehren
 POST /players/1/participations
 POST /players/bulk-participations
 POST /players/1/participations/1

@@ -1,0 +1,28 @@
+{% extends "layout.html" %}
+{% set kategorie_leiste = false %}
+{% block title %}Verein zusammenführen{% endblock %}
+{% block buehne %}
+<h1>Verein zusammenführen</h1>
+<p class="buehne-unter">{{ verein.name }}</p>
+{% endblock %}
+{% block content %}
+<div class="kasten">
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="form-group">
+      <label for="mit">Welcher Verein ist richtig und soll bleiben?</label>
+      <select id="mit" name="mit" required>
+        <option value="">Bitte wählen</option>
+        {% for v in andere %}
+        <option value="{{ v.id }}"{% if ziel and v.id == ziel.id %} selected{% endif %}>{{ v.name }}{% if v.ort %} ({{ v.ort }}){% endif %}{% if not v.geprueft %} – ungeprüft{% endif %}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <p>„{{ verein.name }}“ wird gelöscht{% if spieler %}, {{ spieler|length }} Spieler {{ 'wechselt' if spieler|length == 1 else 'wechseln' }} zum gewählten Verein: {{ spieler|map(attribute='name')|join(', ') }}{% endif %}. Das gilt auch für frühere Turniere und lässt sich nicht rückgängig machen.</p>
+    <div class="aktionen">
+      <button type="submit">Zusammenführen</button>
+      <a href="{{ url_for('vereine.liste') }}" role="button" class="secondary">Abbrechen</a>
+    </div>
+  </form>
+</div>
+{% endblock %}
