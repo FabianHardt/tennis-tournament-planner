@@ -7,7 +7,7 @@ letzte Änderung lässt sich meistens zurücknehmen. Das können Admins und die 
 
 - **Ergebnisse:** eingetragen, geändert oder entfernt
 - **Termine:** Uhrzeit und Platz, auch von reservierten Endrundenspielen
-- **Paarungen** und **Aufstellungen** der Teams
+- **Paarungen**, **Aufstellungen** und **Rückzüge** der Teams
 - **angelegte und gelöschte** Spiele, Reservierungen und Teams, bei gelöschten Spielen samt Ergebnis, dazu
   gelöschte Kategorien
 

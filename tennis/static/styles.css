@@ -1523,6 +1523,7 @@ form.planung + form.planung { margin-top: 16px; padding-top: 16px; border-top: 1
 .fliesstext h2 { margin: 36px 0 8px; font-size: 22px; }
 .ms-ich { margin-bottom: 32px; }
 .kreuz td span { white-space: nowrap; }
+.kreuz td .trennbar { white-space: normal; }
 .spiel-saetze { table-layout: fixed; }
 .spiel-saetze th { text-align: center; }
 .tafel-aktionen .tafel-knopf { flex: 1 1 auto; }

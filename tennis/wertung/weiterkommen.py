@@ -66,7 +66,7 @@ def kennzeichen(division):
 def ausblick(team):
     """Aussichten eines Teams für „Mein Spielplan“: {"satz": …, "wege": […]} oder None."""
     division = team.division
-    if division is None or team.group is None:
+    if division is None or team.group is None or team.zurueckgezogen_am:
         return None
     if im_ko := _teams_im_ko(division):
         mit_freilos = freilose(division.id)
@@ -90,7 +90,7 @@ def ausblick(team):
     if lage:
         satz = _satz(lage, texte.is_singles_division(division))
         if lage.status == UNMOEGLICH:
-            satz += _danach(lage, [len(ids) for ids in gruppen.values()], breite,
+            satz += _danach(lage, _groessen_ohne_rueckzug(gruppen, breite), breite,
                             texte.is_singles_division(division))
     wege = _wege(division, _einstiege(len(gruppen), breite, team.group.name, plaetze))
     return {"satz": satz, "wege": wege} if satz or wege else None
@@ -115,11 +115,22 @@ def _gruppen(division):
     return gruppen
 
 
+def _ohne_endrunde(team_ids):
+    return {t.id for t in Team.query.filter(Team.id.in_(team_ids), Team.ohne_endrunde)}
+
+
+def _groessen_ohne_rueckzug(gruppen, breite):
+    """Wie viele Teams je Gruppe noch spielen, siehe `ko.trost_paarungen`."""
+    return [max(len(ids) - len(_ohne_endrunde(ids)), breite) for ids in gruppen.values()]
+
+
 def _gruppenlage(division, team_ids):
     """{team_id: Lage} einer Gruppe, leer wenn der Spielplan unvollständig oder zu offen ist."""
     breite = division.ko_per_group or 2
-    if len(team_ids) <= breite:
-        return {tid: Lage(SICHER, 1, len(team_ids)) for tid in team_ids}
+    raus = _ohne_endrunde(team_ids)
+    if len(team_ids) - len(raus) <= breite:
+        return {tid: Lage(UNMOEGLICH, len(team_ids), len(team_ids)) if tid in raus else Lage(SICHER, 1, len(team_ids))
+                for tid in team_ids}
     eigene = set(team_ids)
     spiele = Match.query.filter(
         Match.division_id == division.id, gruppenphase_filter(),
@@ -136,6 +147,7 @@ def _gruppenlage(division, team_ids):
     if not offen:
         return {z.team_id: Lage(SICHER if platz <= breite else UNMOEGLICH, platz, platz)
                 for platz, z in enumerate(tabelle, 1)}
+    tabelle = [z for z in tabelle if z.team_id not in raus]
 
     ausgaenge = ("team1", "draw", "team2") if modus_aktiv("draws_allowed") else ("team1", "team2")
     if len(ausgaenge) ** len(offen) > HOECHSTENS_AUSGAENGE:
@@ -143,7 +155,7 @@ def _gruppenlage(division, team_ids):
 
     format_ = spielformat(None, division)
     # Je Team und Ausgang: (eigene Ergebnisse, bester Platz, schlechtester Platz)
-    verlauf = {tid: [] for tid in team_ids}
+    verlauf = {z.team_id: [] for z in tabelle}
     for ausgang in product(ausgaenge, repeat=len(offen)):
         eigene_punkte = {tid: [] for tid in team_ids}
         for spiel, sieger in zip(offen, ausgang):
@@ -154,7 +166,8 @@ def _gruppenlage(division, team_ids):
         for tid, (bester, schlechtester) in _platzspannen(
                 tabelle, gespielt, gedacht, eigene_punkte, format_).items():
             verlauf[tid].append((eigene_punkte[tid], bester, schlechtester))
-    return {tid: _bewerte(faelle, breite) for tid, faelle in verlauf.items()}
+    return ({tid: _bewerte(faelle, breite) for tid, faelle in verlauf.items()}
+            | {tid: Lage(UNMOEGLICH, len(team_ids), len(team_ids)) for tid in raus})
 
 
 def _gedachtes_spiel(match, sieger):

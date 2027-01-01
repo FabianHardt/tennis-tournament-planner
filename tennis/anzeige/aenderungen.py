@@ -17,7 +17,7 @@ SPIELE = ("spiel", "swiss", "freizeit")
 
 _WAS = {"ergebnis": ("Ergebnis", "Ergebnisse"), "termin": ("Termin", "Termine"),
         "paarung": ("Paarung", "Paarungen"), "aufstellung": ("Aufstellung", "Aufstellungen"),
-        "finale": ("Angekündigtes Finale", "Angekündigte Finals")}
+        "finale": ("Angekündigtes Finale", "Angekündigte Finals"), "rueckzug": ("Rückzug", "Rückzüge")}
 _WER = {"spiel": ("Spiel", "Spiele"), "swiss": ("Spiel", "Spiele"), "freizeit": ("Freizeitspiel", "Freizeitspiele"),
         "reservierung": ("Reservierung", "Reservierungen"), "team": ("Team", "Teams"),
         "kategorie": ("Kategorie", "Kategorien")}
@@ -221,6 +221,8 @@ class Namen:
             return " vs. ".join(self.seiten(eintrag.art, werte))
         if gruppe == "aufstellung":
             return self._aufstellung(werte)
+        if gruppe == "rueckzug":
+            return "zurückgezogen" if werte["zurueckgezogen_am"] else "spielt mit"
         beginn = werte["finale_start" if gruppe == "finale" else "start_time"]
         if beginn is None and not werte.get("court"):
             return "ohne Termin"
@@ -252,8 +254,8 @@ def _verb(eintrag, gruppe):
     felder = GRUPPEN[eintrag.art][gruppe]
     leer = [all(werte[f] in (None, "normal") for f in felder) for werte in (eintrag.vorher, eintrag.nachher)]
     if leer[1]:
-        return "entfernt"
-    return ("eingetragen" if gruppe == "ergebnis" else "festgelegt") if leer[0] else "geändert"
+        return "zurückgenommen" if gruppe == "rueckzug" else "entfernt"
+    return ("eingetragen" if gruppe in ("ergebnis", "rueckzug") else "festgelegt") if leer[0] else "geändert"
 
 
 def titel(vorgang):

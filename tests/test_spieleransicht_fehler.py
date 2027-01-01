@@ -35,7 +35,7 @@ def _anonym(client, tournament):
 @pytest.mark.parametrize("pfad", ["/schedule", "/schedule/board"])
 def test_sieg_ohne_saetze_steht_im_klartext(auth_client, tournament, pfad, art, text):
     _spiel(tournament, "A1", "A2", result_type=art)
-    html = auth_client.get(pfad).get_data(as_text=True)
+    html = auth_client.get(pfad).get_data(as_text=True).replace("&shy;", "")
     assert not re.search(r"None\s*:\s*None", html)
     vorn, hinten = ("Alpha", "Bravo") if art.endswith("team1") else ("Bravo", "Alpha")
     if pfad == "/schedule":

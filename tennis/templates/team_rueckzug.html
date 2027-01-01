@@ -1,0 +1,37 @@
+{% extends "layout.html" %}
+{% set kategorie_leiste = false %}
+{% block title %}Team zurückziehen{% endblock %}
+{% block buehne %}
+<h1>Team zurückziehen?</h1>
+<p class="buehne-unter">{{ name }} ({{ kategorie }})</p>
+{% endblock %}
+{% block content %}
+<p>Noch ist nichts gespeichert.{% if not is_singles %} Gibt es einen Ersatz, nimm besser <a href="{{ url_for('teams.ersatz', tid=tid) }}" class="ziel">Spieler ersetzen</a>.{% endif %}</p>
+
+<div class="kasten">
+  <h2 class="section-title">Das passiert mit den Spielen</h2>
+  {% if gespielt %}<p>{{ 'Ein Ergebnis bleibt' if gespielt == 1 else gespielt ~ ' Ergebnisse bleiben' }} stehen.</p>{% endif %}
+  {% if betroffen %}
+  <p>{{ 'Dieses Spiel geht' if betroffen|length == 1 else 'Diese Spiele gehen' }} an den Gegner:</p>
+  <ul>{% for spiel, wann, sieger, aufgabe in betroffen %}<li>{{ spiel }}, {{ wann }}: <strong>Sieg für {{ sieger }}</strong>{% if aufgabe %}, weil das Spiel schon läuft als Aufgabe{% endif %}</li>{% endfor %}</ul>
+  {% else %}<p>Offene Spiele gibt es zurzeit nicht.</p>{% endif %}
+  {% for satz in folgen %}<p>{{ satz }}</p>{% endfor %}
+</div>
+
+{% if tabelle %}
+<h2 class="section-title">{{ gruppe }} danach</h2>
+<table class="stand">
+  <thead><tr><th>Platz</th><th>{{ 'Spieler' if is_singles else 'Team' }}</th><th>Punkte</th><th>Bisher</th></tr></thead>
+  <tbody>{% for platz, bisher, team, punkte in tabelle %}<tr><td>{{ platz }}</td><td>{{ team }}</td><td>{{ punkte }}</td><td>{{ bisher }}</td></tr>{% endfor %}</tbody>
+</table>
+{% endif %}
+
+<p>Alle sehen dann, dass das Team zurückgezogen ist. Einen Grund speichert die App nicht.</p>
+<form method="post" class="schlicht">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="aktionen">
+    <button type="submit" class="danger">Team zurückziehen</button>
+    <a href="{{ url_for('teams.teams') }}" role="button" class="secondary">Abbrechen</a>
+  </div>
+</form>
+{% endblock %}

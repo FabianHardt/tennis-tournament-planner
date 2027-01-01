@@ -15,7 +15,7 @@ from reportlab.pdfgen import canvas
 from tennis.export import stil
 from tennis.export.pdf_utils import NumberedCanvas
 from tennis.anzeige import gestaltung, plaetze, tafel, texte, uebersicht
-from tennis.planung import endrunde, folgerunde, spieltermine, vorgaben
+from tennis.planung import endrunde, folgerunde, rueckzug, spieltermine, vorgaben
 from tennis.routes import ko
 from tennis.routes.groups import live_auslosungen
 from tennis.routes.termine import aendere_termin
@@ -684,6 +684,7 @@ def _generate_round_robin(division_id):
                     division_id=division_id,
                 ))
                 erzeugt += 1
+    rueckzug.werte_kampflos(division_id)
     return erzeugt
 
 
@@ -1135,6 +1136,8 @@ def my_schedule():
         naechstes=naechstes,
         danach=danach,
         gespielt=gespielt,
+        zurueckgezogen=[(t.division.name, texte.team_display_name(t, t.division))
+                        for t in (_teams_von(spieler.id) if spieler else []) if t.zurueckgezogen_am],
         teams=list({(p["kategorie"], p["my_team"]): p for p in partien
                     if p["my_team"] != spieler.name}.values()),
         jetzt=datetime.now(),

@@ -99,7 +99,7 @@ def _stand(kategorie, daten, sicht, schon_gezeigt):
     if spiele:
         return _endrunde(kategorie, spiele, daten, sicht, schon_gezeigt, felder)
     if SwissMatch.query.filter_by(division_id=kategorie.id).first():
-        zeilen = [{"platz": z["rank"], "team": z["name"], "spiele": z["played"], "punkte": z["points"],
+        zeilen = [{"platz": z["rank"], "team": z["anzeigename"], "spiele": z["played"], "punkte": z["points"],
                    "saetze": f"{z['set_wins']}:{z['set_losses']}"}
                   for z in tabellen.swiss_tabelle(kategorie.id)]
         return _seiten("tabelle", "Schweizer System", zeilen, TEAMS_JE_FOLIE, **felder)
@@ -111,7 +111,7 @@ def _gruppen(kategorie, felder):
     stand = tabellen.compute_standings(division_id=kategorie.id)
     ergebnis = []
     for gruppe in Group.query.filter_by(division_id=kategorie.id).order_by(Group.id):
-        zeilen = [{"platz": platz, "team": z.team_name, "spiele": z.played, "punkte": z.points,
+        zeilen = [{"platz": platz, "team": z.anzeigename, "spiele": z.played, "punkte": z.points,
                    "saetze": f"{z.set_wins}:{z.set_losses}"}
                   for platz, z in enumerate((z for z in stand if gruppe_von.get(z.team_id) == gruppe.id), start=1)]
         if len(zeilen) > 1:

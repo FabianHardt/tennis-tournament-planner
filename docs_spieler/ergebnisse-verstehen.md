@@ -10,6 +10,7 @@ verloren.
 |---|---|
 | **kampflos** | Ein Team ist nicht angetreten, das andere hat gewonnen. |
 | **Aufgabe** | Ein Team hat das Spiel abgebrochen, das andere hat gewonnen. |
+| **zurückgezogen** | Ein Team spielt nicht mehr mit. Seine offenen Spiele gewinnen die Gegner kampflos. |
 
 ## Wie wird gezählt?
 

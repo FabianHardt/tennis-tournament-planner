@@ -69,7 +69,7 @@
       {% set spieler = [t.player1, t.player2, t.player3] | select | map(attribute='name') | join(' & ') %}
       <td class="muted">{{ loop.index }}</td>
       <td>
-        <strong>{{ tname(t) }}</strong>
+        <strong>{{ tname(t) }}</strong>{% if t.zurueckgezogen_am %} <span class="merker">zurückgezogen</span>{% endif %}
         {# Spielerzeile nur, wenn der Teamname nicht ohnehin daraus besteht #}
         {% if spieler and spieler != tname(t) %}
         <div class="muted">{{ spieler }}</div>

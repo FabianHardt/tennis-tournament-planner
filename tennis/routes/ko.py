@@ -6,7 +6,7 @@ from datetime import datetime, timedelta
 import json
 from itertools import permutations
 from tennis.anzeige import texte
-from tennis.planung import endrunde, finalschluss, folgerunde, paarungstausch, spieltermine, terminpruefung, verteilung, vorgaben
+from tennis.planung import endrunde, finalschluss, folgerunde, paarungstausch, rueckzug, spieltermine, terminpruefung, verteilung, vorgaben
 from tennis.routes.termine import aendere_termin
 from tennis.wertung import endstand, ergebnisse, phasen, tabellen
 from tennis.zugriff import braucht, darf, oeffentlich
@@ -434,7 +434,8 @@ def _trostgruppen(tabellen_sortiert, ko_per_group):
 
 def trost_paarungen(group_tables, ko_per_group=2):
     """Die erste Trostrunde laut Tabelle als Liste (round_no, label, team1_id, team2_id)."""
-    tabellen_sortiert = [zeilen for _, zeilen in sorted(group_tables.items())]
+    tabellen_sortiert = [[z for platz, z in enumerate(zeilen) if platz < ko_per_group or not z.ohne_endrunde]
+                         for _, zeilen in sorted(group_tables.items())]
     paarungen = []
     if felder := phasen.trostfelder([len(tab) for tab in tabellen_sortiert], ko_per_group):
         for ab in range(ko_per_group, (felder + 1) * ko_per_group, ko_per_group):
@@ -466,7 +467,7 @@ def get_non_ko_teams(group_tables, ko_per_group=2, division_id=None):
     
     # Sammle alle Teams der Division außer KO-Teams
     all_teams = Team.query.filter_by(division_id=division_id).all()
-    non_ko_teams = [t for t in all_teams if t.id not in ko_team_ids]
+    non_ko_teams = [t for t in all_teams if t.id not in ko_team_ids and not t.ohne_endrunde]
     
     # Sortiere nach aktueller Platzierung (einfacher Fallback)
     team_standings = tabellen.compute_standings(division_id=division_id)
@@ -561,7 +562,7 @@ def get_first_round_ko_matches(division_id):
 def get_group_phase_teams(division_id):
     """Alle Teams der Division, die einer Gruppe zugeordnet sind (Gruppenphase)."""
     return Team.query.filter(
-        Team.division_id == division_id, Team.group_id.isnot(None)
+        Team.division_id == division_id, Team.group_id.isnot(None), Team.zurueckgezogen_am.is_(None)
     ).order_by(Team.name).all()
 
 
@@ -825,8 +826,9 @@ def ko_tabellenabgleich():
     else:
         meldung = "Die Paarungen bleiben, wie sie sind."
     division.ko_grundlage = abweichung["stand"]
+    gewertet = rueckzug.werte_kampflos(division.id)
     db.session.commit()
-    flash(meldung, "success")
+    flash(meldung + (setze_fort(gewertet) if gewertet else ""), "success")
     return ziel
 
 
@@ -843,6 +845,7 @@ def _erzeuge_ko_tableau(division_id, terminiere_trostgruppen=True):
     """
     division = db.session.get(Division, division_id)
     ko_per_group = (division.ko_per_group if division and division.ko_per_group else 2)
+    rueckzug.raeume_plaetze(division_id)
     group_tables = get_group_standings(division_id)
     ko_matches = generate_ko_matches(group_tables, ko_per_group)
     # Termine je Runden-Label merken. Die reservierten Slots sind beim ersten Erzeugen
@@ -891,6 +894,7 @@ def _erzeuge_ko_tableau(division_id, terminiere_trostgruppen=True):
     generate_plate9_13_matches(ko_per_group, division_id)
     _merke_grundlage(division_id)
     db.session.flush()
+    rueckzug.werte_kampflos(division_id)
 
     # `ko_start` vergibt gleich alle Termine neu. Übernähmen die Spiele hier noch die alten
     # Reservierungen, blieben die neuen als doppelte Termine stehen.
@@ -1171,7 +1175,32 @@ def _pairs_or_warn(matches, scoring_format, round_label):
     return pairs
 
 
+def _bis_niemand_kampflos_weiterkommt(lege_fort, division_id):
+    """Trifft eine neue Runde auf ein zurückgezogenes Team, ist sie vielleicht schon entschieden."""
+    meldung = lege_fort(division_id)
+    while rueckzug.werte_kampflos(division_id):
+        db.session.commit()
+        meldung += lege_fort(division_id)
+    return meldung
+
+
+def setze_fort(spiele):
+    """Nach dem Werten von `spiele`, auch aus mehreren Kategorien: die Runden danach anlegen."""
+    spiele = [m for m in spiele if isinstance(m, Match) and m.is_completed]
+    meldung = "".join(lege_endrunde_fort(d) for d in {m.division_id for m in spiele if m.is_ko})
+    return meldung + "".join(lege_trostrunde_fort(d) for d in
+                             {m.division_id for m in spiele if ist_trostrundenspiel(m)})
+
+
 def lege_endrunde_fort(division_id):
+    return _bis_niemand_kampflos_weiterkommt(_lege_endrunde_fort, division_id)
+
+
+def lege_trostrunde_fort(division_id):
+    return _bis_niemand_kampflos_weiterkommt(_lege_trostrunde_fort, division_id)
+
+
+def _lege_endrunde_fort(division_id):
     """Folgerunden der Endrunde anlegen, sobald alle Spiele davor entschieden sind.
 
     Gehört hinter jeden Weg, auf dem ein KO-Ergebnis gespeichert wird. Gibt den Zusatz
@@ -1437,8 +1466,8 @@ def _naechste_trostrunde(division_id, round_no, paare):
     return [(bezeichnung(nr), *teams) for nr, teams in enumerate(begegnungen)]
 
 
-def lege_trostrunde_fort(division_id):
-    """Wie `lege_endrunde_fort`, für die über Kreuz gespielte Trostrunde (201–209)."""
+def _lege_trostrunde_fort(division_id):
+    """Wie `_lege_endrunde_fort`, für die über Kreuz gespielte Trostrunde (201–209)."""
     scoring_format = ergebnisse.spielformat(None, db.session.get(Division, division_id))
     folgerunde = None
     for current_round_no in (201, 202, 203, 204):

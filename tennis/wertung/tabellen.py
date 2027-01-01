@@ -22,6 +22,16 @@ class StandingRow:
     set_diff: int       # sets_for - sets_against
     set_wins: int = 0   # Anzahl gewonnener Sätze (für Tiebreaker)
     set_losses: int = 0 # Anzahl verlorener Sätze
+    zurueckgezogen: bool = False
+    ohne_endrunde: bool = False
+
+    @property
+    def anzeigename(self):
+        return mit_rueckzug(self.team_name, self.zurueckgezogen)
+
+
+def mit_rueckzug(name, zurueckgezogen):
+    return f"{name} (zurückgezogen)" if zurueckgezogen else name
 
 
 def _h2h_stats(tied_ids, matches, scoring_format):
@@ -70,7 +80,8 @@ def swiss_tabelle(division_id, bis_runde=None):
     division = db.session.get(Division, division_id)
     scoring_format = spielformat(None, division)
     stand = {
-        t.id: {"team": t, "name": team_display_name(t, division), "played": 0, "points": 0,
+        t.id: {"team": t, "name": team_display_name(t, division),
+               "anzeigename": mit_rueckzug(team_display_name(t, division), t.zurueckgezogen_am), "played": 0, "points": 0,
                "set_wins": 0, "set_losses": 0, "game_wins": 0, "game_losses": 0}
         for t in Team.query.filter_by(division_id=division_id)
     }
@@ -128,6 +139,7 @@ def compute_standings(division_id=None, team_ids=None, matches=None):
         teams = Team.query.filter(Team.division_id == division_id).all()
     acc = {
         t.id: {"team_name": team_display_name(t, division),
+               "zurueckgezogen": bool(t.zurueckgezogen_am), "ohne_endrunde": bool(t.ohne_endrunde),
                "played": 0, "wins": 0, "losses": 0,
                "points": 0, "sets_for": 0, "sets_against": 0,
                "set_wins": 0, "set_losses": 0}
@@ -180,12 +192,15 @@ def compute_standings(division_id=None, team_ids=None, matches=None):
             sets_against=row["sets_against"],
             set_diff=row["sets_for"] - row["sets_against"],
             set_wins=row["set_wins"], set_losses=row["set_losses"],
+            zurueckgezogen=row["zurueckgezogen"], ohne_endrunde=row["ohne_endrunde"],
         )
         for tid, row in acc.items()
     ]
 
     # Sortierung mit Head-to-Head Tiebreaker
     table.sort(key=lambda x: -x.points)
+    hinten = [zeile for zeile in table if zeile.ohne_endrunde]
+    table = [zeile for zeile in table if not zeile.ohne_endrunde]
     final_table = []
     i = 0
     while i < len(table):
@@ -199,4 +214,4 @@ def compute_standings(division_id=None, team_ids=None, matches=None):
             group.sort(key=lambda r: (rangkriterien(r, h2h), r.team_name.lower()))
         final_table.extend(group)
         i = j
-    return final_table
+    return final_table + hinten

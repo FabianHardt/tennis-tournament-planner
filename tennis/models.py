@@ -373,6 +373,10 @@ class Team(db.Model):
     player3_id = db.Column(db.Integer, db.ForeignKey("players.id"), nullable=True)
     group_id = db.Column(db.Integer, db.ForeignKey("groups.id"), nullable=True)
     setzplatz = db.Column(db.Integer, nullable=True)  # Rang in der Setzliste der Kategorie, ab 1
+    zurueckgezogen_am = db.Column(db.DateTime, nullable=True)  # siehe `planung/rueckzug.py`
+    # Vor dem Auslosen zurückgezogen: in der Gruppentabelle hinten und nicht in der Endrunde. Wer erst
+    # danach ausfällt, behält seinen Platz, damit niemand nachrückt.
+    ohne_endrunde = db.Column(db.Boolean, nullable=False, default=False, server_default=db.false())
     anmeldung_id = db.Column(db.Integer, db.ForeignKey("anmeldungen.id", name="fk_teams_anmeldung"),
                              nullable=True)
     anmeldung = db.relationship("Anmeldung", back_populates="team")

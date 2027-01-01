@@ -89,6 +89,30 @@ Wer ersetzt wurde, bleibt in der Kategorie und kann später auf dem gleichen Weg
     Ein automatisch gebildeter Teamname richtet sich nach der aktuellen Aufstellung. Er steht dann
     auch bei Spielen, die noch in der alten Aufstellung gespielt wurden.
 
+## Team zurückziehen
+
+Tritt ein Team gar nicht mehr an und gibt es keinen Ersatz, klickst du bei ihm auf
+**Zurückziehen**. Den Knopf gibt es, sobald der Spielplan steht, auch im Einzel. Vorher kannst du das
+Team einfach löschen oder abmelden.
+
+Vor dem Speichern zeigt die App die betroffenen Spiele, die neue Tabelle und was das für die Endrunde
+heißt:
+
+- **Gespieltes bleibt stehen.** Alle offenen Spiele gehen kampflos an die Gegner. Ein Spiel, das gerade
+  läuft, zählt als Aufgabe.
+- **Vor der Auslosung der Endrunde** steht das Team in seiner Gruppe hinten, auch wenn es mehr Punkte
+  hat. Die anderen rücken auf.
+- **Nach der Auslosung** rückt niemand nach. Die Gegner kommen kampflos weiter, auch in späteren
+  Runden und bei den Spielen um die Plätze.
+- **Im Schweizer System** wird das Team nicht mehr ausgelost.
+
+In den Tabellen und unter „Mein Spielplan“ steht dann für alle sichtbar **zurückgezogen**. Den Grund
+speichert die App nicht.
+
+**Rückzug zurücknehmen** macht den Schritt rückgängig, die kampflos gewerteten Spiele sind dann wieder
+offen. Das geht nicht mehr, wenn die Endrunde oder die nächste Runde im Schweizer System inzwischen
+ausgelost ist oder in der nächsten K.-o.-Runde schon gespielt wurde.
+
 ## Teams löschen / zurücksetzen
 
 - **Einzelnes Team löschen:** In der Tabelle bei **Aktion** auf **Löschen** klicken.
@@ -100,7 +124,7 @@ Wer ersetzt wurde, bleibt in der Kategorie und kann später auf dem gleichen Weg
 - **Spielplan-Sperre:** Ist der Spielplan bereits erstellt, sind *Team anlegen*, *Team
   löschen*, *automatisch losen* und *zurücksetzen* gesperrt („Der Spielplan steht
   schon"). Zuerst den Spielplan zurücksetzen. Weiter möglich bleiben **Team
-  umbenennen**, **Aufstellung ändern** und **Spieler ersetzen**.
+  umbenennen**, **Aufstellung ändern**, **Spieler ersetzen** und **Zurückziehen**.
 - **Geschlechts-Regeln je Disziplin:** *Herren Doppel* nur Männer, *Damen Doppel* nur
   Frauen, *Mixed* genau 1 Mann + 1 Frau. Verstöße werden abgelehnt.
 - **Mindest-Alterssumme:** Hat die Kategorie ein Mindestalter, muss die **Summe der zwei
