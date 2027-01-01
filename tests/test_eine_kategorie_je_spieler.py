@@ -2,12 +2,13 @@
 from datetime import datetime
 
 import pytest
+from flask import g
 
 from tennis import anmeldungen
 from tennis.einstellungen import setze_einstellung
 from tennis.extensions import db
-from tennis.models import Anmeldung, Division, Participation, Player, Setting, Team, Turnier
-from tests.test_anmeldungen import _aendern, _als, _div, _neu, vorstand  # noqa: F401
+from tennis.models import Anmeldung, Division, Group, Participation, Player, Setting, Team, Turnier
+from tests.test_anmeldungen import _aendern, _als, _div, _neu, _spiel, vorstand  # noqa: F401
 
 GRENZE = "nur eine Kategorie je Person erlaubt"
 
@@ -43,6 +44,7 @@ def _kategorien(p):
 
 
 def _aktiv(client, name):
+    g.pop("active_division", None)
     with client.session_transaction() as s:
         s["division_id"] = _div(name).id
 
@@ -120,6 +122,82 @@ def test_losen_ohne_herausgenommene_und_doppelte(chef):
     assert "Nicht mitgelost" in html and "Max Muster" in html
     team = Team.query.one()
     assert gewechselt not in (team.player1, team.player2, team.player3)
+
+
+# --- Team zieht mit in die neue Kategorie ------------------------------------------------------
+
+def _paar(client, kategorie="Herren"):
+    """Über die Oberfläche zugeordnet, damit auch `Player.division_id` gesetzt ist."""
+    _nur_eine(False)
+    paar = [_spieler("Max Muster"), _spieler("Udo Frei")]
+    for p in paar:
+        _dazu(client, p, kategorie)
+    return paar
+
+
+def _dazu(client, p, kategorie):
+    html = _post(client, f"/players/{p.id}/participations", division_id=_div(kategorie).id)
+    db.session.expire_all()
+    return html
+
+
+def _wechsel(client, p, von="Herren", nach="Herren B"):
+    _post(client, f"/players/{p.id}/participations/{_div(von).id}")
+    return _dazu(client, p, nach)
+
+
+def test_team_zieht_mit_wenn_beide_gewechselt_haben(chef):
+    p, q = _paar(chef)
+    _team(chef, p, q, "Herren")
+    team = Team.query.one()
+    team.group = Group(name="Gruppe A", division_id=_div().id)
+    db.session.commit()
+    assert "Mit umgezogen" not in _wechsel(chef, p)
+    assert team.division.name == "Herren" and team.group
+    assert "Mit umgezogen: Max Muster &amp; Udo Frei" in _wechsel(chef, q)
+    assert team.division.name == "Herren B" and team.group is None
+    assert team.anmeldung.eigene_division.name == "Herren B"
+
+
+@pytest.mark.parametrize("spielplan", [False, True])
+def test_weitere_kategorie_verschiebt_das_team_nicht_zurueck(chef, spielplan):
+    p, q = _paar(chef)
+    for spieler in (p, q):
+        _wechsel(chef, spieler)
+    _team(chef, p, q, "Herren B")
+    team = Team.query.one()
+    if spielplan:
+        _spiel(_div("Herren B"), team)
+    _dazu(chef, p, "Mixed")
+    assert team.division.name == "Herren B"
+
+
+def test_team_bleibt_wenn_beide_nur_zusaetzlich_antreten(chef):
+    p, q = _paar(chef)
+    _team(chef, p, q, "Herren")
+    for spieler in (p, q):
+        _dazu(chef, spieler, "Herren B")
+    assert Team.query.one().division.name == "Herren"
+
+
+@pytest.mark.parametrize("mit_spielen", ["Herren", "Herren B"])
+def test_mit_spielplan_zieht_kein_team_um(chef, mit_spielen):
+    p, q = _paar(chef)
+    _team(chef, p, q, "Herren")
+    team = Team.query.one()
+    _spiel(_div(mit_spielen), team)
+    for spieler in (p, q):
+        _wechsel(chef, spieler)
+    assert team.division.name == "Herren"
+
+
+@pytest.mark.parametrize("nach", ["Mixed", "Einzel"])
+def test_team_bleibt_wenn_es_nicht_in_die_neue_kategorie_passt(chef, nach):
+    p, q = _paar(chef)
+    _team(chef, p, q, "Herren")
+    for spieler in (p, q):
+        _wechsel(chef, spieler, nach=nach)
+    assert Team.query.one().division.name == "Herren"
 
 
 # --- Anmeldungen -------------------------------------------------------------------------------

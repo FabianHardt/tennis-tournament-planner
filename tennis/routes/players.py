@@ -2,10 +2,11 @@ from flask import Blueprint, abort, render_template, request, redirect, url_for,
 from datetime import datetime
 from sqlalchemy.orm import joinedload
 from tennis import anmeldungen, datenpflege, duplikate, turniere
-from tennis.anzeige.texte import auto_team_name
+from tennis.anzeige.texte import auto_team_name, is_singles_division
 from tennis.extensions import db
 from tennis.division_utils import get_divisions
-from tennis.planung.spieltermine import unpassende_spiele
+from tennis.planung.spieltermine import has_any_matches, unpassende_spiele
+from tennis.routes.teams import _validate_team_players
 from tennis.zugriff import braucht, darf
 from tennis.models import (Division, FreizeitMatch, Match, Participation, Player, PlayerAvailability,
                     SwissMatch, Team, angesehenes_archiv, geburtsjahr_aus, geschlecht_aus)
@@ -459,6 +460,34 @@ def edit_player(pid):
 
 
 
+def _ziehe_teams_um(player, division):
+    """Teams von `player` nach `division` holen, wenn alle dort sind und jemand die alte Kategorie verlassen hat.
+
+    `Player.division_id` taugt dafür nicht: Beim Wechsel bleibt es auf der alten Kategorie stehen.
+    """
+    db.session.flush()
+    teams = Team.query.filter(
+        (Team.player1_id == player.id) | (Team.player2_id == player.id) | (Team.player3_id == player.id)).all()
+    if is_singles_division(division) or has_any_matches(division.id):
+        return []
+    umgezogen = []
+    for team in teams:
+        if team.division_id == division.id or (team.division_id and has_any_matches(team.division_id)):
+            continue
+        spieler = [p for p in (team.player1, team.player2, team.player3) if p]
+        kategorien = [{t.division_id for t in Participation.query.filter_by(player_id=p.id, status="active")}
+                      for p in spieler]
+        if not all(division.id in k for k in kategorien) or all(team.division_id in k for k in kategorien):
+            continue
+        if _validate_team_players(division.id, spieler, exclude_team_id=team.id, bisherige=spieler):
+            continue
+        team.division_id, team.group_id = division.id, None
+        db.session.flush()
+        anmeldungen.verknuepfe(team)
+        umgezogen.append(team)
+    return umgezogen
+
+
 @players_bp.route("/players/<int:pid>/participations", methods=["POST"])
 @braucht("teilnehmer", "Nur die Turnierleitung kann Spieler verwalten.", "main.index")
 def add_participation(pid):
@@ -509,26 +538,12 @@ def add_participation(pid):
     if player.division_id is None:
         player.division_id = selected_division_id
     
-    # Prüfe ob Spieler in einem Team ist und aktualisiere Team falls alle Spieler die gleiche Division haben
-    team = Team.query.filter(
-        (Team.player1_id == pid) | (Team.player2_id == pid) | (Team.player3_id == pid)
-    ).first()
-    
-    if team:
-        # Sammle Divisionen aller Spieler des Teams
-        team_divisions = set()
-        for player_obj in [team.player1, team.player2, team.player3]:
-            if player_obj:
-                team_divisions.add(player_obj.division_id)
-        
-        # Wenn alle Spieler die gleiche Division haben (und nicht None), setze Team.division_id
-        if len(team_divisions) == 1 and None not in team_divisions:
-            team.division_id = team_divisions.pop()
-            if team.anmeldung:
-                team.anmeldung.division_id = team.division_id
-    
+    umgezogen = _ziehe_teams_um(player, division)
     db.session.commit()
-    flash(f"Spieler in '{division.name}' registriert.", "success")
+    msg = f"Spieler in '{division.name}' registriert."
+    if umgezogen:
+        msg += f" Mit umgezogen: {', '.join(t.name for t in umgezogen)}."
+    flash(msg, "success")
     return redirect(url_for("players.players"))
 
 

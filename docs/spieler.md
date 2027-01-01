@@ -35,6 +35,8 @@ Ein Spieler kann in **mehreren** Kategorien mitspielen, wenn die Konfiguration d
   über **Hinzufügen** weitere Kategorien zuweisen.
 - **Bewerb entfernen:** In der Spalte **Bewerbe** die Kategorie mit **✕**
   anklicken.
+- **Team zieht mit:** Wechseln alle Spieler eines Teams in dieselbe neue Kategorie, kommt das Team mit. Das geht
+  nur, solange es in beiden Kategorien keinen Spielplan gibt und das Team zu den Regeln der neuen passt.
 
 ### Nur eine Kategorie je Person
 
