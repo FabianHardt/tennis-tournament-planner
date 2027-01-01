@@ -24,6 +24,8 @@ def _mit_folgerunde(vorgang, aktion):
 def hindernis(vorgang, namen):
     """Warum sich der Vorgang grundsätzlich nicht zurücknehmen lässt, sonst None."""
     gruppen = {g for e in vorgang.eintraege if e.aktion == "geaendert" for g in e.gruppen()}
+    if "rueckzug" in gruppen:
+        return "Den Rückzug eines Teams änderst du unter „Teams“."
     if any(e.aktion != "geaendert" for e in vorgang.eintraege) and not (
             "ergebnis" in gruppen and (_mit_folgerunde(vorgang, "angelegt") or _mit_folgerunde(vorgang, "geloescht"))):
         return "Angelegtes und Gelöschtes lässt sich nicht zurücknehmen."

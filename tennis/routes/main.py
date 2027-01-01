@@ -183,10 +183,10 @@ def _top3(div, rr_total_div, swiss_total_div):
     try:
         if rr_total_div > 0:
             standings = tabellen.compute_standings(div.id)
-            return [{"rank": i + 1, "name": row.team_name, "points": row.points}
+            return [{"rank": i + 1, "name": row.anzeigename, "points": row.points}
                     for i, row in enumerate(standings[:3])]
         if swiss_total_div > 0:
-            return [{"rank": z["rank"], "name": z["name"], "points": z["points"]}
+            return [{"rank": z["rank"], "name": z["anzeigename"], "points": z["points"]}
                     for z in tabellen.swiss_tabelle(div.id)[:3]]
     except Exception:
         pass

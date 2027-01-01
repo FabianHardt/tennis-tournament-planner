@@ -16,7 +16,7 @@
       <thead><tr><th>Platz</th><th>Team</th><th class="nur-desktop">Siege</th><th>Punkte</th><th>Differenz</th></tr></thead>
       <tbody>
         {% for z in board.stand %}
-        <tr><td>{{ loop.index }}</td><td>{{ z.team_name }}{% if kennzeichen.get(z.team_id) == 'sicher' %} <span class="weiter ja">sicher weiter</span>{% elif kennzeichen.get(z.team_id) %} <span class="weiter">nicht mehr möglich</span>{% endif %}</td><td class="nur-desktop">{{ z.wins }}</td><td><strong>{{ z.points }}</strong></td><td>{{ '%+d' | format(z.set_diff) if z.set_diff else 0 }}</td></tr>
+        <tr><td>{{ loop.index }}</td><td>{{ z.team_name }}{% if z.zurueckgezogen %} <span class="weiter">zurückgezogen</span>{% elif kennzeichen.get(z.team_id) == 'sicher' %} <span class="weiter ja">sicher weiter</span>{% elif kennzeichen.get(z.team_id) %} <span class="weiter">nicht mehr möglich</span>{% endif %}</td><td class="nur-desktop">{{ z.wins }}</td><td><strong>{{ z.points }}</strong></td><td>{{ '%+d' | format(z.set_diff) if z.set_diff else 0 }}</td></tr>
         {% endfor %}
       </tbody>
     </table>
@@ -38,7 +38,7 @@
             {% if darf("ergebnisse") %}<a href="{{ url_for('schedule.match_edit', mid=m.id, next=url_for('schedule.schedule_board')) }}" title="Ergebnis {{ 'ändern' if m.is_completed else 'eintragen' }}">{% endif %}
             {% if m.is_completed %}
             {% if gewonnen and (m.result_type or 'normal') != 'normal' %}<span>Sieg</span>{% endif %}
-            {% for satz in ergebnis(m, gedreht=gedreht).split(' / ') %}<span>{{ satz }}</span>{% endfor %}
+            {% for satz in ergebnis(m, gedreht=gedreht).split(' / ') %}{% if satz == 'kampflos' %}<span class="trennbar">kampf&shy;los</span>{% else %}<span>{{ satz }}</span>{% endif %}{% endfor %}
             {% elif m.start_time %}<span>{{ m.start_time.strftime('%d.%m.') }}</span><span>{{ ca }}{{ m.start_time.strftime('%H:%M') }}</span>
             {% else %}<span>offen</span>{% endif %}
             {% set platz = platzsicht.platz(m.court, m.aufgerufener_platz) %}{% if platz and not m.is_completed %}<span class="nur-desktop">{{ platz }}</span>{% endif %}

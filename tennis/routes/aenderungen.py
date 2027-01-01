@@ -38,14 +38,6 @@ def liste():
                            kategorie=kategorie, objekt=objekt, aeltere=aeltere, spiele=aenderungen.SPIELE)
 
 
-def _setze_fort(spiele):
-    """Ein wieder eingetragenes Ergebnis kann eine Runde vollständig machen."""
-    ko_spiele = [m for m in spiele if isinstance(m, Match) and m.is_completed]
-    meldung = "".join(ko.lege_endrunde_fort(d) for d in {m.division_id for m in ko_spiele if m.is_ko})
-    return meldung + "".join(ko.lege_trostrunde_fort(d) for d in
-                             {m.division_id for m in ko_spiele if ko.ist_trostrundenspiel(m)})
-
-
 @aenderungen_bp.route("/aenderungen/<kennung>", methods=["GET", "POST"])
 @darf_sehen
 def zuruecknehmen(kennung):
@@ -74,5 +66,6 @@ def zuruecknehmen(kennung):
     for division_id in merken:
         ko._merke_grundlage(division_id)
     db.session.commit()
-    flash("Zurückgenommen." + _setze_fort(ruecknahme.ergebnisse), "success")
+    # Ein wieder eingetragenes Ergebnis kann eine Runde vollständig machen.
+    flash("Zurückgenommen." + ko.setze_fort(ruecknahme.ergebnisse), "success")
     return zurueck

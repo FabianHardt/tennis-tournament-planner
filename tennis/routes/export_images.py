@@ -168,7 +168,7 @@ def _build_division_export(division, teil="gruppen", datum=None):
         block = GroupBlock(name=group.name)
         for rank, row in enumerate(rows, start=1):
             block.rows.append(StandingLine(
-                rank=rank, team=row.team_name, played=row.played, wins=row.wins,
+                rank=rank, team=row.anzeigename, played=row.played, wins=row.wins,
                 losses=row.losses, points=row.points, games_for=row.sets_for,
                 games_against=row.sets_against, diff=row.set_diff,
             ))

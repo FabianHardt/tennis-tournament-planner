@@ -54,6 +54,10 @@
   <a href="{{ url_for('schedule.my_schedule', reset=1) }}" class="ziel">Ich bin jemand anderes</a>
   </div>
 
+  {% for kategorie, team in zurueckgezogen %}
+  <div class="hinweis">{{ kategorie }}: {{ team }} ist zurückgezogen. Offene Spiele gehen kampflos an die Gegner.</div>
+  {% endfor %}
+
   {% macro neben(m) %}
     <div class="ms-neben">
       <span class="ms-punkt" style="background: {{ m.farbe }};"></span>{{ m.kategorie }} · {{ m.runde }}

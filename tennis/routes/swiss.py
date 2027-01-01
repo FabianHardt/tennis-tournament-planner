@@ -19,7 +19,7 @@ def swiss_pairings(round_no):
     Runde spielfrei ist (nur bei ungerader Teamanzahl), sonst None.
     """
     division_id = get_active_division_id()
-    teams = Team.query.filter(Team.division_id == division_id).all()
+    teams = Team.query.filter(Team.division_id == division_id, Team.zurueckgezogen_am.is_(None)).all()
     stand = {z["team"].id: z for z in tabellen.swiss_tabelle(division_id)}
 
     bye_team = None
@@ -263,7 +263,7 @@ def swiss():
         round_no=round_no,
         tabelle=tabelle,
         rank_change=rank_change,
-        freilos_hinweis=freilos_hinweis(len(tabelle), max_rounds),
+        freilos_hinweis=freilos_hinweis(sum(not z["team"].zurueckgezogen_am for z in tabelle), max_rounds),
         kann_generieren=kann_generieren,
         max_rounds=max_rounds,
         final_round=show_final,

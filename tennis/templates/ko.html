@@ -533,7 +533,7 @@ window.addEventListener('resize', drawConnectors);
     <thead><tr><th>Platz</th><th>Team</th><th>Punkte</th><th class="nur-desktop">Siege</th><th class="nur-desktop">Niederlagen</th><th>Spiele</th></tr></thead>
     <tbody>
       {% for row in grp.standings %}
-      <tr><td>{{ loop.index }}</td><td>{{ row.team_name }}</td><td><strong>{{ row.points }}</strong></td><td class="nur-desktop">{{ row.wins }}</td><td class="nur-desktop">{{ row.losses }}</td><td>{{ row.sets_for }}:{{ row.sets_against }}</td></tr>
+      <tr><td>{{ loop.index }}</td><td>{{ row.anzeigename }}</td><td><strong>{{ row.points }}</strong></td><td class="nur-desktop">{{ row.wins }}</td><td class="nur-desktop">{{ row.losses }}</td><td>{{ row.sets_for }}:{{ row.sets_against }}</td></tr>
       {% endfor %}
     </tbody>
   </table>
@@ -640,7 +640,7 @@ window.addEventListener('resize', drawConnectors);
         {% for row in plate913_standings %}
         <tr>
           <td>{{ loop.index0 + (plaetze.rest[0] if plaetze.rest else 1) }}</td>
-          <td>{{ row.team_name }}</td>
+          <td>{{ row.anzeigename }}</td>
           <td>{{ row.played }}</td>
           <td>{{ row.wins }}</td>
           <td>{{ row.losses }}</td>

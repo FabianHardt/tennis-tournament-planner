@@ -69,6 +69,9 @@ POST /teams/rename/1
 POST /teams/1/members
 GET  /teams/1/ersatz
 POST /teams/1/ersatz
+GET  /teams/1/rueckzug
+POST /teams/1/rueckzug
+POST /teams/1/rueckzug/zuruecknehmen
 GET  /players
 POST /players
 POST /players/delete/1

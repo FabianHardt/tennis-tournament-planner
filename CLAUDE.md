@@ -153,6 +153,8 @@ Pfade in diesem Abschnitt gelten ab `tennis/`, Importe immer absolut (`from tenn
 
 **Nächste Runde**: Wer ein Ergebnis der Endrunde oder Trostrunde speichert, ruft vor dem Eintragen `folgerunde.merke_sieger()`, vor dem Commit `ko.pruefe_folgerunde()` und danach `lege_endrunde_fort()` bzw. `lege_trostrunde_fort()` auf. Ändert sich ein Sieger, fragt die App nach und passt die schon angelegte Runde an (`planung/folgerunde.py`).
 
+**Rückzug**: `Team.zurueckgezogen_am` setzt nur `planung/rueckzug.py`. Wer Spiele anlegt oder ihnen neue Teams gibt, ruft danach `rueckzug.werte_kampflos()` auf. `Team.ohne_endrunde` heißt: vor dem Auslosen ausgefallen, steht in der Gruppentabelle hinten.
+
 **Aufruf und Planung**: `start_time` und `court` sind immer die Planung. Wo und seit wann wirklich gespielt wird, steht in `aufruf_platz`, `aufgerufen_am` und `begonnen_am`. Ob jemand einen Platz sieht, entscheidet nur `anzeige/plaetze.py` (`platzsicht.platz(geplant, wirklich)`, dazu `ca` vor geplanten Uhrzeiten), `match.platz` ist für Ansichten der Turnierleitung; ein Aufruf ohne Ergebnis verfällt am nächsten Tag. Ohne einen Aufruf am selben Tag gilt „läuft“ weiter nach der Uhrzeit (`uebersicht.plaetze_vergeben()`).
 
 **Key utilities**:

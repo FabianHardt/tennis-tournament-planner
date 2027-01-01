@@ -1,13 +1,14 @@
 import hashlib
 import random
 from flask import Blueprint, render_template, request, redirect, url_for, flash
-from tennis.einstellungen import meldefrist_abgelaufen, turnierjahr
+from tennis.einstellungen import meldefrist_abgelaufen, modus_aktiv, turnierjahr
 from tennis import anmeldungen, vereine
-from tennis.anzeige.texte import auto_team_name as _auto_team_name, is_singles_division, wann_und_wo
+from tennis.anzeige.texte import auto_team_name as _auto_team_name, is_singles_division, team_display_name, wann_und_wo
 from tennis.extensions import db
 from tennis.division_utils import get_active_division_id, get_active_division, get_division_players
 from tennis.models import Division, Group, Match, Player, SwissMatch, Team
-from tennis.planung import terminpruefung
+from tennis.planung import rueckzug, terminpruefung
+from tennis.wertung import ergebnisse, phasen, tabellen
 from tennis.zugriff import braucht
 from tennis.utils import GESCHLECHT_JE_DISZIPLIN, nach_geschlecht
 
@@ -302,7 +303,7 @@ def ersatz(tid):
     """Einen oder beide Spieler ersetzen, auch durch jemanden, den es noch nicht gibt."""
     division_id = get_active_division_id()
     team = Team.query.filter_by(id=tid, division_id=division_id).first()
-    if not team or is_singles_division(team.division):
+    if not team or team.zurueckgezogen_am or is_singles_division(team.division):
         flash("Team nicht gefunden.", "error")
         return redirect(url_for("teams.teams"))
 
@@ -347,6 +348,92 @@ def ersatz(tid):
         kennung=kennung, offene=[(terminpruefung.bezeichnung(m), wann_und_wo(m.start_time, m.court)
                                   if m.start_time else "noch ohne Termin") for m in offene],
         gespielt=len(spiele) - len(offene), jahr=turnierjahr(), vereine=vereine.vorschlaege(auch_ungeprueft=True))
+
+def _stand_der_gruppe(team):
+    if not team.group_id:
+        return []
+    return tabellen.compute_standings(
+        team.division_id, team_ids=[t.id for t in Team.query.filter_by(group_id=team.group_id)])
+
+def _folgen_des_rueckzugs(team, stand):
+    """Was der Rückzug für Endrunde und nächste Runden heißt, als Sätze. Gilt, wenn er schon eingetragen ist."""
+    division = team.division
+    if SwissMatch.query.filter_by(division_id=division.id).first():
+        yield "Im Schweizer System wird das Team nicht mehr ausgelost."
+    if not team.ohne_endrunde:
+        yield "Die Endrunde ist schon ausgelost, deshalb rückt niemand nach."
+        dabei = {t for m in rueckzug.spiele(team) if isinstance(m, Match) and not terminpruefung._ist_gruppenspiel(m)
+                 for t in (m.team1_id, m.team2_id)} | {t.id for t in phasen.freilose(division.id)}
+        if team.id in dabei:
+            yield "Auch spätere Spiele des Teams gehen kampflos an die Gegner, zum Beispiel um die Plätze."
+    elif stand and modus_aktiv("ko_enabled"):
+        breite, bleiben = division.ko_per_group or 2, sum(not z.ohne_endrunde for z in stand)
+        if bleiben >= breite:
+            yield "Das Team kommt nicht in die Endrunde oder Trostrunde. Die anderen der Gruppe rücken auf."
+        else:
+            yield (f"Aus der Gruppe sollen {breite} Teams weiterkommen, es bleiben aber nur {bleiben}. Das Team wird "
+                   "deshalb trotzdem ausgelost, und sein Gegner kommt kampflos weiter.")
+
+@teams_bp.route("/teams/<int:tid>/rueckzug", methods=["GET", "POST"])
+@braucht("teilnehmer", "Nur die Turnierleitung kann ein Team zurückziehen.", "teams.teams", "error")
+def rueckzug_eintragen(tid):
+    from tennis.planung.spieltermine import has_any_matches
+    from tennis.routes import ko
+    division_id = get_active_division_id()
+    team = Team.query.filter_by(id=tid, division_id=division_id).first()
+    if not team or team.zurueckgezogen_am:
+        flash("Das Team ist schon zurückgezogen." if team else "Team nicht gefunden.", "warning" if team else "error")
+        return redirect(url_for("teams.teams"))
+    if not has_any_matches(division_id):
+        flash("Der Spielplan steht noch nicht. Das Team lässt sich einfach löschen oder abmelden.", "warning")
+        return redirect(url_for("teams.teams"))
+    name = team_display_name(team, team.division)
+
+    if request.method == "POST":
+        gewertet = rueckzug.ziehe_zurueck(team)
+        db.session.commit()
+        anzahl = len(gewertet)
+        meldung = (f"{name} ist zurückgezogen. " + (
+            "Offene Spiele gab es nicht." if not anzahl else
+            "Ein Spiel geht kampflos an den Gegner." if anzahl == 1 else f"{anzahl} Spiele gehen kampflos an die Gegner."))
+        flash(meldung + ko.setze_fort(gewertet), "success")
+        return redirect(url_for("teams.teams"))
+
+    # Nur gerechnet: Ohne Flush kommt nichts davon in die Datenbank.
+    with db.session.no_autoflush:
+        vorher = {z.team_id: platz for platz, z in enumerate(_stand_der_gruppe(team), 1)}
+        gespielt = sum(m.is_completed for m in rueckzug.spiele(team))
+        gewertet = rueckzug.ziehe_zurueck(team)
+        stand = _stand_der_gruppe(team)
+        seite = {
+            "gespielt": gespielt, "folgen": list(_folgen_des_rueckzugs(team, stand)),
+            "betroffen": [(terminpruefung.bezeichnung(m), wann_und_wo(m.start_time, m.court),
+                           team_display_name(ergebnisse.match_winner_loser(m)[0], team.division),
+                           m.result_type.startswith("retirement")) for m in gewertet],
+            "tabelle": [(platz, vorher[z.team_id], z.anzeigename, z.points) for platz, z in enumerate(stand, 1)],
+            "gruppe": team.group.name if team.group else None, "kategorie": team.division.name}
+        db.session.rollback()
+    return render_template("team_rueckzug.html", tid=tid, name=name, **seite)
+
+@teams_bp.route("/teams/<int:tid>/rueckzug/zuruecknehmen", methods=["POST"])
+@braucht("teilnehmer", "Nur die Turnierleitung kann einen Rückzug zurücknehmen.", "teams.teams", "error")
+def rueckzug_zuruecknehmen(tid):
+    from tennis.routes import ko
+    team = Team.query.filter_by(id=tid, division_id=get_active_division_id()).first()
+    if not team or not team.zurueckgezogen_am:
+        flash("Das Team ist nicht zurückgezogen." if team else "Team nicht gefunden.", "warning" if team else "error")
+        return redirect(url_for("teams.teams"))
+    name = team_display_name(team, team.division)
+    hindernisse, offen = rueckzug.nimm_zurueck(team)
+    if hindernisse:
+        db.session.rollback()
+        flash(f"Der Rückzug von {name} lässt sich nicht zurücknehmen. {' '.join(hindernisse)}", "warning")
+        return redirect(url_for("teams.teams"))
+    db.session.commit()
+    flash(f"{name} spielt wieder mit. " + (
+        "Ein Spiel ist wieder offen." if len(offen) == 1 else f"{len(offen)} Spiele sind wieder offen." if offen else
+        "Offene Spiele gibt es zurzeit nicht.") + ko.setze_fort(rueckzug.spiele(team)), "success")
+    return redirect(url_for("teams.teams"))
 
 @teams_bp.route("/teams/delete/<int:tid>", methods=["POST"])
 @braucht("teilnehmer", "Nur die Turnierleitung kann Teams verwalten.", "teams.teams")

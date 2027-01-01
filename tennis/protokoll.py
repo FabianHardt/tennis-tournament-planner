@@ -30,7 +30,7 @@ GRUPPEN = {
     "swiss": {"ergebnis": _ERGEBNIS, "termin": _TERMIN, "paarung": ("team1_id", "team2_id")},
     "freizeit": {"ergebnis": _ERGEBNIS, "termin": _TERMIN, "paarung": _FREIZEIT},
     "reservierung": {"termin": _TERMIN},
-    "team": {"aufstellung": ("player1_id", "player2_id", "player3_id")},
+    "team": {"aufstellung": ("player1_id", "player2_id", "player3_id"), "rueckzug": ("zurueckgezogen_am",)},
     "kategorie": {"finale": ("finale_start",)},
 }
 #: Woran man Gelöschtes später noch erkennt.
