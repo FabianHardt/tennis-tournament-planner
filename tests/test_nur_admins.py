@@ -82,6 +82,10 @@ POST /players/1/participations/1
 POST /groups
 POST /groups/delete/1
 POST /groups/reset-assignments
+GET  /groups/auslosen
+POST /groups/auslosen
+POST /groups/auslosen/tauschen
+POST /groups/auslosen/uebernehmen
 POST /teams/assign-group
 POST /teams/create
 POST /teams/delete/1

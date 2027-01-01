@@ -496,7 +496,7 @@ def _stelle_auf(anmeldung, spieler, division):
         anmeldung.setze_spieler(spieler)
     automatisch = team.name == auto_team_name([team.player1, team.player2, team.player3])
     if team.division_id != division_id:
-        team.group_id = None
+        team.group_id = team.setzplatz = None
     team.division = division
     team.player1, team.player2, team.player3 = (spieler + [None])[:3]
     if automatisch:
