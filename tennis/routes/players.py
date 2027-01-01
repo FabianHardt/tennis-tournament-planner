@@ -1,7 +1,7 @@
 from flask import Blueprint, abort, render_template, request, redirect, url_for, flash
 from datetime import datetime
 from sqlalchemy.orm import joinedload
-from tennis import anmeldungen, datenpflege, duplikate, turniere
+from tennis import anmeldungen, datenpflege, duplikate, turniere, vereine
 from tennis.anzeige.texte import auto_team_name, is_singles_division
 from tennis.extensions import db
 from tennis.division_utils import get_divisions
@@ -201,6 +201,7 @@ def players():
         all_divisions=all_divisions,
         mit_spielen=kategorien_mit_spielen(),
         jahr=turnierjahr(),
+        vereine=vereine.vorschlaege(auch_ungeprueft=True),
     )
 
 @players_bp.route("/availability", methods=["GET"])

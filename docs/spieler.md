@@ -19,6 +19,10 @@ zugeordnete Personen.
    **Geschlecht** (*nicht angegeben*, *Mann* oder *Frau*).
 3. Auf **Hinzufügen** klicken.
 
+!!! tip "Verein"
+    Beim Tippen schlägt die App bekannte Vereine vor, auch nach dem Ort. Tippe den passenden an, dann
+    ist er überall gleich geschrieben. Fehlt er, trag den Namen einfach ein.
+
 Der neue Spieler landet zunächst ohne Kategorie und ohne Team im **Sammelbecken**.
 
 ## Spieler einer Kategorie zuordnen (Bewerbe)

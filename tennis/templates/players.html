@@ -80,7 +80,7 @@ openEditPlayer({{ p.id }}, {{ p.name|tojson }}, {{ (p.club_name or '')|tojson }}
     </div>
     <div class="form-group">
       <label for="club-name">Verein</label>
-      <input type="text" id="club-name" name="club_name" maxlength="200" placeholder="z. B. TC Musterstadt" />
+      <input type="text" id="club-name" name="club_name" maxlength="200" autocomplete="off" data-verein placeholder="z. B. TC Musterstadt" />
     </div>
     <div class="form-group">
       <label for="mobile-phone">Handynummer</label>
@@ -302,7 +302,7 @@ openEditPlayer({{ p.id }}, {{ p.name|tojson }}, {{ (p.club_name or '')|tojson }}
       </div>
       <div class="form-group">
         <label for="editPlayerClub">Verein</label>
-        <input type="text" name="club_name" maxlength="200" id="editPlayerClub" />
+        <input type="text" name="club_name" maxlength="200" autocomplete="off" data-verein id="editPlayerClub" />
       </div>
       <div class="form-group">
         <label for="editPlayerPhone">Handynummer</label>
@@ -471,4 +471,5 @@ if (bulkForm) {
 }
 </script>
 
+{% include '_vereinssuche.html' %}
 {% endblock %}

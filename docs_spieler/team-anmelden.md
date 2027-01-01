@@ -6,6 +6,7 @@ Ist die Anmeldung im Internet geöffnet, steht vor dem Turnier auf der Startseit
 1. **Team anmelden** antippen.
 2. Wenn ihr möchtet, einen **Teamnamen** eintragen. Sonst nehmen wir eure Namen.
 3. Für **Spieler 1** und **Spieler 2** Name, Verein, Geschlecht und Geburtsjahr eintragen.
+   Erscheint euer Verein unter dem Feld, tippt ihn an. Sonst schreibt ihn einfach selbst.
 4. **Mindestens eine Handynummer** für das Team angeben.
 5. **Spieler 3** ist freiwillig, zum Beispiel als Ersatz. Dann bitte auch das Geburtsjahr angeben.
 6. Den Datenschutzhinweis lesen und das Häkchen setzen.

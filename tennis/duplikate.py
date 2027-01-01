@@ -18,14 +18,14 @@ from tennis.datenpflege import ENTFERNT
 from tennis.einstellungen import einstellung, modus_aktiv, setze_einstellung
 from tennis.extensions import db
 from tennis.models import (Anmeldung, Division, FreizeitMatch, Participation, Player, PlayerAvailability,
-                           Team, Turnierteilnahme)
+                           Team, Turnierteilnahme, Verein)
 from tennis.planung import terminpruefung
 
 VERSCHIEDENE = "verschiedene_spieler"
 AEHNLICH_AB = 0.85
 
 #: Angaben, bei denen der Admin zwischen beiden Einträgen wählt.
-ANGABEN = {"name": ("Name", ("first_name", "last_name")), "verein": ("Verein", ("club_name",)),
+ANGABEN = {"name": ("Name", ("first_name", "last_name")), "verein": ("Verein", ("verein_id",)),
            "handy": ("Handynummer", ("mobile_phone",)), "geburtsjahr": ("Geburtsjahr", ("birth_year",)),
            "geschlecht": ("Geschlecht", ("gender",))}
 
@@ -57,7 +57,8 @@ def _alle_paare():
     """{(kleinere ID, größere ID): Grund} ohne Rücksicht auf die als verschieden markierten."""
     p = Player.__table__.c
     spieler = db.session.execute(
-        select(p.id, p.first_name, p.last_name, p.club_name, p.mobile_phone, p.birth_year, p.gender)
+        select(p.id, p.first_name, p.last_name, Verein.name.label("club_name"), p.mobile_phone, p.birth_year, p.gender)
+        .select_from(Player.__table__.outerjoin(Verein.__table__))
         .where(p.first_name != "", p.last_name != ENTFERNT).order_by(p.id)).all()
     worte = {s.id: _worte(f"{s.first_name} {s.last_name}") for s in spieler}
     gleich, handy, jahrgang = defaultdict(list), defaultdict(list), defaultdict(list)
@@ -176,6 +177,8 @@ def hinweise(a, b):
 # --- Zusammenführen ---
 
 def _wert(player, feld):
+    if feld == "verein":
+        return player.club_name or ""
     return " ".join(str(getattr(player, s) or "") for s in ANGABEN[feld][1]).strip()
 
 

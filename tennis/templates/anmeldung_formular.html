@@ -28,7 +28,7 @@
   {{ feld(nr, 'nachname', 'Nachname', p.nachname, 120, 'required' if nr == 1 else '') }}
   <div class="an-vorschlaege" aria-live="polite"></div>
   {{ feld(nr, 'geburtsjahr', 'Geburtsjahr, zum Beispiel 1965', p.geburtsjahr, 4, 'inputmode="numeric" pattern="[0-9]{4}"') }}
-  {{ feld(nr, 'verein', 'Verein', p.verein, 200) }}
+  {{ feld(nr, 'verein', 'Verein', p.verein, 200, 'data-verein') }}
   {{ feld(nr, 'handy', 'Handynummer', p.handy, 50, 'inputmode="tel"') }}
   <p class="an-handy-frage hinweis" hidden></p>
   <fieldset class="an-geschlecht">
@@ -133,4 +133,4 @@
   {% if anmeldung %}<a href="{{ url_for('anmeldungen.abmelden', aid=anmeldung.id) }}" class="ziel">Vom Turnier abmelden</a>{% endif %}
 </div>
 {% endblock %}
-{% block scripts %}<script src="{{ url_for('static', filename='anmeldung.js') }}"></script>{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='anmeldung.js') }}"></script>{% include '_vereinssuche.html' %}{% endblock %}

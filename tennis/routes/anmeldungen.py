@@ -3,7 +3,7 @@ from itertools import groupby
 
 from flask import Blueprint, flash, jsonify, redirect, render_template, request, session, url_for
 
-from tennis import anmeldungen
+from tennis import anmeldungen, vereine
 from tennis.anzeige.texte import WOCHENTAGE
 from tennis.division_utils import get_divisions
 from tennis.einstellungen import anmeldefrist, meldefrist_abgelaufen, turniername, turniertage
@@ -90,6 +90,7 @@ def _formular(anmeldung):
     return render_template(
         "anmeldung_formular.html", anmeldung=anmeldung, daten=daten, fehler=fehler,
         konkurrenzen=konkurrenzen, tage=turniertage(),
+        vereine=vereine.vorschlaege(auch_ungeprueft=True),
         frist=meldefrist_abgelaufen() if anmeldung is None else None)
 
 
