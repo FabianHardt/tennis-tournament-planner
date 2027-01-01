@@ -1750,7 +1750,8 @@ td button { white-space: nowrap; }
 .archiv-leiste form { margin: 0; padding: 0; border: 0; background: none; }
 .archiv-leiste button { margin: 0; }
 @media print { .archiv-leiste { display: none; } }
-.kasten > ul { padding-left: 22px; }
+.kasten > ul, .kasten > ol { padding-left: 22px; }
+.kasten > ol { margin-bottom: 14px; }
 .kasten .archiv-knoepfe { display: flex; flex-wrap: wrap; gap: 10px; }
 .hinweis form { margin: 14px 0 0; }
 .hinweis .aktionen { margin: 0; }

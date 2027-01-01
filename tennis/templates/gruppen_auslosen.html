@@ -5,7 +5,34 @@
 <h1>Gruppen auslosen</h1>
 <p class="buehne-unter">{{ active_division.name }}: {{ teams|length }} Teams in {{ gruppen|length }} Gruppen</p>
 {% endblock %}
+{% macro lk(wert) %}LK {{ ('%.2f'|format(wert))|replace('.', ',') }}{% endmacro %}
 {% block content %}
+<div class="kasten">
+<h2>Empfehlung nach LK</h2>
+{% if empfehlung.plaetze %}
+<p>Die stärksten Teams nach dem Durchschnitt ihrer Leistungsklassen. Je niedriger die LK, desto stärker.</p>
+<ol id="lk-empfehlung">
+  {% for t, wert, ohne in empfehlung.plaetze %}
+  <li><strong>{{ tname(t) }}</strong>, {{ lk(wert) }}{% if ohne %} (LK fehlt bei {{ ohne|map(attribute='name')|join(', ') }}){% endif %}</li>
+  {% endfor %}
+</ol>
+{% if empfehlung.gleichauf %}
+<p>Gleich stark wie Platz {{ empfehlung.plaetze|length }}: {% for t, _, _ in empfehlung.gleichauf %}{{ tname(t) }}{{ ', ' if not loop.last }}{% endfor %}.</p>
+{% endif %}
+{% if empfehlung.ohne_lk %}
+<p>Nicht berücksichtigt, weil keine LK eingetragen ist: {% for t in empfehlung.ohne_lk %}{{ tname(t) }}{{ ', ' if not loop.last }}{% endfor %}.</p>
+{% endif %}
+{% if uebernommen %}
+<p role="status"><strong>Die Empfehlung steht jetzt in der Setzliste.</strong> Gespeichert wird sie erst mit „Auslosen“.</p>
+{% else %}
+<div class="aktionen">
+  <a href="{{ url_for('groups.auslosen', setzliste='lk', vereine=vereine_trennen|int) }}" role="button" class="secondary">In die Setzliste eintragen</a>
+</div>
+{% endif %}
+{% else %}
+<p>Noch bei keinem Team ist eine LK eingetragen. Das geht unter <a href="{{ url_for('players.players') }}" class="ziel">Spieler</a> mit „Ändern“.</p>
+{% endif %}
+</div>
 <form method="post" action="{{ url_for('groups.auslosen') }}">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   <h2>Setzliste</h2>
