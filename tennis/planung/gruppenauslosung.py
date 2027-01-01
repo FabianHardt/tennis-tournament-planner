@@ -1,16 +1,34 @@
 """Teams auf Gruppen losen: Gesetzte in verschiedene Gruppen, gleiche Vereine möglichst getrennt."""
 import random
 import re
-from collections import Counter, defaultdict
+from collections import Counter, defaultdict, namedtuple
 from itertools import combinations
 
 VERSUCHE = 30
+
+#: `plaetze` und `gleichauf`: [(Team, LK, Spieler ohne LK)], `ohne_lk`: Teams, bei denen keine bekannt ist.
+Empfehlung = namedtuple("Empfehlung", "plaetze gleichauf ohne_lk")
 
 
 def setzliste(teams, anzahl_gruppen):
     """Die gesetzten Teams der Reihe nach, höchstens eins je Gruppe."""
     gesetzt = sorted((t for t in teams if t.setzplatz), key=lambda t: (t.setzplatz, t.id))
     return gesetzt[:anzahl_gruppen]
+
+
+def team_lk(team):
+    """(Durchschnitt der bekannten LKs oder None, Spieler ohne LK)."""
+    spieler = [p for p in (team.player1, team.player2, team.player3) if p]
+    bekannt = [p.lk for p in spieler if p.lk is not None]
+    return round(sum(bekannt) / len(bekannt), 2) if bekannt else None, [p for p in spieler if p.lk is None]
+
+
+def empfehlung(teams, anzahl_gruppen):
+    """Setzliste nach LK, die niedrigste zuerst. `gleichauf` hätte den letzten Platz genauso verdient."""
+    bewertet = [(t, *team_lk(t)) for t in teams]
+    sortiert = sorted((b for b in bewertet if b[1] is not None), key=lambda b: (b[1], b[0].id))
+    plaetze, rest = sortiert[:anzahl_gruppen], sortiert[anzahl_gruppen:]
+    return Empfehlung(plaetze, [b for b in rest if b[1] == plaetze[-1][1]], [t for t, lk, _ in bewertet if lk is None])
 
 
 def _vereine(team):

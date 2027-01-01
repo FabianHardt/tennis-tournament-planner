@@ -170,6 +170,53 @@ def test_braucht_gruppen_und_genug_teams(auth_client, tournament):
     assert "zwei Gruppen anlegen" in _meldungen(auth_client)
 
 
+# --- Empfehlung nach LK ------------------------------------------------------------------------
+
+def _mit_lk(nr, *lks):
+    spieler = [SimpleNamespace(lk=lk) for lk in lks] + [None] * (3 - len(lks))
+    return SimpleNamespace(id=nr, player1=spieler[0], player2=spieler[1], player3=spieler[2])
+
+
+@pytest.mark.parametrize("lks, schnitt, ohne", [
+    ((12.3, 9.8), 11.05, 0), ((10, 11, 12.1), 11.03, 0), ((8.5, None), 8.5, 1), ((None, None), None, 2), ((7.0,), 7, 0)])
+def test_team_lk_ist_der_durchschnitt_der_bekannten(lks, schnitt, ohne):
+    lk, fehlend = gruppenauslosung.team_lk(_mit_lk(1, *lks))
+    assert (lk, len(fehlend)) == (schnitt, ohne)
+
+
+def test_empfehlung_niedrigste_lk_zuerst_und_nennt_gleichauf_und_fehlende():
+    teams = [_mit_lk(1, 20, 20), _mit_lk(2, None, None), _mit_lk(3, 5, 7), _mit_lk(4, 9, None), _mit_lk(5, 8, 10)]
+    e = gruppenauslosung.empfehlung(teams, 2)
+    assert [(t.id, lk, len(ohne)) for t, lk, ohne in e.plaetze] == [(3, 6, 0), (4, 9, 1)]
+    assert [t.id for t, _lk, _ohne in e.gleichauf] == [5] and [t.id for t in e.ohne_lk] == [2]
+    assert gruppenauslosung.empfehlung(teams[1:2], 2) == ([], [], teams[1:2])
+    assert len(gruppenauslosung.empfehlung(teams, 8).plaetze) == 4
+
+
+def _ausgewaehlt(html):
+    return [int(nr) for nr in re.findall(r'<option value="(\d+)" selected', html)]
+
+
+def test_empfehlung_fuellt_die_setzliste_und_speichert_erst_beim_auslosen(auth_client, tournament):
+    t = tournament["teams"]
+    assert "Noch bei keinem Team" in auth_client.get("/groups/auslosen").get_data(as_text=True)
+    for name, lks in (("B3", (6, 7)), ("A2", (9.5, None)), ("A1", (15, 15))):
+        team = db.session.get(Team, t[name])
+        team.player1.lk, team.player2.lk = lks
+    db.session.get(Team, t["A1"]).setzplatz = 1
+    db.session.commit()
+    html = auth_client.get("/groups/auslosen").get_data(as_text=True)
+    assert _ausgewaehlt(html) == [t["A1"]] and "LK 6,50" in html
+    assert f"LK fehlt bei {db.session.get(Team, t['A2']).player2.name}" in html and "Nicht berücksichtigt" in html
+    html = auth_client.get("/groups/auslosen?setzliste=lk&vereine=0").get_data(as_text=True)
+    assert _ausgewaehlt(html) == [t["B3"], t["A2"]] and 'name="vereine_trennen" checked' not in html
+    db.session.expire_all()
+    assert [x.id for x in Team.query if x.setzplatz] == [t["A1"]]
+    auth_client.post("/groups/auslosen", data={"setzplatz": _ausgewaehlt(html)})
+    db.session.expire_all()
+    assert {x.id: x.setzplatz for x in Team.query if x.setzplatz} == {t["B3"]: 1, t["A2"]: 2}
+
+
 # --- Live-Auslosung ----------------------------------------------------------------------------
 
 def _gezogen(html):

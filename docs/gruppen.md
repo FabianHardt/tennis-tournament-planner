@@ -25,7 +25,8 @@ einer Gruppe zu.
 Lege zuerst mindestens zwei Gruppen an. Dann auf **Gruppen auslosen** klicken:
 
 1. **Setzliste:** Wähle die stärksten Teams der Reihe nach aus, höchstens eins je Gruppe. Ohne
-   Setzliste wird frei gelost.
+   Setzliste wird frei gelost. **In die Setzliste eintragen** übernimmt die
+   [Empfehlung nach LK](#empfehlung-nach-lk), du kannst sie danach ändern.
 2. **Gleiche Vereine trennen** ist eingeschaltet. Spielen fast nur eigene Mitglieder mit, nimm das
    Häkchen heraus.
 3. **Auslosen** zeigt eine Vorschau. Die Setzliste ist damit gespeichert, die Gruppen noch nicht.
@@ -43,6 +44,16 @@ Vorschau die betroffenen Teams. Ein Team mit mehreren Vereinen zählt zu jedem d
     vorgeschlagenen Verein oder führe sie unter [Vereine](vereine.md) zusammen.
 
 Steht der Spielplan, ist das Auslosen gesperrt.
+
+### Empfehlung nach LK
+
+Sind unter [Spieler](spieler.md#leistungsklasse-und-verein-prufen) Leistungsklassen eingetragen, schlägt die
+App die stärksten Teams vor. Es zählt der Durchschnitt der bekannten LKs im Team, auch bei drei Spielern. Je
+niedriger die LK, desto stärker.
+
+- **LK fehlt bei einem Spieler:** Er zählt nicht mit, die App nennt ihn. Prüfe dann, ob der Platz passt.
+- **Keine LK im Team:** Das Team wird nicht vorgeschlagen, sondern darunter genannt. Du kannst es trotzdem setzen.
+- **Gleich stark:** Hat ein weiteres Team dieselbe LK wie das letzte vorgeschlagene, steht es ebenfalls dabei.
 
 ### Live am Beamer zeigen
 

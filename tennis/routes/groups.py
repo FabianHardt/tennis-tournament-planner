@@ -171,8 +171,12 @@ def auslosen():
         flash(hindernis, "error")
         return redirect(url_for("groups.groups"))
     if request.method == "GET":
+        empfehlung = gruppenauslosung.empfehlung(teams, len(gruppen))
+        uebernommen = request.args.get("setzliste") == "lk"
         return render_template("gruppen_auslosen.html", teams=teams, gruppen=gruppen,
-                               gesetzt=gruppenauslosung.setzliste(teams, len(gruppen)),
+                               empfehlung=empfehlung, uebernommen=uebernommen,
+                               gesetzt=[t for t, _lk, _ohne in empfehlung.plaetze] if uebernommen
+                               else gruppenauslosung.setzliste(teams, len(gruppen)),
                                vereine_trennen=request.args.get("vereine") != "0")
 
     vereine_trennen = "vereine_trennen" in request.form
