@@ -122,7 +122,7 @@ def test_admins_sehen_wenige_direkte_eintraege_und_drei_gruppen(app, auth_client
     direkt, gruppen = _gliederung(auth_client)
     assert direkt == ["Start", "Spielplan", "Endrunde", "Plätze"]
     assert gruppen == {
-        "Teilnehmer": ["Anmeldungen", "Spieler", "Teams", "Gruppen", "Verfügbarkeiten"],
+        "Teilnehmer": ["Anmeldungen", "Spieler", "Teams", "Vereine", "Gruppen", "Verfügbarkeiten"],
         "Verwaltung": ["Kategorien", "Konfiguration", "Turniere", "Konten", "Spiele verschieben", "Änderungen", "Durchsage", "Export", "Anzeigetafel"],
         "admin": ["Mein Spielplan", "Handbuch"],
     }

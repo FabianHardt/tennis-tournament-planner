@@ -13,6 +13,7 @@ import pytest
 AUTHENTICATED_PAGES = [
     "/players",
     "/teams",
+    "/vereine",
     "/groups",
     "/schedule",
     "/swiss",

@@ -215,6 +215,7 @@ def create_app(test_config=None):
     from tennis.routes.platzvergabe import platzvergabe_bp
     from tennis.routes.verschieben import verschieben_bp
     from tennis.routes.aenderungen import aenderungen_bp
+    from tennis.routes.vereine import vereine_bp
 
     app.register_blueprint(anmeldungen_bp)
     app.register_blueprint(players_bp)
@@ -238,6 +239,7 @@ def create_app(test_config=None):
     app.register_blueprint(platzvergabe_bp)
     app.register_blueprint(verschieben_bp)
     app.register_blueprint(aenderungen_bp)
+    app.register_blueprint(vereine_bp)
 
     app.before_request(zugriff.sperre_ohne_angabe)
     app.before_request(turniere.waehle_ansicht)

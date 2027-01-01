@@ -1,0 +1,56 @@
+{% extends "layout.html" %}
+{% set kategorie_leiste = false %}
+{% block title %}Vereine{% endblock %}
+{% block buehne %}
+<h1>Vereine</h1>
+<p class="buehne-unter">Neue Vereine prüfen und doppelte zusammenführen</p>
+{% endblock %}
+
+{% macro mitglieder(v) %}
+{% set dabei = spieler.get(v.id, []) %}
+{%- if not dabei %}Kein Spieler{% else %}{{ dabei|length }} Spieler: {{ dabei[:4]|map(attribute='name')|join(', ') }}{% if dabei|length > 4 %} und weitere{% endif %}{% endif -%}
+{% endmacro %}
+
+{% block content %}
+{% if offen %}
+<p>Diese Vereine hat jemand selbst eingetippt. Bei der Anmeldung im Internet werden sie erst vorgeschlagen, wenn sie geprüft sind.</p>
+{% else %}
+<p>Alle Vereine sind geprüft.</p>
+{% endif %}
+{% for v, aehnlich in offen %}
+<div class="kasten duplikat verein" id="verein-{{ v.id }}">
+  <h2 class="section-title">{{ v.name }}</h2>
+  <p>{{ mitglieder(v) }}</p>
+  {% if aehnlich %}<p>Vielleicht gemeint: <strong>{{ aehnlich.name }}</strong>{% if aehnlich.ort %} ({{ aehnlich.ort }}){% endif %}</p>{% endif %}
+  <div class="aktionen">
+    <a href="{{ url_for('vereine.zusammenfuehren', nummer=v.id, mit=aehnlich.id if aehnlich) }}" role="button"{% if not aehnlich %} class="secondary"{% endif %}>Zusammenführen …</a>
+    <form method="post" action="{{ url_for('vereine.geprueft', nummer=v.id) }}" class="schlicht">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit"{% if aehnlich %} class="secondary"{% endif %}>Stimmt so</button>
+    </form>
+    <a href="{{ url_for('vereine.bearbeiten', nummer=v.id) }}" role="button" class="secondary">Ändern</a>
+    {% if not spieler.get(v.id) %}{% include '_verein_loeschen.html' %}{% endif %}
+  </div>
+</div>
+{% endfor %}
+
+<details class="section-box">
+  <summary class="section-title">Geprüfte Vereine ({{ geprueft|length }})</summary>
+  <table class="karten-tabelle">
+    <thead><tr><th>Verein</th><th>Ort</th><th>Verband</th><th>Nummer</th><th>Spieler</th><th>Aktion</th></tr></thead>
+    <tbody>
+      {% for v in geprueft %}
+      <tr>
+        <td data-label="Verein">{{ v.name }}</td>
+        <td data-label="Ort">{{ v.ort or '–' }}</td>
+        <td data-label="Verband">{{ v.verband or '–' }}</td>
+        <td data-label="Nummer">{{ v.nummer or '–' }}</td>
+        <td data-label="Spieler">{{ spieler.get(v.id, [])|length }}</td>
+        <td data-label=""><a href="{{ url_for('vereine.bearbeiten', nummer=v.id) }}" class="ziel" aria-label="{{ v.name }} ändern">Ändern</a></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</details>
+<a href="{{ url_for('players.players') }}" class="ziel">Zur Spielerliste</a>
+{% endblock %}

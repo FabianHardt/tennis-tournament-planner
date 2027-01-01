@@ -288,8 +288,7 @@ def kennzahlen(jetzt=None):
                                  f"{anzahl} Spiele"))
 
     spieler = _spieler_in_teams()
-    vereine = {(p.club_name or "").strip().lower() for p in spieler}
-    vereine.discard("")
+    vereine = {p.verein_id for p in spieler if p.verein_id}
     if vereine:
         karten.append(_karte("vereine", "Vereine", len(vereine),
                              "aus der ganzen Region"))

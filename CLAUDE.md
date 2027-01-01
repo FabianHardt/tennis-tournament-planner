@@ -118,6 +118,7 @@ Pfade in diesem Abschnitt gelten ab `tennis/`, Importe immer absolut (`from tenn
 - `auth` — login/logout, player self-registration with age validation
 - `anmeldungen` — telefonische Anmeldungen aufnehmen, ändern, abmelden (Logik in `anmeldungen.py`)
 - `players` — CRUD for players; manages `Participation` records (player ↔ division links)
+- `vereine` — Vereine prüfen, ändern, zusammenführen und löschen (Logik in `vereine.py`)
 - `teams` — create/delete teams (2–3 players), auto-draw (random pairing), reset
 - `groups` — assign teams to groups/pools within a division
 - `schedule` — round-robin schedule generation, time/court assignment, fee tracking
@@ -141,6 +142,8 @@ Pfade in diesem Abschnitt gelten ab `tennis/`, Importe immer absolut (`from tenn
 **Löschfrist**: Zwei Jahre nach `Player.zuletzt_dabei` erinnert ein Hinweis im Layout Admins ans Löschen; mit `Player.loeschwunsch` schon nach dem Turnier; `datenpflege.py` löscht erst nach Bestätigung unter `/turniere/loeschfrist`, nie von selbst. In Ergebnissen bleibt nur der Nachname, auch im Teamnamen. Bereinigte Spieler haben einen leeren Vornamen (`player.nur_nachname`). Neue Felder mit persönlichen Daten dort mit löschen; Frist und Text in `datenschutz.html` müssen zusammenpassen.
 
 **Doppelte Spieler**: `duplikate.py` findet und führt zusammen, nur nach Bestätigung. Verweise auf `players.id` ziehen über die Metadaten von selbst mit. Darf es eine Zeile je Spieler nur einmal geben (Unique-Bedingung), gehört sie in `_loese_ueberschneidungen()`. Als verschieden markierte Paare stehen in der Einstellung `verschiedene_spieler`.
+
+**Vereine**: Spieler verweisen mit `verein_id` auf `Verein`. `player.club_name` liest den Namen; wird er gesetzt, sucht oder legt `Verein.mit_namen()` den Verein an, ohne Treffer ungeprüft. Eingabefelder bekommen `data-verein` und binden `_vereinssuche.html` ein; öffentliche Seiten schlagen nur geprüfte vor (`vereine.vorschlaege()`). Der Startbestand steht in der Migration `d1a6c94b7e20`.
 
 **Änderungsprotokoll**: `protokoll.py` schreibt in der Session mit, was sich in einer Anfrage an Ergebnissen, Terminen, Paarungen und Aufstellungen ändert; Routen rufen nichts auf. Alles aus einer Anfrage ist ein Vorgang. `Modell.query.delete()` wird erfasst, `Modell.query.update()` und `Modell.__table__` nicht: Protokollierte Felder deshalb am Objekt setzen. Neue Felder an Spielen in `GRUPPEN` eintragen (ein Test prüft das). Es speichert nur Nummern, nie Namen; `anzeige/aenderungen.py` setzt sie ein, `planung/ruecknahme.py` prüft und nimmt zurück. Mit dem Archivieren wird es gelöscht.
 
