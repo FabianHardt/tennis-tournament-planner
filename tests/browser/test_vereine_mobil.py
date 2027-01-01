@@ -16,6 +16,7 @@ def _daten(app):
     with app.app_context():
         db.session.add(Verein(name="TC Grün-Weiss Musterdorf", schluessel="tc grün-weiss musterdorf",
                               ort="Musterdorf", verband="TVM", nummer="1", geprueft=True))
+        db.session.add(Verein(name="TC Vertippt", schluessel="tc vertippt"))
         db.session.add_all([Player(first_name="Eva", last_name="Neu", club_name="TC GW Musterdorf"),
                             Player(first_name="Uwe", last_name="Fern", club_name="SV Woanders")])
         db.session.commit()
@@ -47,3 +48,12 @@ def test_pruefen_aendern_zusammenfuehren(page, breite):
         page.locator("[name=geprueft]").check()
         page.get_by_role("button", name="Speichern").click()
         expect(page.locator(".alert")).to_contain_text("„SV Woanders“ gespeichert")
+
+        leer = page.locator(".kasten", has_text="TC Vertippt")
+        page.once("dialog", lambda d: d.dismiss())
+        leer.get_by_role("button", name="Löschen").click()
+        expect(leer).to_have_count(1)
+        page.once("dialog", lambda d: d.accept())
+        leer.get_by_role("button", name="Löschen").click()
+        expect(page.locator(".alert")).to_contain_text("„TC Vertippt“ gelöscht")
+        expect(leer).to_have_count(0)

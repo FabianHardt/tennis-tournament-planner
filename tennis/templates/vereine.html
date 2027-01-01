@@ -29,6 +29,7 @@
       <button type="submit"{% if aehnlich %} class="secondary"{% endif %}>Stimmt so</button>
     </form>
     <a href="{{ url_for('vereine.bearbeiten', nummer=v.id) }}" role="button" class="secondary">Ändern</a>
+    {% if not spieler.get(v.id) %}{% include '_verein_loeschen.html' %}{% endif %}
   </div>
 </div>
 {% endfor %}

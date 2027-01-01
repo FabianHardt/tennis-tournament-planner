@@ -24,4 +24,9 @@
   <p>Der neue Name gilt für alle Spieler dieses Vereins, auch in früheren Turnieren.</p>
 </div>
 <a href="{{ url_for('vereine.zusammenfuehren', nummer=verein.id) }}" class="ziel">Mit einem anderen Verein zusammenführen …</a>
+{% if spieler %}
+<p>Löschen geht erst, wenn kein Spieler mehr dazugehört. Zurzeit {{ 'ist' if spieler|length == 1 else 'sind' }} es {{ spieler|length }}, auch aus früheren Turnieren.</p>
+{% else %}
+{% with v = verein %}{% include '_verein_loeschen.html' %}{% endwith %}
+{% endif %}
 {% endblock %}

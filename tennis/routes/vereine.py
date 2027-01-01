@@ -48,11 +48,13 @@ def bearbeiten(nummer):
             vereine.aendere(verein, request.form, request.form.get("geprueft") == "1")
         except vereine.Abgelehnt as grund:
             flash(str(grund), "error")
-            return render_template("verein.html", verein=verein, eingabe=request.form, laengen=vereine.LAENGEN)
+            return render_template("verein.html", verein=verein, eingabe=request.form, laengen=vereine.LAENGEN,
+                                   spieler=vereine.spieler_je_verein()[nummer])
         db.session.commit()
         flash(f"„{verein.name}“ gespeichert.", "success")
         return redirect(url_for("vereine.liste"))
-    return render_template("verein.html", verein=verein, laengen=vereine.LAENGEN, eingabe={
+    return render_template("verein.html", verein=verein, laengen=vereine.LAENGEN,
+                           spieler=vereine.spieler_je_verein()[nummer], eingabe={
         "name": verein.name, "ort": verein.ort, "verband": verein.verband, "nummer": verein.nummer,
         "geprueft": "1" if verein.geprueft else ""})
 
@@ -66,6 +68,23 @@ def geprueft(nummer):
     verein.geprueft = True
     db.session.commit()
     flash(f"„{verein.name}“ ist geprüft und wird jetzt bei der Anmeldung vorgeschlagen.", "success")
+    return redirect(url_for("vereine.liste"))
+
+
+@vereine_bp.route("/<int:nummer>/loeschen", methods=["POST"])
+@braucht("teilnehmer", MELDUNG, "main.index")
+def loeschen(nummer):
+    verein = _verein(nummer)
+    if verein is None:
+        return _nicht_mehr_da()
+    name = verein.name
+    try:
+        vereine.loesche(verein)
+    except vereine.Abgelehnt as grund:
+        flash(str(grund), "error")
+        return redirect(url_for("vereine.bearbeiten", nummer=nummer))
+    db.session.commit()
+    flash(f"„{name}“ gelöscht.", "success")
     return redirect(url_for("vereine.liste"))
 
 

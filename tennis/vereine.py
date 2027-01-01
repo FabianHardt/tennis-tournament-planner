@@ -73,6 +73,12 @@ def aendere(verein, angaben, geprueft):
     verein.ort, verein.verband, verein.nummer = (werte[f] or None for f in ("ort", "verband", "nummer"))
 
 
+def loesche(verein):
+    if Player.query.filter_by(verein_id=verein.id).first():
+        raise Abgelehnt(f"Zu „{verein.name}“ gehören noch Spieler. Bitte mit dem richtigen Verein zusammenführen.")
+    db.session.delete(verein)
+
+
 def fuehre_zusammen(geht, bleibt):
     """Alle Spieler von `geht` wechseln zu `bleibt`, `geht` wird gelöscht."""
     p, v = Player.__table__, Verein.__table__

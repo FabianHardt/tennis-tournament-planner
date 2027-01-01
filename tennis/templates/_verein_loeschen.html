@@ -1,0 +1,4 @@
+<form method="post" action="{{ url_for('vereine.loeschen', nummer=v.id) }}" class="schlicht" onsubmit='return confirm({{ ('Verein ' ~ v.name ~ ' wirklich löschen?')|tojson }});'>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <button type="submit" class="danger">Löschen</button>
+</form>

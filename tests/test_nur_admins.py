@@ -80,6 +80,7 @@ GET  /vereine
 GET  /vereine/1
 POST /vereine/1
 POST /vereine/1/geprueft
+POST /vereine/1/loeschen
 GET  /vereine/1/zusammenfuehren
 POST /vereine/1/zusammenfuehren
 POST /players/1/participations

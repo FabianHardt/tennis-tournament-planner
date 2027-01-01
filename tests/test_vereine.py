@@ -124,6 +124,19 @@ def test_vereine_zusammenfuehren_haengt_spieler_um(auth_client):
     assert auth_client.get(f"/vereine/{alt}", follow_redirects=True).get_data(as_text=True).count("gibt es nicht mehr") == 1
 
 
+def test_loeschen_nur_ohne_spieler(auth_client):
+    leer, benutzt = _verein("TC Leer", geprueft=False).id, _verein("TC Voll", geprueft=False).id
+    db.session.add(Player(first_name="Eva", last_name="Neu", club_name="TC Voll"))
+    db.session.commit()
+    html = auth_client.get("/vereine").get_data(as_text=True)
+    assert f"/vereine/{leer}/loeschen" in html and f"/vereine/{benutzt}/loeschen" not in html
+    assert f"/vereine/{benutzt}/loeschen" not in auth_client.get(f"/vereine/{benutzt}").get_data(as_text=True)
+    assert "gehören noch Spieler" in auth_client.post(
+        f"/vereine/{benutzt}/loeschen", follow_redirects=True).get_data(as_text=True)
+    auth_client.post(f"/vereine/{leer}/loeschen")
+    assert [v.name for v in Verein.query] == ["TC Voll"] and Player.query.one().club_name == "TC Voll"
+
+
 def test_migration_uebernimmt_schreibweisen_und_laesst_sich_zuruecknehmen(tmp_path):
     app = create_app({**TEST_CONFIG, "SQLALCHEMY_DATABASE_URI": f"sqlite:///{tmp_path}/alt.db"})
     with app.app_context():

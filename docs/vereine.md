@@ -17,9 +17,11 @@ Zu jedem neuen Verein siehst du, wer ihn eingetragen hat. Ähnelt er einem bekan
   Spieler wechseln dorthin. Das gilt auch für frühere Turniere und lässt sich **nicht rückgängig machen**.
 - **Stimmt so**, wenn es den Verein wirklich gibt. Ab dann wird er auch bei der Anmeldung im Internet vorgeschlagen.
 - **Ändern**, um den Namen zu berichtigen oder Ort, Verband und Vereinsnummer einzutragen.
+- **Löschen** erscheint nur, wenn kein Spieler zum Verein gehört, auch keiner aus früheren Turnieren.
 
 Die App führt nie von selbst zusammen. Ungeprüfte Vereine stören nicht, du kannst sie auch nach dem Turnier prüfen.
 
 ## Bekannte Vereine ändern
 
 Klappe **Geprüfte Vereine** auf und wähle **Ändern**. Ein neuer Name gilt sofort für alle Spieler des Vereins.
+Auch **Löschen** findest du dort, solange kein Spieler dazugehört.
