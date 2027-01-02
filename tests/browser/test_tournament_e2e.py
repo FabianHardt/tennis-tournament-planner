@@ -41,7 +41,7 @@ def test_create_player_and_manual_pairing(page: Page, live_server):
     # Als Admin auf einer Nicht-Einzel-Kategorie steht der Teamname im
     # Inline-Umbenennen-Feld (<input value=…>), nicht als Textknoten – daher
     # den Input-Wert prüfen statt get_by_text().
-    expect(page.locator("table input[name='team_name']").first).to_have_value("Team GOAT")
+    expect(page.locator("table .team-name").first).to_have_text("Team GOAT")
     assert pages.team_count(page) == 1
 
 

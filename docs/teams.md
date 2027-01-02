@@ -47,8 +47,8 @@ Reichen die Personen für kein Team, bleiben die vorhandenen Teams und Gruppen s
 
 ## Team umbenennen
 
-In der Team-Tabelle steht der Name als editierbares Feld. Name überschreiben und auf
-**Speichern** daneben klicken.
+In der Team-Tabelle unter dem Namen auf **Umbenennen** klicken, den Namen überschreiben und auf
+**Speichern** klicken.
 
 ## Aufstellung ändern (Spieler austauschen / Team erweitern)
 

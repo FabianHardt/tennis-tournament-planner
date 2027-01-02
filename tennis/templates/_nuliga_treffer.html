@@ -1,0 +1,16 @@
+{% if not treffer %}
+<p><strong>„{{ p.name }}“ nicht gefunden.</strong> Viele Hobbyspieler haben keine LK, andere spielen in einem anderen Verband. nuLiga findet nur den genau gleich geschriebenen Namen.</p>
+{% else %}
+<p><strong>{% if treffer|length > 1 %}{{ treffer|length }} Treffer. Bitte den richtigen übernehmen.{% elif treffer[0].abweichungen %}Gefunden, aber nicht alles stimmt überein.{% else %}Stimmt überein.{% endif %}</strong></p>
+{% for eintrag in treffer %}
+{% set t = eintrag.t %}
+<div class="nuliga-treffer">
+  <p>{{ [t.name, 'Jahrgang ' ~ t.jahrgang if t.jahrgang, t.verein, 'LK ' ~ t.lk_text if t.lk_text else 'ohne LK', 'ID-Nummer ' ~ t.nuliga_id if t.nuliga_id]|select|join(', ') }}</p>
+  {% if eintrag.abweichungen %}<ul>{% for satz in eintrag.abweichungen %}<li>{{ satz }}</li>{% endfor %}</ul>{% endif %}
+  {% if eintrag.verein %}
+  <label class="an-haken"><input type="checkbox" data-nuliga-verein="{{ eintrag.verein }}"{% if not p.club_name %} checked{% endif %}> Verein {{ eintrag.verein }} übernehmen</label>
+  {% endif %}
+  <button type="button" class="secondary" data-nuliga-eintragen data-lk="{{ t.lk_text }}" data-nummer="{{ t.nuliga_id }}">Übernehmen</button>
+</div>
+{% endfor %}
+{% endif %}

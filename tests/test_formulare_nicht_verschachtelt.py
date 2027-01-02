@@ -19,7 +19,7 @@ SEITEN = ["/", "/players", "/teams", "/groups", "/divisions", "/availability", "
 @pytest.fixture()
 def spiele(tournament):
     division_id, teams = tournament["division_id"], tournament["teams"]
-    for modus in ("swiss_enabled", "freizeit_enabled", "ruhmeshalle_enabled"):
+    for modus in ("swiss_enabled", "freizeit_enabled", "ruhmeshalle_enabled", "nuliga_enabled"):
         setze_einstellung(modus, "true")
     p = [s.id for s in Player.query.limit(4)]
     paar = {"division_id": division_id, "team1_id": teams["A1"], "team2_id": teams["A2"],

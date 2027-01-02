@@ -1,7 +1,12 @@
 {% extends "layout.html" %}
 {% macro daten_zellen(p) %}
 <td{% if not p.gender %} class="nur-desktop"{% endif %}>{{ p.gender or '-' }}</td>
-{% for wert in (p.club_name, p.lk_text, p.mobile_phone, p.get_age(jahr)) %}
+<td{% if not p.club_name %} class="nur-desktop"{% endif %}>{{ p.club_name or '-' }}</td>
+<td data-lk-zelle{% if p.id in ungeprueft %} data-ungeprueft{% endif %}{% if not (p.lk_text or p.lk_geprueft_am) %} class="nur-desktop"{% endif %}>{{ p.lk_text or '-' }}
+  {% if p.lk_geprueft_am %}<span class="merker ruhig" title="Bei nuLiga geprüft am {{ p.lk_geprueft_am.strftime('%d.%m.%Y') }}">geprüft</span>{% endif %}
+  <div data-nuliga-zeile></div>
+</td>
+{% for wert in (p.mobile_phone, p.get_age(jahr)) %}
 <td{% if not wert %} class="nur-desktop"{% endif %}>{{ wert or '-' }}</td>
 {% endfor %}
 {% endmacro %}
@@ -35,7 +40,7 @@ openEditPlayer({{ p.id }}, {{ p.name|tojson }}, {{ (p.club_name or '')|tojson }}
 <td>
   {% if darf("teilnehmer") %}
   <div class="btn-group">
-    <button type="button" class="secondary" onclick='{{ bearbeiten_aufruf(p) }}'>Ändern</button>
+    <button type="button" class="secondary" data-aendern onclick='{{ bearbeiten_aufruf(p) }}'>Ändern</button>
     <button type="button" class="secondary" onclick='openManageParticipations({{ p.id }}, {{ p.name|tojson }})'>Kategorien</button>
     {{ loeschen_form(p) }}
   </div>
@@ -99,6 +104,14 @@ openEditPlayer({{ p.id }}, {{ p.name|tojson }}, {{ (p.club_name or '')|tojson }}
   <p><a href="{{ url_for('players.duplikate_liste') }}" class="ziel">Doppelte Spieler prüfen</a>
     <a href="{{ url_for('vereine.liste') }}" class="ziel">Vereine prüfen</a></p>
 </div>
+
+{% if nuliga_an() %}
+<div class="aktionen">
+  <span id="nuligaOffen">{{ ungeprueft|length }} Spieler sind noch nicht geprüft.</span>
+  <button type="button" class="secondary" id="nuligaAlle">Alle bei nuLiga nachschlagen</button>
+  <span id="nuligaStand" role="status"></span>
+</div>
+{% endif %}
 {% else %}
 <div class="alert alert-info">
   Nur die Turnierleitung kann Spieler anlegen/löschen.
@@ -159,7 +172,7 @@ openEditPlayer({{ p.id }}, {{ p.name|tojson }}, {{ (p.club_name or '')|tojson }}
             </select>
             <button type="submit">Zuordnen</button>
           </form>
-          <button type="button" class="secondary" onclick='{{ bearbeiten_aufruf(p) }}'>Ändern</button>
+          <button type="button" class="secondary" data-aendern onclick='{{ bearbeiten_aufruf(p) }}'>Ändern</button>
           {{ loeschen_form(p) }}
           </div>
           {% endif %}
@@ -219,7 +232,7 @@ openEditPlayer({{ p.id }}, {{ p.name|tojson }}, {{ (p.club_name or '')|tojson }}
         <td>
           <div class="btn-group">
             {% if not p.nur_nachname %}
-            <button type="button" class="secondary" onclick='{{ bearbeiten_aufruf(p) }}'>Ändern</button>
+            <button type="button" class="secondary" data-aendern onclick='{{ bearbeiten_aufruf(p) }}'>Ändern</button>
             <button type="button" class="secondary" onclick='openManageParticipations({{ p.id }}, {{ p.name|tojson }})'>Kategorien</button>
             {% endif %}
             {% if p.id in entfernbar %}
@@ -330,8 +343,14 @@ openEditPlayer({{ p.id }}, {{ p.name|tojson }}, {{ (p.club_name or '')|tojson }}
         <label for="editPlayerNuligaId">ID-Nummer bei nuLiga</label>
         <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="20" title="Nur Ziffern" name="nuliga_id" id="editPlayerNuligaId" />
       </div>
+      {% if nuliga_an() %}
+      <button type="button" class="secondary" id="nuligaSuchen">Bei nuLiga nachschlagen</button>
+      <div id="nuligaErgebnis" role="status"></div>
+      <p><span id="editPlayerLkStand"></span></p>
+      {% else %}
       <p><a href="https://tvm.liga.nu/cgi-bin/WebObjects/nuLigaTENDE.woa/wa/rankingListLKSearch?federation=TVM&amp;region=DE.WE.TVM" class="ziel" target="_blank" rel="noopener noreferrer">LK und Verein bei nuLiga nachsehen</a><br>
         <span id="editPlayerLkStand"></span></p>
+      {% endif %}
       <label class="an-haken"><input type="checkbox" name="lk_geprueft" value="1" id="editPlayerLkGeprueft"> Heute bei nuLiga geprüft</label>
       <input type="hidden" name="loeschwunsch_gefragt" value="1">
       <label class="an-haken"><input type="checkbox" name="loeschwunsch" value="1" id="editPlayerLoeschwunsch"> Daten nach dem Turnier löschen</label>
@@ -412,6 +431,8 @@ function openEditPlayer(pid, name, club, phone, birthYear, gender, loeschwunsch,
   document.getElementById('editPlayerLkGeprueft').checked = false;
   document.getElementById('editPlayerLkStand').textContent = geprueftAm ? `Zuletzt geprüft am ${geprueftAm}` : 'Noch nicht geprüft';
   form.action = `/players/edit/${pid}`;
+  dialog.dataset.pid = pid;
+  dialog.dispatchEvent(new Event('spieler'));
   dialog.showModal();
   input.focus();
 }
@@ -489,4 +510,5 @@ if (bulkForm) {
 </script>
 
 {% include '_vereinssuche.html' %}
+{% if darf("teilnehmer") and nuliga_an() %}<script src="{{ url_for('static', filename='nuliga.js') }}" defer></script>{% endif %}
 {% endblock %}

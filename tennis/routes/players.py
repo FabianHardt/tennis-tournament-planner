@@ -189,8 +189,11 @@ def players():
             )
             grouped_data.append({'type': 'player', 'player': player, 'needs_team': needs_team})
 
+    dabei = turniere.im_aktuellen_turnier()
     return render_template(
         "players.html",
+        ungeprueft={p.id for p in all_players
+                    if p.id in dabei and p.first_name and p.last_name and not p.lk_geprueft_am},
         grouped_data=grouped_data,
         pool_players=pool_players,
         fruehere_spieler=[p for p in all_players if p.id in frueher and p.last_name != datenpflege.ENTFERNT],

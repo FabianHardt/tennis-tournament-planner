@@ -77,6 +77,32 @@ Die Leistungsklasse (LK) sieht nur die Turnierleitung. Sie steht in der Spielerl
   Verband. Das Feld bleibt dann leer, den Haken kannst du trotzdem setzen.
 - **Später geändert:** Ändern sich LK, ID-Nummer oder Verein ohne neuen Haken, gilt der Spieler wieder als nicht geprüft.
 
+### Automatisch nachschlagen
+
+Ist in der [Konfiguration](konfiguration.md) **LK und Verein bei nuLiga nachschlagen** eingeschaltet, sucht die App selbst.
+
+**Einen Spieler:**
+
+1. In der Zeile des Spielers auf **Ändern** klicken, dann auf **Bei nuLiga nachschlagen**.
+2. Die App zeigt die Treffer und nennt darunter, was nicht zu den gespeicherten Angaben passt.
+3. **Übernehmen** trägt LK und ID-Nummer ein und setzt den Haken **Heute bei nuLiga geprüft**. Den Verein trägt die App
+   nur ein, wenn sein Haken gesetzt ist.
+4. **Speichern** klicken. Vorher ist nichts gespeichert.
+
+**Alle nacheinander:** **Alle bei nuLiga nachschlagen** über den Listen sucht alle, die noch nicht geprüft sind. Das dauert
+etwa drei Sekunden je Spieler. Das Ergebnis steht beim Spieler in der Spalte **LK**:
+
+- **Gefunden:** Es gibt genau einen Treffer und alles passt. **Übernehmen** speichert LK und ID-Nummer sofort.
+- **Treffer ansehen:** Es gibt mehrere Treffer oder etwas weicht ab. Der Button öffnet „Spieler ändern“ mit den Treffern.
+- **Nicht gefunden:** nuLiga findet nur genau gleich geschriebene Namen. Stimmt die Schreibweise, hat der Spieler
+  vermutlich keine LK. **Als geprüft merken** hält das fest.
+
+Lass die Seite offen, bis du fertig bist. Nach dem Neuladen sind Treffer weg, die du noch nicht übernommen hast.
+
+- **Mehrere Treffer:** Vergleiche Jahrgang und Verein und übernimm den richtigen. Die App entscheidet das nie selbst.
+  Ist die ID-Nummer schon gespeichert, zeigt sie nur diesen Treffer.
+- **nuLiga antwortet nicht:** Versuch es später noch einmal. Ein neuer Klick macht dort weiter, wo die App abgebrochen hat.
+
 ## Doppelte Spieler zusammenführen
 
 Steht jemand vermutlich zweimal in der Spielerliste, zum Beispiel nach zwei Selbstanmeldungen, sieht die Turnierleitung

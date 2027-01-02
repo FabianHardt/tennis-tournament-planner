@@ -81,6 +81,8 @@ GET  /players/duplikate
 GET  /players/zusammenfuehren/1/2
 POST /players/zusammenfuehren/1/2
 POST /players/verschieden/1/2
+POST /nuliga/1
+POST /nuliga/1/uebernehmen
 GET  /vereine
 GET  /vereine/1
 POST /vereine/1
