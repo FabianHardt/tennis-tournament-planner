@@ -207,19 +207,19 @@ def test_mindestalter_beim_aendern(chef):
     setze_einstellung("minimum_age", "16")
     p = _spieler("Max Muster", alter=40)
     vorher = p.birth_year
-    html = _post(chef, f"/players/edit/{p.id}", name="Udo Frei", birth_year=turnierjahr() - 15)
+    html = _post(chef, f"/players/edit/{p.id}", first_name="Udo", last_name="Frei", birth_year=turnierjahr() - 15)
     assert "mindestens 16 Jahre" in html and (p.name, p.birth_year) == ("Max Muster", vorher)
-    _post(chef, f"/players/edit/{p.id}", name="Udo Frei", birth_year=turnierjahr() - 16)
+    _post(chef, f"/players/edit/{p.id}", first_name="Udo", last_name="Frei", birth_year=turnierjahr() - 16)
     assert (p.name, p.get_age()) == ("Udo Frei", 16)
 
 
 @pytest.mark.parametrize("name, jahr, meldung", [
-    ("", "1980", "Name darf nicht leer sein"),
-    ("   ", "1980", "Bitte geben Sie einen Namen ein"),
-    ("Udo Frei", "80", "Ungültiges Geburtsjahr"),
-    ("Udo Frei", "1899", "Ungültiges Geburtsjahr"),
-    ("Udo Frei", "3000", "Ungültiges Geburtsjahr"),
-    ("Udo Frei", "achtzig", "Ungültiges Geburtsjahr"),
+    ("", "1980", "Bitte einen Vornamen angeben"),
+    ("   ", "1980", "Bitte einen Vornamen angeben"),
+    ("Udo", "80", "Ungültiges Geburtsjahr"),
+    ("Udo", "1899", "Ungültiges Geburtsjahr"),
+    ("Udo", "3000", "Ungültiges Geburtsjahr"),
+    ("Udo", "achtzig", "Ungültiges Geburtsjahr"),
 ])
 def test_ungueltige_eingaben_aendern_nichts(chef, name, jahr, meldung):
     p = _spieler("Max Muster", alter=40)
@@ -229,7 +229,7 @@ def test_ungueltige_eingaben_aendern_nichts(chef, name, jahr, meldung):
     def _stand():
         return p.name, p.birth_year, p.club_name, p.mobile_phone, p.gender
     vorher = _stand()
-    html = _post(chef, f"/players/edit/{p.id}", name=name, birth_year=jahr, club_name="TC Neu",
+    html = _post(chef, f"/players/edit/{p.id}", first_name=name, last_name="Frei", birth_year=jahr, club_name="TC Neu",
                  mobile_phone="0170 2", gender="Frau")
     assert meldung in html and _stand() == vorher
 

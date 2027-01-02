@@ -1,7 +1,7 @@
 """LK und Verein bei nuLiga nachschlagen: Seite lesen, vergleichen, übernehmen. Alle Namen sind erfunden."""
 import io
 import re
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from types import SimpleNamespace
 from urllib.parse import parse_qs
 
@@ -115,13 +115,38 @@ def test_stimmt_ueberein_auch_bei_anderer_schreibweise_des_vereins(chef, antwort
 @pytest.mark.parametrize("bei_uns, satz", [
     ({"birth_year": 1971}, "Anderer Jahrgang, bei uns steht 1971"), ({"birth_year": None}, "fehlt der Jahrgang"),
     ({"club_name": "SV Woanders"}, "Anderer Verein, bei uns steht SV Woanders"), ({"club_name": None}, "fehlt der Verein"),
-    ({"lk": 9.5}, "Andere LK, bei uns steht 9,5"), ({"nuliga_id": "99900009"}, "Andere ID-Nummer, bei uns steht 99900009")])
+    ({"nuliga_id": "99900009"}, "Andere ID-Nummer, bei uns steht 99900009")])
 def test_abweichungen_werden_genannt(chef, antwort, bei_uns, satz):
     antwort.html = seite(MAX)
     p = _max(chef, **bei_uns)
     html, zeile = _suche(chef, p), _suche(chef, p, "zeile")
     assert satz in html and "nicht alles stimmt überein" in html
     assert "data-nuliga-ansehen" in zeile and "data-nuliga-uebernehmen" not in zeile
+
+
+def test_treffer_ohne_jahrgang_passt_nur_mit_bekannter_id_nummer():
+    treffer = nuliga.Treffer("Max Muster", None, "99900001", "", 12.3)
+    p = Player(first_name="Max", last_name="Muster", birth_year=1970)
+    assert nuliga.abweichungen(p, treffer) == ["nuLiga nennt keinen Jahrgang. Bitte prüfen, ob es dieselbe Person ist."]
+    p.nuliga_id = "99900001"
+    assert nuliga.abweichungen(p, treffer) == []
+
+
+@pytest.mark.parametrize("bei_uns, meldung", [
+    ({}, "LK 12,3 übernommen"), ({"lk": 12.3}, "LK 12,3 übernommen"),
+    ({"lk": 13.1}, "LK 12,3 übernommen, bisher 13,1"), ({"lk": 13.1, "nuliga_id": "99900001"}, "LK 12,3 übernommen, bisher 13,1")])
+def test_andere_lk_wird_sofort_uebernommen(chef, antwort, bei_uns, meldung):
+    antwort.html = seite(MAX)
+    assert f'data-nuliga-sofort="{meldung}"' in _suche(chef, _max(chef, **bei_uns), "zeile")
+
+
+@pytest.mark.parametrize("bei_uns, lk, andere", [
+    ({"lk": 13.1, "birth_year": 1971}, "12,3", ()), ({"lk": 13.1, "club_name": "SV Woanders"}, "12,3", ()),
+    ({"lk": 13.1}, "-", ()), ({"lk": 13.1}, "12,3", (("Muster", "Max", 1970, "99900002", MAX[4], "20,1"),))])
+def test_nichts_wird_sofort_uebernommen_wenn_etwas_unklar_ist(chef, antwort, bei_uns, lk, andere):
+    antwort.html = seite(MAX[:5] + (lk,), *andere)
+    zeile = _suche(chef, _max(chef, **bei_uns), "zeile")
+    assert "data-nuliga-sofort" not in zeile and "data-nuliga-ansehen" in zeile
 
 
 def test_mehrere_treffer_waehlt_ein_mensch_ausser_die_id_ist_bekannt(chef, antwort):
@@ -195,14 +220,18 @@ def test_kaputte_angaben_werden_abgelehnt(chef, kaputt):
 # --- Seite und Schalter ------------------------------------------------------------------------
 
 def test_spielerliste_kennzeichnet_gepruefte_und_zaehlt_nur_teilnehmer(chef):
-    offen, fertig = _max(chef), _max(chef, first_name="Eva", lk_geprueft_am=date(2026, 5, 1))
+    neulich, frueher = date.today() - timedelta(days=30), date.today() - timedelta(days=200)
+    offen, fertig = _max(chef), _max(chef, first_name="Eva", lk_geprueft_am=neulich)
+    abgelaufen = _max(chef, first_name="Ute", lk=9.5, lk_geprueft_am=frueher)
     db.session.add(Player(first_name="Nicht", last_name="Dabei", zuletzt_dabei=date(2025, 1, 1)))
     db.session.commit()
     html = chef.get("/players").get_data(as_text=True)
     zeilen = {int(pid): zeile for pid, zeile in re.findall(r'<tr data-player-id="(\d+)"(.*?)</tr>', html, re.S)}
     assert "data-ungeprueft" in zeilen[offen.id] and "geprüft am" not in zeilen[offen.id]
-    assert "data-ungeprueft" not in zeilen[fertig.id] and "geprüft am 01.05.2026" in zeilen[fertig.id]
-    assert "17 Spieler sind noch nicht geprüft" in html
+    assert "data-ungeprueft" not in zeilen[fertig.id] and f"geprüft am {neulich:%d.%m.%Y}" in zeilen[fertig.id]
+    assert "data-ungeprueft" in zeilen[abgelaufen.id] and "9,5" in zeilen[abgelaufen.id]
+    assert "Prüfung abgelaufen" in zeilen[abgelaufen.id] and "Prüfung abgelaufen" not in zeilen[fertig.id]
+    assert "18 Spieler sind noch nicht geprüft" in html
 
 
 def test_standardmaessig_aus(auth_client, tournament, antwort):

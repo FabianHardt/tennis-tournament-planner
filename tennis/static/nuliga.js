@@ -10,6 +10,7 @@
     const stand = document.getElementById('nuligaStand');
     const gefunden = new Map();
     let laeuft = false;
+    let uebernommen = 0;
 
     const zeilen = pid => [...document.querySelectorAll(`tr[data-player-id="${pid}"]`)];
     const offene = () => [...new Set([...document.querySelectorAll('[data-ungeprueft]')]
@@ -22,7 +23,7 @@
         alle.hidden = anzahl === 0;
     }
 
-    /** Fehlertext, sonst null. Das Ergebnis steht danach in der Liste und in `gefunden`. */
+    /** Fehlertext, sonst null. Passt alles, ist der Treffer gespeichert, sonst steht er in der Liste und in `gefunden`. */
     async function schlageNach(pid) {
         try {
             const antwort = await fetch(`/nuliga/${pid}`, {
@@ -35,10 +36,31 @@
                 zeile.querySelector('[data-lk-zelle]').classList.remove('nur-desktop');
                 zeile.querySelector('[data-nuliga-zeile]').innerHTML = ergebnis.zeile;
             }
-            return null;
+            const sofort = zeilen(pid)[0]?.querySelector('[data-nuliga-sofort]');
+            return sofort ? await uebernimm(sofort, pid) : null;
         } catch {
             return FEHLER;
         }
+    }
+
+    async function uebernimm(form, pid) {
+        const meldung = form.dataset.nuligaSofort;
+        const { lk, nuliga_id: nummer } = Object.fromEntries(new FormData(form));
+        const fehler = await speichere(form, pid);
+        if (fehler) {
+            gefunden.delete(pid);
+            return fehler;
+        }
+        uebernommen++;
+        for (const zeile of zeilen(pid)) zeile.querySelector('[data-nuliga-zeile]').textContent = meldung;
+        // Ein offener Dialog würde sonst beim Speichern die alte LK zurückschreiben.
+        if (dialog.open && dialog.dataset.pid === pid) {
+            formular.elements.lk.value = lk;
+            if (nummer) formular.elements.nuliga_id.value = nummer;
+            document.getElementById('editPlayerLkStand').textContent = 'Heute geprüft';
+            feld.textContent = `${meldung}. Das ist schon gespeichert.`;
+        }
+        return null;
     }
 
     /** Speichert und tauscht nur die Zeilen des Spielers aus, damit die übrigen Treffer stehen bleiben. */
@@ -79,7 +101,7 @@
         suchen.disabled = false;
         if (dialog.dataset.pid !== pid) return;
         if (fehler) feld.textContent = fehler;
-        else feld.innerHTML = gefunden.get(pid);
+        else if (gefunden.has(pid)) feld.innerHTML = gefunden.get(pid);
     });
 
     feld.addEventListener('click', (e) => {
@@ -126,6 +148,7 @@
     alle.addEventListener('click', async () => {
         const liste = offene().filter(pid => !gefunden.has(pid));
         alle.disabled = laeuft = true;
+        uebernommen = 0;
         let fehler = null;
         for (const [nr, pid] of liste.entries()) {
             if (nr) await new Promise(weiter => setTimeout(weiter, PAUSE));
@@ -137,7 +160,7 @@
                 break;
             }
         }
-        if (!fehler) stand.textContent = 'Fertig. Die Treffer stehen bei den Spielern in der Spalte LK.';
+        if (!fehler) stand.textContent = `Fertig. Übernommen: ${uebernommen}. Was du noch prüfen musst, steht in der Spalte LK.`;
         alle.disabled = laeuft = false;
     });
 

@@ -66,7 +66,7 @@ def test_bearbeiten_uebergibt_alle_angaben(auth_client, disziplin, name):
     assert aufrufe
     for aufruf in aufrufe:
         argumente = json.loads("[" + re.fullmatch(r"openEditPlayer\((.*)\)", aufruf)[1] + "]")
-        assert argumente == [p.id, f"Jo {name}", "", "", "", "Frau", False, "12,3", "99900001", "01.05.2026"]
+        assert argumente == [p.id, "Jo", name, "", "", "", "Frau", False, "12,3", "99900001", "01.05.2026"]
 
 
 def test_rueckfragen_vertragen_namen_mit_apostroph(auth_client):

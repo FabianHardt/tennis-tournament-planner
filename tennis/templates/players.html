@@ -3,7 +3,7 @@
 <td{% if not p.gender %} class="nur-desktop"{% endif %}>{{ p.gender or '-' }}</td>
 <td{% if not p.club_name %} class="nur-desktop"{% endif %}>{{ p.club_name or '-' }}</td>
 <td data-lk-zelle{% if p.id in ungeprueft %} data-ungeprueft{% endif %}{% if not (p.lk_text or p.lk_geprueft_am) %} class="nur-desktop"{% endif %}>{{ p.lk_text or '-' }}
-  {% if p.lk_geprueft_am %}<span class="merker ruhig" title="Bei nuLiga geprüft am {{ p.lk_geprueft_am.strftime('%d.%m.%Y') }}">geprüft</span>{% endif %}
+  {% if p.lk_geprueft_am %}<span class="merker ruhig" title="Bei nuLiga geprüft am {{ p.lk_geprueft_am.strftime('%d.%m.%Y') }}">{{ 'geprüft' if p.lk_pruefung_gilt else 'Prüfung abgelaufen' }}</span>{% endif %}
   <div data-nuliga-zeile></div>
 </td>
 {% for wert in (p.mobile_phone, p.get_age(jahr)) %}
@@ -26,7 +26,7 @@
 
 {# tojson maskiert Apostrophe; das umgebende Attribut braucht deshalb einfache Anführungszeichen. #}
 {% macro bearbeiten_aufruf(p) -%}
-openEditPlayer({{ p.id }}, {{ p.name|tojson }}, {{ (p.club_name or '')|tojson }}, {{ (p.mobile_phone or '')|tojson }}, {{ (p.birth_year or '')|string|tojson }}, {{ (p.gender or '')|tojson }}, {{ p.loeschwunsch|tojson }}, {{ p.lk_text|tojson }}, {{ (p.nuliga_id or '')|tojson }}, {{ (p.lk_geprueft_am.strftime('%d.%m.%Y') if p.lk_geprueft_am else '')|tojson }})
+openEditPlayer({{ p.id }}, {{ p.first_name|tojson }}, {{ p.last_name|tojson }}, {{ (p.club_name or '')|tojson }}, {{ (p.mobile_phone or '')|tojson }}, {{ (p.birth_year or '')|string|tojson }}, {{ (p.gender or '')|tojson }}, {{ p.loeschwunsch|tojson }}, {{ p.lk_text|tojson }}, {{ (p.nuliga_id or '')|tojson }}, {{ (p.lk_geprueft_am.strftime('%d.%m.%Y') if p.lk_geprueft_am else '')|tojson }})
 {%- endmacro %}
 
 {% macro loeschen_form(p) %}
@@ -312,8 +312,12 @@ openEditPlayer({{ p.id }}, {{ p.name|tojson }}, {{ (p.club_name or '')|tojson }}
     
     <div class="dialog-content">
       <div class="form-group">
-        <label for="editPlayerName">Spielername</label>
-        <input type="text" name="name" maxlength="241" id="editPlayerName" required />
+        <label for="editPlayerFirstName">Vorname</label>
+        <input type="text" name="first_name" maxlength="120" id="editPlayerFirstName" required />
+      </div>
+      <div class="form-group">
+        <label for="editPlayerLastName">Nachname</label>
+        <input type="text" name="last_name" maxlength="120" id="editPlayerLastName" />
       </div>
       <div class="form-group">
         <label for="editPlayerClub">Verein</label>
@@ -411,16 +415,17 @@ function closeManageParticipations() {
   document.getElementById('participationDialog').close();
 }
 
-function openEditPlayer(pid, name, club, phone, birthYear, gender, loeschwunsch, lk, nuligaId, geprueftAm) {
+function openEditPlayer(pid, firstName, lastName, club, phone, birthYear, gender, loeschwunsch, lk, nuligaId, geprueftAm) {
   const dialog = document.getElementById('editPlayerDialog');
   const form = document.getElementById('editPlayerForm');
-  const input = document.getElementById('editPlayerName');
+  const input = document.getElementById('editPlayerFirstName');
   const clubInput = document.getElementById('editPlayerClub');
   const phoneInput = document.getElementById('editPlayerPhone');
   const birthYearInput = document.getElementById('editPlayerBirthYear');
   const genderInput = document.getElementById('editPlayerGender');
 
-  input.value = name;
+  input.value = firstName;
+  document.getElementById('editPlayerLastName').value = lastName;
   clubInput.value = club || '';
   phoneInput.value = phone || '';
   birthYearInput.value = birthYear || '';

@@ -17,7 +17,7 @@ def _daten(app):
     with app.app_context():
         setze_einstellung("nuliga_enabled", "true")
         d = Division(name="Herren")
-        spieler = [Player(first_name=n, last_name="Muster", birth_year=1970, club_name="TC Dorf") for n in ("Anton", "Bernd")]
+        spieler = [Player(first_name=n, last_name="Muster", birth_year=1970, club_name="TC Dorf", lk=13.1) for n in ("Anton", "Bernd")]
         db.session.add_all([d, *spieler])
         db.session.flush()
         db.session.add_all(Participation(player_id=p.id, division_id=d.id) for p in spieler)
@@ -53,11 +53,13 @@ def test_in_der_spielerliste_nachschlagen_und_uebernehmen(page, monkeypatch, bre
 
         alle = page.get_by_role("button", name="Alle bei nuLiga nachschlagen")
         alle.click()
-        expect(anton).to_contain_text("Gefunden: LK 12,3")
+        expect(anton).to_contain_text("LK 12,3 übernommen, bisher 13,1")
+        expect(anton).to_contain_text("geprüft")
         expect(stand).to_contain_text("Abgebrochen bei 2 von 2. nuLiga antwortet gerade nicht", timeout=10_000)
         alle.click()
         expect(bernd).to_contain_text("2 Treffer ansehen")
-        expect(stand).to_contain_text("Fertig")
+        expect(stand).to_contain_text("Fertig. Übernommen: 0.")
+        expect(offen).to_have_text("1 Spieler ist noch nicht geprüft.")
         assert gesucht == ["Anton", "Bernd", "Bernd"]
         assert maengel() == []
 
@@ -73,16 +75,39 @@ def test_in_der_spielerliste_nachschlagen_und_uebernehmen(page, monkeypatch, bre
         expect(dialog).to_be_hidden()
         for text in ("TC Stadt", "12,3", "geprüft"):
             expect(bernd).to_contain_text(text)
-        expect(offen).to_have_text("1 Spieler ist noch nicht geprüft.")
 
-        expect(anton).to_contain_text("Gefunden: LK 12,3")
-        anton.get_by_role("button", name="LK von Anton Muster übernehmen").click()
+        expect(anton).to_contain_text("LK 12,3 übernommen")
         expect(offen).to_have_text("Alle Spieler sind geprüft.")
         expect(alle).to_be_hidden()
         assert maengel() == []
         anton.get_by_role("button", name="Ändern").click()
         expect(dialog.get_by_label("Leistungsklasse (LK)")).to_have_value("12,3")
+        expect(dialog.get_by_label("Vorname")).to_have_value("Anton")
+        expect(dialog.get_by_label("Nachname")).to_have_value("Muster")
         expect(dialog.locator("#nuligaErgebnis")).to_be_empty()
+
+
+def test_im_dialog_wird_die_neue_lk_sofort_gespeichert(page, monkeypatch):
+    monkeypatch.setattr(nuliga, "suche", lambda vorname, nachname: [
+        nuliga.Treffer(f"{vorname} {nachname}", 1970, "99900001", "TC Dorf", 12.3)])
+    with befuellter_server(_daten) as (url, _):
+        page.goto(url + "/login")
+        page.fill("[name=username]", ADMIN_USER)
+        page.fill("[name=password]", ADMIN_PASS)
+        page.click(".container button[type=submit]:not(#schrift-schalter)")
+        page.goto(url + "/players")
+        anton = page.locator("tr", has_text="Anton Muster")
+        anton.get_by_role("button", name="Ändern").click()
+        dialog = page.locator("#editPlayerDialog")
+        dialog.get_by_label("Handynummer").fill("0170 5550123")
+        dialog.get_by_role("button", name="Bei nuLiga nachschlagen").click()
+        expect(dialog).to_contain_text("LK 12,3 übernommen, bisher 13,1. Das ist schon gespeichert.")
+        expect(dialog.get_by_label("Leistungsklasse (LK)")).to_have_value("12,3")
+        dialog.get_by_role("button", name="Speichern").click()
+        expect(dialog).to_be_hidden()
+        page.goto(url + "/players")
+        for text in ("12,3", "geprüft", "0170 5550123"):
+            expect(anton).to_contain_text(text)
 
 
 def test_fehler_beim_speichern_bleibt_im_dialog(page, monkeypatch):

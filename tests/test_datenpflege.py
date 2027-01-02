@@ -197,11 +197,11 @@ def test_loeschwunsch_im_laufenden_turnier_erst_zwei_wochen_danach(frueher, ende
 def test_loeschwunsch_erinnert_nach_dem_turnier_und_erlischt_mit_dem_loeschen(frueher, auth_client):
     Player.query.update({"zuletzt_dabei": date.today()})
     db.session.commit()
-    daten = {"name": "Bob Alpha2", "loeschwunsch_gefragt": "1"}
+    daten = {"first_name": "Bob", "last_name": "Alpha2", "loeschwunsch_gefragt": "1"}
     auth_client.post(f"/players/edit/{frueher['bob']}", data={**daten, "loeschwunsch": "1"})
     assert "Bob Alpha2 (auf eigenen Wunsch)" in " ".join(
         auth_client.get("/turniere/loeschfrist").get_data(as_text=True).split()).replace(", TC Geheim", "")
-    auth_client.post(f"/players/edit/{frueher['bob']}", data={"name": "Bob Alpha2"})
+    auth_client.post(f"/players/edit/{frueher['bob']}", data={"first_name": "Bob", "last_name": "Alpha2"})
     assert len(datenpflege.abgelaufene()) == 1
     auth_client.post("/turniere/loeschfrist", data={"spieler": [frueher["bob"]]})
     assert _person(frueher["bob"])[0] == "" and not db.session.get(Player, frueher["bob"]).loeschwunsch

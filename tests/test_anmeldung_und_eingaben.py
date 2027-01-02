@@ -133,6 +133,6 @@ def test_ungueltiges_geburtsjahr_wird_gemeldet(auth_client, tournament, jahr):
     assert Player.query.count() == vorher
     spieler = Player.query.first()
     rv = auth_client.post(f"/players/edit/{spieler.id}", follow_redirects=True, data={
-        "name": "Neu Name", "birth_year": jahr})
+        "first_name": "Neu", "last_name": "Name", "birth_year": jahr})
     assert "Ungültiges Geburtsjahr" in rv.get_data(as_text=True)
     assert spieler.name != "Neu Name"

@@ -1,6 +1,6 @@
 """LK, ID-Nummer und Prüfdatum am Spieler: eintragen, prüfen, zusammenführen."""
 import re
-from datetime import date
+from datetime import date, timedelta
 
 import pytest
 
@@ -19,7 +19,7 @@ def _p(**mehr):
 
 
 def _aendere(client, p, **mehr):
-    daten = {"name": p.name, "club_name": p.club_name or "", "lk": p.lk_text, "nuliga_id": p.nuliga_id or "", **mehr}
+    daten = {"first_name": p.first_name, "last_name": p.last_name, "club_name": p.club_name or "", "lk": p.lk_text, "nuliga_id": p.nuliga_id or "", **mehr}
     return client.post(f"/players/edit/{p.id}", data=daten, follow_redirects=True).get_data(as_text=True)
 
 
@@ -53,9 +53,23 @@ def test_pruefung_erlischt_wenn_sich_gepruefte_angaben_aendern(auth_client, aend
     assert p.lk_geprueft_am == (FRUEHER if bleibt else None)
 
 
+@pytest.mark.parametrize("nachname", ["von Muster", "Muster Beispiel", ""])
+def test_nachname_bleibt_beim_aendern_ganz(auth_client, nachname):
+    p = _p(first_name="Eva Maria", last_name=nachname)
+    _aendere(auth_client, p, lk="12,3")
+    db.session.refresh(p)
+    assert (p.first_name, p.last_name, p.lk) == ("Eva Maria", nachname, 12.3)
+
+
+@pytest.mark.parametrize("tage, gilt", [(0, True), (183, True), (184, False), (None, False)])
+def test_pruefung_gilt_ein_halbes_jahr(tage, gilt):
+    am = None if tage is None else date.today() - timedelta(days=tage)
+    assert Player(lk_geprueft_am=am).lk_pruefung_gilt is gilt
+
+
 def test_formular_ohne_lk_laesst_sie_stehen(auth_client):
     p = _p(lk=10.5, nuliga_id="99900001", lk_geprueft_am=FRUEHER)
-    auth_client.post(f"/players/edit/{p.id}", data={"name": p.name, "club_name": "TC Muster"})
+    auth_client.post(f"/players/edit/{p.id}", data={"first_name": "Max", "last_name": "Muster", "club_name": "TC Muster"})
     db.session.refresh(p)
     assert (p.lk, p.nuliga_id, p.lk_geprueft_am) == (10.5, "99900001", FRUEHER)
 

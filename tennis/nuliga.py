@@ -109,7 +109,7 @@ def passende(player, treffer):
 
 
 def abweichungen(player, treffer):
-    """Was nicht mit unseren Angaben übereinstimmt, als Sätze."""
+    """Was nicht mit unseren Angaben übereinstimmt, als Sätze. Eine andere LK zählt nicht, nuLiga ist aktueller."""
     saetze = []
     if player.nuliga_id and player.nuliga_id != treffer.nuliga_id:
         saetze.append(f"Andere ID-Nummer, bei uns steht {player.nuliga_id}.")
@@ -117,11 +117,13 @@ def abweichungen(player, treffer):
         saetze.append("Bei uns fehlt der Jahrgang. Bitte prüfen, ob es dieselbe Person ist.")
     elif treffer.jahrgang and player.birth_year != treffer.jahrgang:
         saetze.append(f"Anderer Jahrgang, bei uns steht {player.birth_year}. Vielleicht ist es jemand anderes.")
+    elif not treffer.jahrgang and not (player.nuliga_id and player.nuliga_id == treffer.nuliga_id):
+        saetze.append("nuLiga nennt keinen Jahrgang. Bitte prüfen, ob es dieselbe Person ist.")
     if anderer_verein(player, treffer.verein):
         saetze.append(f"Anderer Verein, bei uns steht {player.club_name}." if player.club_name
                       else "Bei uns fehlt der Verein.")
-    if player.lk is not None and player.lk != treffer.lk:
-        saetze.append(f"Andere LK, bei uns steht {player.lk_text}.")
+    if player.lk is not None and treffer.lk is None:
+        saetze.append(f"nuLiga nennt keine LK, bei uns steht {player.lk_text}.")
     return saetze
 
 
