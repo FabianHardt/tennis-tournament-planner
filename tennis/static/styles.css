@@ -1682,6 +1682,20 @@ ul.fliesstext { margin: 0 0 24px 20px; }
 #score-warnings { margin: 12px 0 0; }
 td button { white-space: nowrap; }
 .bewerbe button { white-space: normal; }
+.spieler-tabelle button.bewerb { border-color: var(--linie) !important; border-radius: 999px !important; background: var(--flaeche) !important; font-weight: 500 !important; }
+.spieler-tabelle button.bewerb:hover { border-color: var(--linie-feld) !important; }
+/* Mit der Maus reichen kleinere Flächen, am Handy und Tablet bleiben es 48px. */
+@media (min-width: 769px) and (hover: hover) and (pointer: fine) {
+    .spieler-tabelle :is(td, th) { padding: 8px; }
+    .spieler-tabelle td :is(button, select) { min-height: 36px; padding: 4px 10px !important; font-weight: 500 !important; }
+    .spieler-tabelle td select { padding-right: 32px !important; }
+    .spieler-tabelle td .btn-group { gap: 6px; }
+    .spieler-tabelle td button.bewerb { min-height: 30px; padding: 2px 10px !important; }
+}
+@media (min-width: 1240px) and (hover: hover) and (pointer: fine) {
+    .spieler-tabelle tr:not(.pool-row) .btn-group { flex-wrap: nowrap; }
+    .spieler-tabelle button.bewerb { white-space: nowrap; }
+}
 :is(.einstellungen, .schlicht) .speicherleiste { background: var(--grund); }
 
 /* ===== Anmeldungen ===== */
