@@ -230,19 +230,22 @@ def trost_feldgroesse(division_id):
     return endrunde if endrunde > 1 and erste_runde % endrunde == 0 else erste_runde
 
 
-def trost_feld(spiel):
+def trost_feld(spiel, feldgroesse=None):
     """(Position in der Runde, erste Position des Feldes, Spiele im Feld) in der Trostrunde über Kreuz.
 
     Nach jeder Runde teilt sich ein Feld: Seine Sieger spielen in der nächsten Runde auf der
     vorderen Hälfte der Positionen um die besseren Plätze, seine Verlierer auf der hinteren.
+    Wer viele Spiele einer Kategorie abfragt, gibt `feldgroesse` (`trost_feldgroesse()`) mit.
     """
     treffer = re.match(r"^Platzierung R\d+\s*[–-]\s*(\d+)", spiel.round_label or "")
     position = int(treffer.group(1)) - 1 if treffer else 0
-    groesse = max(trost_feldgroesse(getattr(spiel, "division_id", None)) >> (spiel.round_no - 201), 2)
+    if feldgroesse is None:
+        feldgroesse = trost_feldgroesse(getattr(spiel, "division_id", None))
+    groesse = max(feldgroesse >> (spiel.round_no - 201), 2)
     return position, position // groesse * groesse, groesse
 
 
-def trostrunde_anzeige_name(match, ab_rang=None):
+def trostrunde_anzeige_name(match, ab_rang=None, feldgroesse=None):
     """Lesbarer Name eines Spiels der Trostrunde (round_no 200+).
 
     Alles ab `NACH_GRUPPENPHASE_AB` ist die Trostrunde: die Teams, die es nicht ins
@@ -269,7 +272,7 @@ def trostrunde_anzeige_name(match, ab_rang=None):
             name += f" – Spiel {runde.group(2)}"
         if not ab_rang:
             return name
-        _position, beginn, groesse = trost_feld(match)
+        _position, beginn, groesse = trost_feld(match, feldgroesse)
         erster = ab_rang + 2 * beginn
         return f"{name} (um Platz {erster}–{erster + 2 * groesse - 1})"
 

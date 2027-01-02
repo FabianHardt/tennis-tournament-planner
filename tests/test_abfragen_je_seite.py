@@ -77,6 +77,14 @@ def test_layout_der_turnierleitung_bleibt_bei_wenigen_abfragen(turnier):
     assert len(abfragen) <= 30
 
 
+def test_startseite_laedt_teams_nicht_einzeln(turnier):
+    """Vor dem Umbau 371 Abfragen: Einstellungen einzeln, dazu jedes Team und jede Trostrunde je Spiel."""
+    turnier.post("/logout")
+    with gezaehlt() as abfragen:
+        assert turnier.get("/").status_code == 200
+    assert len(abfragen) <= 70
+
+
 # --- Der Merker je Anfrage darf nichts Veraltetes liefern ---
 
 def test_gesetzter_wert_gilt_sofort(app):

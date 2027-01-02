@@ -96,17 +96,18 @@ def index():
 
     # --- Kategorien: Fortschritt und Top 3 ---
     divisions_data = []
+    spieler_je = _anzahl_je_kategorie(Participation.division_id, Participation.status == "active")
+    teams_je = _anzahl_je_kategorie(Team.division_id)
+    swiss_je = _anzahl_je_kategorie(SwissMatch.division_id)
+    gruppenspiele = {}
+    for m in Match.query.filter(phasen.gruppenphase_filter()):
+        gruppenspiele.setdefault(m.division_id, []).append(m)
     for div in get_divisions(include_admin=False):
-        players_count = Participation.query.filter(
-            Participation.division_id == div.id,
-            Participation.status == "active",
-        ).count()
-
-        rr_matches = Match.query.filter(Match.division_id == div.id,
-                                        phasen.gruppenphase_filter()).all()
+        players_count = spieler_je.get(div.id, 0)
+        rr_matches = gruppenspiele.get(div.id, [])
         rr_total_div = len(rr_matches)
         rr_completed_div = sum(1 for m in rr_matches if m.is_completed)
-        swiss_total_div = SwissMatch.query.filter_by(division_id=div.id).count()
+        swiss_total_div = swiss_je.get(div.id, 0)
 
         # Ziel für den Wechsel: das Format, das diese Kategorie tatsächlich nutzt
         # (anhand vorhandener Spiele), sonst Fallback auf die aktivierten Modi.
@@ -132,7 +133,7 @@ def index():
             "discipline": div.discipline or "",
             "age_class": div.age_class or "",
             "players": players_count,
-            "teams": Team.query.filter(Team.division_id == div.id).count(),
+            "teams": teams_je.get(div.id, 0),
             "rr_total": rr_total_div,
             "rr_completed": rr_completed_div,
             "switch_endpoint": switch_endpoint,
@@ -163,6 +164,11 @@ def index():
         termine=kennzahlen_modul.termine(jetzt),
         **_heute_kontext(jetzt),
     )
+
+
+def _anzahl_je_kategorie(spalte, *bedingungen):
+    """{Kategorie: Anzahl Zeilen} mit einer Abfrage statt einer je Kategorie."""
+    return dict(db.session.query(spalte, db.func.count()).filter(*bedingungen).group_by(spalte).all())
 
 
 def _spieler_fuer_auswahl():
