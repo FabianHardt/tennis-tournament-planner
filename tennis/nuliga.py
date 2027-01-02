@@ -1,9 +1,12 @@
 """LK und Verein in der LK-Rangliste von nuLiga nachschlagen und mit dem Spieler vergleichen.
 
-Gesucht wird nur nach dem Namen. nuLiga hat keine Schnittstelle, deshalb wird die Trefferseite gelesen.
+Gesucht wird nur nach ID-Nummer oder Name, zuerst beim Verband des Vereins. nuLiga hat keine Schnittstelle, deshalb
+wird die Trefferseite gelesen. Ähnlich geschriebene Namen kennt nur die Spielersuche auf tvm-tennis.de.
 """
+import json
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from datetime import datetime, timedelta
 from html.parser import HTMLParser
 from http.client import HTTPException
 from urllib.parse import urlencode
@@ -13,7 +16,10 @@ from tennis import vereine
 from tennis.einstellungen import modus_aktiv
 from tennis.models import angesehenes_archiv
 
-ADRESSE = "https://tvm.liga.nu/cgi-bin/WebObjects/nuLigaTENDE.woa/wa/rankingListLKSearch"
+ADRESSE = "https://{}.liga.nu/cgi-bin/WebObjects/nuLigaTENDE.woa/wa/rankingListLKSearch"
+#: Verbände (`Verein.verband`), deren LK-Rangliste sich so abfragen lässt.
+VERBAENDE = ("TVM", "WTV", "BTV")
+AEHNLICHE = "https://tvm-tennis.de/api/getPlayers"
 SPALTEN = {"name": "Name, Vorname", "nuliga_id": "ID-Nummer", "verein": "Verein", "lk": "LK"}
 ZEITLIMIT = 10
 HOECHSTENS = 2_000_000
@@ -30,28 +36,100 @@ class Treffer:
     nuliga_id: str
     verein: str
     lk: float | None
+    weitere: tuple = ()  # Vereine, bei denen dieselbe Person auch gemeldet ist
+    nachname: str = ""  # nur bei ähnlichen Namen
+
+    @property
+    def vereine(self):
+        return tuple(v for v in (self.verein, *self.weitere) if v)
+
+    @property
+    def vorname(self):
+        return self.name.removesuffix(self.nachname).strip()
 
     @property
     def lk_text(self):
         return "" if self.lk is None else f"{self.lk:.1f}".replace(".", ",")
 
 
+@dataclass(frozen=True)
+class Fund:
+    treffer: list
+    aehnlich: bool = False  # nur ähnlich geschriebene Namen
+    hinweis: str = ""
+
+
 def eingeschaltet():
     return modus_aktiv("nuliga_enabled") and not angesehenes_archiv()
 
 
-def suche(vorname, nachname):
-    """Alle Treffer zu genau diesem Namen, leer ohne Treffer."""
-    daten = urlencode({"searchForLastname": nachname, "searchForFirstname": vorname, "searchForLicenceNr": "",
-                       "federation": "TVM", "rankingListLKSearch": "Spieler suchen",
+def finde(player):
+    """Treffer über die gespeicherte ID-Nummer, sonst über den Namen, sonst ähnlich geschriebene Namen."""
+    eigener = player.verein.verband if player.verein else None
+    verbaende = list(dict.fromkeys(v for v in (eigener, "TVM") if v in VERBAENDE))
+    fragen = [{"nummer": player.nuliga_id}] if player.nuliga_id else []
+    fragen.append({"vorname": player.first_name, "nachname": player.last_name})
+    for frage in fragen:
+        for verband in verbaende:
+            treffer = suche(verband, **frage)
+            if treffer:
+                return Fund(treffer)
+    hinweis = (f"Der Verein gehört zum Verband {eigener}, dort kann die App nicht suchen."
+               if eigener and eigener not in VERBAENDE else "")
+    try:
+        return Fund(aehnliche(player), True, hinweis)
+    except NichtErreichbar:
+        return Fund([], True, f"{hinweis} Nach ähnlichen Namen konnte die App gerade nicht suchen.".strip())
+
+
+def suche(verband, vorname="", nachname="", nummer=""):
+    """Alle Treffer zu genau diesem Namen oder dieser ID-Nummer, leer ohne Treffer."""
+    daten = urlencode({"searchForLastname": nachname, "searchForFirstname": vorname, "searchForLicenceNr": nummer,
+                       "federation": verband, "rankingListLKSearch": "Spieler suchen",
                        "WOSubmitAction": "rankingListLKSearch"}).encode()
+    return _je_person(lies(_hole(Request(ADRESSE.format(verband.lower()), daten))))
+
+
+def _hole(anfrage):
     try:
         # Keinen eigenen User-Agent setzen.
-        with urlopen(Request(ADRESSE, daten), timeout=ZEITLIMIT) as antwort:
-            html = antwort.read(HOECHSTENS).decode("utf-8", "replace")
+        with urlopen(anfrage, timeout=ZEITLIMIT) as antwort:
+            return antwort.read(HOECHSTENS).decode("utf-8", "replace")
     except (OSError, HTTPException) as fehler:
         raise NichtErreichbar(str(fehler)) from fehler
-    return lies(html)
+
+
+def _je_person(treffer):
+    """Wer in mehreren Vereinen gemeldet ist, steht mehrfach mit derselben ID-Nummer in der Liste."""
+    personen = {}
+    for nr, t in enumerate(treffer):
+        schluessel = t.nuliga_id or nr
+        erster = personen.get(schluessel)
+        personen[schluessel] = replace(erster, weitere=(*erster.weitere, t.verein)) if erster else t
+    return list(personen.values())
+
+
+def aehnliche(player):
+    """Ähnlich geschriebene Namen beim TVM, bei denen Jahrgang oder Verein passt."""
+    html = _hole(Request(AEHNLICHE + "?" + urlencode({
+        "firstname": player.first_name, "lastname": player.last_name, "region": "DE.WE.TVM", "phoneticSearch": "true",
+        "firstResult": 0, "maxResults": 10})))
+    try:
+        treffer = [_aehnlicher(p) for p in json.loads(html)["playerAbbr"] or []]
+    except (ValueError, KeyError, TypeError, AttributeError) as fehler:
+        raise NichtErreichbar("unbekannter Aufbau der Spielersuche") from fehler
+    return [t for t in treffer if t.nuliga_id and (t.jahrgang and t.jahrgang == player.birth_year
+                                                   or player.club_name and not anderer_verein(player, t))]
+
+
+def _aehnlicher(p):
+    # Mitternacht in Deutschland steht dort als 22 oder 23 Uhr UTC am Vortag.
+    geboren = p.get("birthDate")
+    jahrgang = (datetime.fromisoformat(geboren) + timedelta(hours=2)).year if geboren else None
+    lk, nummer, nachname = p.get("fedRank"), str(p.get("licenceNr") or ""), p["lastname"].strip()
+    return Treffer(f"{p['firstname'].strip()} {nachname}", jahrgang, nummer if nummer.isascii() and nummer.isdigit() else "",
+                   " ".join((p.get("clubName") or "").split()),
+                   float(lk) if isinstance(lk, (int, float)) and 1 <= lk <= 25 else None, nachname=nachname)
 
 
 class _Tabelle(HTMLParser):
@@ -103,14 +181,11 @@ def _treffer(zeile):
                    zeile["verein"], float(lk[1].replace(",", ".")) if lk else None)
 
 
-def passende(player, treffer):
-    """Nur der Treffer mit der gespeicherten ID-Nummer, sonst alle."""
-    return [t for t in treffer if player.nuliga_id and t.nuliga_id == player.nuliga_id] or treffer
-
-
 def abweichungen(player, treffer):
     """Was nicht mit unseren Angaben übereinstimmt, als Sätze. Eine andere LK zählt nicht, nuLiga ist aktueller."""
     saetze = []
+    if treffer.nachname:
+        saetze.append(f"Andere Schreibweise, bei uns steht {player.name}.")
     if player.nuliga_id and player.nuliga_id != treffer.nuliga_id:
         saetze.append(f"Andere ID-Nummer, bei uns steht {player.nuliga_id}.")
     if not player.birth_year:
@@ -119,7 +194,7 @@ def abweichungen(player, treffer):
         saetze.append(f"Anderer Jahrgang, bei uns steht {player.birth_year}. Vielleicht ist es jemand anderes.")
     elif not treffer.jahrgang and not (player.nuliga_id and player.nuliga_id == treffer.nuliga_id):
         saetze.append("nuLiga nennt keinen Jahrgang. Bitte prüfen, ob es dieselbe Person ist.")
-    if anderer_verein(player, treffer.verein):
+    if anderer_verein(player, treffer):
         saetze.append(f"Anderer Verein, bei uns steht {player.club_name}." if player.club_name
                       else "Bei uns fehlt der Verein.")
     if player.lk is not None and treffer.lk is None:
@@ -127,5 +202,6 @@ def abweichungen(player, treffer):
     return saetze
 
 
-def anderer_verein(player, name):
-    return bool(name) and not vereine.gleich(player.club_name or "", name)
+def anderer_verein(player, treffer):
+    """Ob keiner der Vereine des Treffers unserer ist."""
+    return bool(treffer.vereine) and not any(vereine.gleich(player.club_name or "", v) for v in treffer.vereine)

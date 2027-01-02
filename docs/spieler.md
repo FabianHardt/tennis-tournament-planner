@@ -93,19 +93,25 @@ Ist in der [Konfiguration](konfiguration.md) **LK und Verein bei nuLiga nachschl
    nur ein, wenn sein Haken gesetzt ist.
 4. **Speichern** klicken. Vorher ist nichts gespeichert.
 
-**Alle nacheinander:** **Alle bei nuLiga nachschlagen** über den Listen sucht alle, die nicht geprüft sind oder deren Prüfung abgelaufen ist. Das dauert
-etwa drei Sekunden je Spieler. Das Ergebnis steht beim Spieler in der Spalte **LK**:
+**Alle nacheinander:** **Alle bei nuLiga nachschlagen** über den Listen sucht alle, die nicht geprüft sind oder deren
+Prüfung abgelaufen ist. Das dauert ein paar Sekunden je Spieler. Das Ergebnis steht beim Spieler in der Spalte **LK**:
 
 - **LK übernommen:** Es gibt genau einen Treffer und alles andere passt. Die LK ist schon gespeichert, dahinter steht die
   bisherige, falls sie anders war.
 - **Treffer ansehen:** Es gibt mehrere Treffer oder etwas weicht ab. Der Button öffnet „Spieler ändern“ mit den Treffern.
-- **Nicht gefunden:** nuLiga findet nur genau gleich geschriebene Namen. Stimmt die Schreibweise, hat der Spieler
-  vermutlich keine LK. **Als geprüft merken** hält das fest.
+- **Ähnliche Namen ansehen:** Den genauen Namen gibt es nicht, aber einen ähnlichen mit gleichem Jahrgang oder Verein.
+  Prüfe, ob es dieselbe Person ist. Mit dem Haken bei **Schreibweise** übernimmst du auch den Namen.
+- **Nicht gefunden:** Steht dort ein Rufname, versuch es mit dem vollen Vornamen. Sonst hat der Spieler vermutlich keine
+  LK. **Als geprüft merken** hält das fest.
 
 Lass die Seite offen, bis du fertig bist. Nach dem Neuladen sind Treffer weg, die du noch nicht übernommen hast.
 
 - **Mehrere Treffer:** Vergleiche Jahrgang und Verein und übernimm den richtigen. Die App entscheidet das nie selbst.
-  Ist die ID-Nummer schon gespeichert, zeigt sie nur diesen Treffer.
+- **ID-Nummer gespeichert:** Die App sucht dann zuerst damit. Rufnamen und andere Schreibweisen stören nicht mehr.
+- **Mehrere Vereine:** Es genügt, wenn einer davon bei euch eingetragen ist.
+- **Andere Verbände:** Gesucht wird beim Verband des Vereins, wenn es der TVM, der WTV (Westfalen) oder der BTV (Bayern)
+  ist, danach beim TVM. Alle anderen musst du selbst nachsehen. Den Verband trägst du unter
+  [Vereine](vereine.md#bekannte-vereine-andern) ein.
 - **nuLiga antwortet nicht:** Versuch es später noch einmal. Ein neuer Klick macht dort weiter, wo die App abgebrochen hat.
 
 ## Doppelte Spieler zusammenführen

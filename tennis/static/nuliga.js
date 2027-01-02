@@ -107,7 +107,13 @@
     feld.addEventListener('click', (e) => {
         const knopf = e.target.closest('[data-nuliga-eintragen]');
         if (!knopf) return;
-        const verein = knopf.closest('.nuliga-treffer').querySelector('[data-nuliga-verein]:checked');
+        const treffer = knopf.closest('.nuliga-treffer');
+        const verein = treffer.querySelector('[data-nuliga-verein]:checked');
+        const name = treffer.querySelector('[data-nuliga-name]:checked');
+        if (name) {
+            formular.elements.first_name.value = name.dataset.vorname;
+            formular.elements.last_name.value = name.dataset.nachname;
+        }
         formular.elements.lk.value = knopf.dataset.lk;
         if (knopf.dataset.nummer) formular.elements.nuliga_id.value = knopf.dataset.nummer;
         if (verein) formular.elements.club_name.value = verein.dataset.nuligaVerein;
