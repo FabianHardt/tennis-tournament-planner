@@ -1,9 +1,10 @@
 """LK und Verein bei nuLiga nachschlagen: Seite lesen, vergleichen, übernehmen. Alle Namen sind erfunden."""
 import io
+import json
 import re
 from datetime import date, datetime, timedelta
 from types import SimpleNamespace
-from urllib.parse import parse_qs
+from urllib.parse import parse_qs, urlsplit
 
 import pytest
 
@@ -29,17 +30,39 @@ MAX = ("Muster", "Max", 1970, "99900001", "TC Grün-Weiß Musterdorf", "12,3")
 
 @pytest.fixture
 def antwort(monkeypatch):
-    """Was nuLiga antwortet; `anfragen` sammelt, was gesendet wurde."""
-    stand = SimpleNamespace(html=KEINE, fehler=None, anfragen=[])
+    """Was nuLiga und tvm-tennis.de antworten; `anfragen` und `aehnliche` sammeln, was gesendet wurde.
+
+    `je_frage` überschreibt `html` für (Verband, ID-Nummer oder Nachname).
+    """
+    stand = SimpleNamespace(html=KEINE, je_frage={}, fehler=None, anfragen=[], tvm='{"playerAbbr": []}', aehnliche=[])
 
     def urlopen(anfrage, timeout):
         assert timeout == nuliga.ZEITLIMIT
-        stand.anfragen.append(parse_qs(anfrage.data.decode(), keep_blank_values=True))
+        if anfrage.data is None:
+            stand.aehnliche.append(parse_qs(urlsplit(anfrage.full_url).query))
+            if isinstance(stand.tvm, Exception):
+                raise stand.tvm
+            return io.BytesIO(stand.tvm.encode())
+        felder = parse_qs(anfrage.data.decode(), keep_blank_values=True)
+        stand.anfragen.append(felder)
         if stand.fehler:
             raise stand.fehler
-        return io.BytesIO(stand.html.encode())
+        verband = felder["federation"][0]
+        assert urlsplit(anfrage.full_url).netloc == f"{verband.lower()}.liga.nu"
+        frage = verband, felder["searchForLicenceNr"][0] or felder["searchForLastname"][0]
+        return io.BytesIO(stand.je_frage.get(frage, stand.html).encode())
     monkeypatch.setattr(nuliga, "urlopen", urlopen)
     return stand
+
+
+def tvm(*spieler):
+    return json.dumps({"playerAbbr": [
+        {"firstname": vor, "lastname": nach, "birthDate": geboren, "clubName": verein, "licenceNr": nr, "fedRank": lk}
+        for vor, nach, geboren, verein, nr, lk in spieler]})
+
+
+def _gefragt(antwort):
+    return [(a["federation"][0], a["searchForLicenceNr"][0] or a["searchForLastname"][0]) for a in antwort.anfragen]
 
 
 @pytest.fixture
@@ -84,22 +107,24 @@ def test_unbekannte_seite_ist_ein_fehler_und_nicht_kein_treffer(html):
 
 # --- Nachschlagen ------------------------------------------------------------------------------
 
-def test_gesendet_wird_nur_der_name(chef, antwort):
+def test_gesendet_werden_nur_id_nummer_und_name(chef, antwort):
     _suche(chef, _max(chef, nuliga_id="99900001"))
-    gefuellt = {k: v for k, v in antwort.anfragen[0].items() if k.startswith("searchFor") and v != [""]}
-    assert gefuellt == {"searchForLastname": ["Muster"], "searchForFirstname": ["Max"]}
-    assert not {"1970", "0170 5550123"} & {w for werte in antwort.anfragen[0].values() for w in werte}
+    gefuellt = [{k: v for k, v in a.items() if k.startswith("searchFor") and v != [""]} for a in antwort.anfragen]
+    assert gefuellt == [{"searchForLicenceNr": ["99900001"]}, {"searchForLastname": ["Muster"], "searchForFirstname": ["Max"]}]
+    assert antwort.aehnliche[0]["firstname"] + antwort.aehnliche[0]["lastname"] == ["Max", "Muster"]
+    gesendet = {w for a in antwort.anfragen + antwort.aehnliche for werte in a.values() for w in werte}
+    assert not {"1970", "0170 5550123", "TC Grün-Weiss Musterdorf"} & gesendet
 
 
 def test_kein_eigener_user_agent(chef, monkeypatch):
     erfasst = {}
 
     def urlopen(anfrage, timeout):
-        erfasst["ua"] = anfrage.get_header("User-agent")
-        return io.BytesIO(KEINE.encode())
+        erfasst.setdefault("ua", []).append(anfrage.get_header("User-agent"))
+        return io.BytesIO(KEINE.encode() if anfrage.data else b'{"playerAbbr": []}')
     monkeypatch.setattr(nuliga, "urlopen", urlopen)
     _suche(chef, _max(chef))
-    assert erfasst["ua"] is None
+    assert erfasst["ua"] == [None, None]
 
 
 def test_stimmt_ueberein_auch_bei_anderer_schreibweise_des_vereins(chef, antwort):
@@ -157,8 +182,75 @@ def test_mehrere_treffer_waehlt_ein_mensch_ausser_die_id_ist_bekannt(chef, antwo
     assert "2 Treffer ansehen" in zeile and "data-nuliga-uebernehmen" not in zeile
     p.nuliga_id = "99900001"
     db.session.commit()
+    antwort.je_frage["TVM", "99900001"] = seite(MAX)
     html = _suche(chef, p)
     assert html.count("data-nuliga-eintragen") == 1 and "TC Anders" not in html
+
+
+def test_id_nummer_findet_auch_rufnamen(chef, antwort):
+    antwort.je_frage["TVM", "99900001"] = seite(MAX)
+    assert "data-nuliga-sofort" in _suche(chef, _max(chef, first_name="Maxi", nuliga_id="99900001"), "zeile")
+    assert _gefragt(antwort) == [("TVM", "99900001")]
+
+
+@pytest.mark.parametrize("unser, sofort", [("TC Anders", True), ("TC Grün-Weiss Musterdorf", True), ("SV Woanders", False)])
+def test_zwei_vereine_mit_derselben_id_nummer_sind_eine_person(chef, antwort, unser, sofort):
+    antwort.html = seite(MAX, MAX[:4] + ("TC Anders", "12,3"))
+    p = _max(chef, club_name=unser)
+    html, zeile = _suche(chef, p), _suche(chef, p, "zeile")
+    assert ("data-nuliga-sofort" in zeile) is sofort and html.count("data-nuliga-eintragen") == 1
+    assert "TC Grün-Weiß Musterdorf und TC Anders" in html
+    assert html.count('type="radio"') == (0 if sofort else 2)
+
+
+def test_treffer_ohne_id_nummer_bleiben_getrennt(antwort, app):
+    antwort.html = seite(MAX[:3] + ("",) + MAX[4:], MAX[:3] + ("", "TC Anders", "20,1"))
+    assert len(nuliga.suche("TVM", "Max", "Muster")) == 2
+
+
+@pytest.mark.parametrize("verband, gefragt", [
+    ("TVM", ["TVM"]), ("BTV", ["BTV", "TVM"]), ("WTV", ["WTV", "TVM"]), ("TVRP", ["TVM"]), (None, ["TVM"])])
+def test_zuerst_beim_verband_des_vereins(chef, antwort, verband, gefragt):
+    p = _max(chef)
+    p.verein.verband = verband
+    db.session.commit()
+    html = _suche(chef, p)
+    assert _gefragt(antwort) == [(v, "Muster") for v in gefragt]
+    assert ("Verband TVRP, dort kann die App nicht suchen" in html) is (verband == "TVRP")
+    antwort.anfragen.clear()
+    antwort.html = seite(MAX)
+    assert "data-nuliga-sofort" in _suche(chef, p, "zeile") and _gefragt(antwort) == [(gefragt[0], "Muster")]
+
+
+# --- Ähnliche Namen ----------------------------------------------------------------------------
+
+def test_aehnliche_namen_nur_mit_gleichem_jahrgang_oder_verein(chef, antwort):
+    antwort.tvm = tvm(("Max", "Mustér", "1969-12-31T23:00:00.000+00:00", "TC  Grün-Weiß Musterdorf", "99900001", 12.3),
+                      ("Maxi", "von Muster", "1984-06-23T22:00:00.000+00:00", "TC GW Musterdorf", "99900002", ""),
+                      ("Mark", "Master", "1970-05-01T22:00:00.000+00:00", "TC Anders", "99900003", 20),
+                      ("Moritz", "Mister", "1999-05-01T22:00:00.000+00:00", "TC Anders", "99900004", 20))
+    p = _max(chef)
+    fund = nuliga.finde(p)
+    assert fund.aehnlich and [(t.vorname, t.nachname, t.jahrgang, t.lk) for t in fund.treffer] == [
+        ("Max", "Mustér", 1970, 12.3), ("Maxi", "von Muster", 1984, None), ("Mark", "Master", 1970, 20)]
+
+
+def test_aehnlicher_name_wird_nie_sofort_uebernommen(chef, antwort):
+    antwort.tvm = tvm(("Max", "von Mustér", "1970-05-01T22:00:00.000+00:00", "TC Grün-Weiß Musterdorf", "99900001", 12.3))
+    p = _max(chef)
+    html, zeile = _suche(chef, p), _suche(chef, p, "zeile")
+    assert "data-nuliga-sofort" not in zeile and "Ähnlichen Namen ansehen" in zeile
+    assert "ein ähnlicher Name" in html and "Andere Schreibweise, bei uns steht Max Muster." in html
+    assert 'data-vorname="Max" data-nachname="von Mustér"' in html and "checked" not in html
+
+
+@pytest.mark.parametrize("kaputt", [OSError("weg"), "<h1>Wartung</h1>", "[]", '{"playerAbbr": [{}]}', '{"playerAbbr": ["x"]}',
+                                    tvm(("Max", "Mustér", "gestern", "TC A", "1", 9))])
+def test_ausfall_der_aehnlichen_namen_bleibt_nicht_gefunden(chef, antwort, kaputt):
+    antwort.tvm = kaputt
+    p = _max(chef)
+    assert "nicht gefunden" in _suche(chef, p) and "Nach ähnlichen Namen konnte die App gerade nicht suchen" in _suche(chef, p)
+    assert "Als geprüft merken" in _suche(chef, p, "zeile")
 
 
 def test_nicht_gefunden_laesst_sich_merken_und_behaelt_die_lk(chef, antwort):

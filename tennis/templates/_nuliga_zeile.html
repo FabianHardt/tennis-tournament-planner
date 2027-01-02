@@ -8,7 +8,7 @@
   <button type="submit" aria-label="LK von {{ p.name }} übernehmen">Übernehmen</button>
 </form>
 {% elif treffer %}
-<button type="button" class="secondary" data-nuliga-ansehen aria-label="Treffer für {{ p.name }} ansehen">{{ treffer|length ~ ' Treffer' if treffer|length > 1 else 'Treffer' }} ansehen</button>
+<button type="button" class="secondary" data-nuliga-ansehen aria-label="Treffer für {{ p.name }} ansehen">{% if fund.aehnlich %}{{ 'Ähnliche Namen' if treffer|length > 1 else 'Ähnlichen Namen' }}{% else %}{{ treffer|length ~ ' Treffer' if treffer|length > 1 else 'Treffer' }}{% endif %} ansehen</button>
 {% else %}
 <span>Nicht gefunden</span>
 <form method="post" action="{{ url_for('nuliga.uebernehmen', pid=p.id) }}" data-nuliga-uebernehmen>

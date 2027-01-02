@@ -28,7 +28,7 @@ def _daten(app):
 def test_in_der_spielerliste_nachschlagen_und_uebernehmen(page, monkeypatch, breite):
     gesucht, ausfall = [], [True]
 
-    def suche(vorname, nachname):
+    def suche(_verband, vorname="", nachname="", **_nummer):
         gesucht.append(vorname)
         if vorname == "Bernd" and ausfall:
             ausfall.pop()
@@ -88,7 +88,7 @@ def test_in_der_spielerliste_nachschlagen_und_uebernehmen(page, monkeypatch, bre
 
 
 def test_im_dialog_wird_die_neue_lk_sofort_gespeichert(page, monkeypatch):
-    monkeypatch.setattr(nuliga, "suche", lambda vorname, nachname: [
+    monkeypatch.setattr(nuliga, "suche", lambda _verband, vorname="", nachname="", **_nummer: [
         nuliga.Treffer(f"{vorname} {nachname}", 1970, "99900001", "TC Dorf", 12.3)])
     with befuellter_server(_daten) as (url, _):
         page.goto(url + "/login")
@@ -110,8 +110,33 @@ def test_im_dialog_wird_die_neue_lk_sofort_gespeichert(page, monkeypatch):
             expect(anton).to_contain_text(text)
 
 
+def test_aehnlicher_name_mit_schreibweise(page, monkeypatch):
+    monkeypatch.setattr(nuliga, "finde", lambda player: nuliga.Fund([
+        nuliga.Treffer("Antonius von Muster", 1970, "99900001", "TC Dorf", 12.3, nachname="von Muster")], True))
+    with befuellter_server(_daten) as (url, _):
+        page.goto(url + "/login")
+        page.fill("[name=username]", ADMIN_USER)
+        page.fill("[name=password]", ADMIN_PASS)
+        page.click(".container button[type=submit]:not(#schrift-schalter)")
+        page.goto(url + "/players")
+        page.locator("tr", has_text="Anton Muster").get_by_role("button", name="Ändern").click()
+        dialog = page.locator("#editPlayerDialog")
+        dialog.get_by_role("button", name="Bei nuLiga nachschlagen").click()
+        expect(dialog).to_contain_text("aber ein ähnlicher Name")
+        expect(dialog.get_by_label("Vorname")).to_have_value("Anton")
+        dialog.get_by_label("Schreibweise Antonius von Muster übernehmen").check()
+        dialog.get_by_role("button", name="Übernehmen").click()
+        expect(dialog.get_by_label("Vorname")).to_have_value("Antonius")
+        expect(dialog.get_by_label("Nachname")).to_have_value("von Muster")
+        dialog.get_by_role("button", name="Speichern").click()
+        expect(dialog).to_be_hidden()
+        zeile = page.locator("tr", has_text="Antonius von Muster")
+        for text in ("12,3", "geprüft"):
+            expect(zeile).to_contain_text(text)
+
+
 def test_fehler_beim_speichern_bleibt_im_dialog(page, monkeypatch):
-    monkeypatch.setattr(nuliga, "suche", lambda vorname, nachname: [])
+    monkeypatch.setattr(nuliga, "finde", lambda player: nuliga.Fund([], True))
     with befuellter_server(_daten) as (url, _):
         page.goto(url + "/login")
         page.fill("[name=username]", ADMIN_USER)

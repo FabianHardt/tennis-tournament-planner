@@ -27,14 +27,14 @@ def nachschlagen(pid):
     """Die Treffer, einmal kurz für die Spielerliste und einmal ausführlich für „Spieler ändern“."""
     player = _spieler(pid)
     try:
-        gefunden = nuliga.passende(player, nuliga.suche(player.first_name, player.last_name))
+        fund = nuliga.finde(player)
     except nuliga.NichtErreichbar:
         return "nuLiga antwortet gerade nicht. Bitte später noch einmal versuchen.", 502
     treffer = [{"t": t, "abweichungen": nuliga.abweichungen(player, t),
-                "verein": vereine.bekannter_name(t.verein) if nuliga.anderer_verein(player, t.verein) else None}
-               for t in gefunden]
-    return jsonify(zeile=render_template("_nuliga_zeile.html", p=player, treffer=treffer),
-                   treffer=render_template("_nuliga_treffer.html", p=player, treffer=treffer))
+                "vereine": [vereine.bekannter_name(v) for v in t.vereine] if nuliga.anderer_verein(player, t) else []}
+               for t in fund.treffer]
+    return jsonify({teil: render_template(f"_nuliga_{teil}.html", p=player, treffer=treffer, fund=fund)
+                    for teil in ("zeile", "treffer")})
 
 
 @nuliga_bp.route("/<int:pid>/uebernehmen", methods=["POST"])
