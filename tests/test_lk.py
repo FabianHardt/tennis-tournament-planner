@@ -1,4 +1,5 @@
 """LK, ID-Nummer und Prüfdatum am Spieler: eintragen, prüfen, zusammenführen."""
+import re
 from datetime import date
 
 import pytest
@@ -29,7 +30,7 @@ def test_lk_wird_gespeichert_und_mit_komma_gezeigt(auth_client, eingabe, lk, tex
     html = _aendere(auth_client, p, lk=eingabe, nuliga_id="99900001", lk_geprueft="1")
     db.session.refresh(p)
     assert (p.lk, p.lk_text, p.nuliga_id, p.lk_geprueft_am) == (lk, text, "99900001", date.today())
-    assert not text or f"<td>{text}</td>" in html
+    assert not text or re.search(rf"<td data-lk-zelle[^>]*>{text}\s", html)
 
 
 @pytest.mark.parametrize("feld, wert, meldung", [

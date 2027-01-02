@@ -1556,6 +1556,7 @@ form.planung + form.planung { margin-top: 16px; padding-top: 16px; border-top: 1
 .titel-zeile > * { margin: 0; }
 .titel-zeile form { padding: 0; border: 0; }
 .merker { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: var(--ecke); background: var(--fehler-hell); color: var(--fehler); font-size: 16px; font-weight: 600; }
+.merker.ruhig { margin-left: 0; background: var(--gut-hell); color: var(--gut); }
 tr.auffaellig { background: var(--fehler-hell); }
 tr.freilos { background: var(--warnung-hell); }
 tr.team-zeile td { padding-top: 22px; font-family: var(--titel-schrift); font-weight: 700; }
@@ -1753,9 +1754,12 @@ td button { white-space: nowrap; }
 .kasten > ul, .kasten > ol { padding-left: 22px; }
 .kasten > ol { margin-bottom: 14px; }
 .kasten .archiv-knoepfe { display: flex; flex-wrap: wrap; gap: 10px; }
-.kasten [data-uebernehmen] { margin-bottom: 20px; padding-top: 14px; border-top: 1px solid var(--linie); }
-.kasten [data-uebernehmen] ul { margin: 0 0 14px; padding-left: 22px; }
-.kasten [data-uebernehmen] label { margin-bottom: 14px; }
+#nuligaErgebnis { margin: 14px 0; }
+#nuligaErgebnis p, [data-nuliga-zeile] span { display: block; margin-bottom: 10px; }
+.nuliga-treffer { margin-bottom: 20px; padding-top: 14px; border-top: 1px solid var(--linie); }
+.nuliga-treffer ul { margin: 0 0 14px; padding-left: 22px; }
+#nuligaAlle[hidden] { display: none !important; }
+[data-nuliga-zeile]:not(:empty) { margin-top: 8px; }
 .hinweis form { margin: 14px 0 0; }
 .hinweis .aktionen { margin: 0; }
 .hinweis li + li { margin-top: 10px; }

@@ -24,7 +24,6 @@
     (url_for('players.players'), 'Spieler', darf("teilnehmer")),
     (url_for('teams.teams'), 'Teams', darf("teilnehmer")),
     (url_for('vereine.liste'), 'Vereine', darf("teilnehmer")),
-    (url_for('nuliga.liste'), 'nuLiga', darf("teilnehmer") and nuliga_an()),
     (url_for('groups.groups'), 'Gruppen', darf("teilnehmer")),
     (url_for('players.availability'), 'Verfügbarkeiten', darf("teilnehmer")),
 ] -%}

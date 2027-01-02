@@ -11,6 +11,7 @@ from urllib.request import Request, urlopen
 
 from tennis import vereine
 from tennis.einstellungen import modus_aktiv
+from tennis.models import angesehenes_archiv
 
 ADRESSE = "https://tvm.liga.nu/cgi-bin/WebObjects/nuLigaTENDE.woa/wa/rankingListLKSearch"
 SPALTEN = {"name": "Name, Vorname", "nuliga_id": "ID-Nummer", "verein": "Verein", "lk": "LK"}
@@ -36,7 +37,7 @@ class Treffer:
 
 
 def eingeschaltet():
-    return modus_aktiv("nuliga_enabled")
+    return modus_aktiv("nuliga_enabled") and not angesehenes_archiv()
 
 
 def suche(vorname, nachname):

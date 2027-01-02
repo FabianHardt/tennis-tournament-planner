@@ -71,7 +71,7 @@ Zeiten eintragen – diese haben Vorrang vor den Standardzeiten und steuern die 
 | **Unentschieden erlauben** (`draws_allowed`) | Ergebnisse ohne Sieger lassen sich speichern (Standard an). Ausgeschaltet lehnt die App sie in allen Spielmodi mit einem Hinweis ab, siehe [Ergebnisse](ergebnisse.md#stolperfallen) |
 | **Spieler dürfen in mehreren Kategorien antreten** (`multiple_categories_allowed`) | Standard an. Ausgeschaltet nimmt die App niemanden in eine zweite Kategorie auf, siehe [Nur eine Kategorie je Person](spieler.md#nur-eine-kategorie-je-person) |
 | **Ruhmeshalle zeigen** (`ruhmeshalle_enabled`) | zeigt die Sieger früherer Turniere auf der Anzeigetafel und im Menü der Turnierleitung (Standard aus), siehe [Ruhmeshalle](turniere.md#ruhmeshalle) |
-| **LK und Verein bei nuLiga nachschlagen** (`nuliga_enabled`) | zeigt unter **Teilnehmer** den Punkt **nuLiga** (Standard aus), siehe [Spieler](spieler.md#automatisch-nachschlagen) |
+| **LK und Verein bei nuLiga nachschlagen** (`nuliga_enabled`) | die App sucht auf der Seite **Spieler** selbst bei nuLiga (Standard aus), siehe [Spieler](spieler.md#automatisch-nachschlagen) |
 
 Die **Anmeldefrist** (`registration_deadline`) gilt für alle Anmeldewege: Nach diesem Zeitpunkt
 verschwindet **Team anmelden**, und auch unter [Anmeldungen](anmeldungen.md) geht nichts mehr.

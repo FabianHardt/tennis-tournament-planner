@@ -1,7 +1,7 @@
 """LK und Verein bei nuLiga nachschlagen: Seite lesen, vergleichen, übernehmen. Alle Namen sind erfunden."""
 import io
 import re
-from datetime import date
+from datetime import date, datetime
 from types import SimpleNamespace
 from urllib.parse import parse_qs
 
@@ -10,7 +10,7 @@ import pytest
 from tennis import nuliga, vereine
 from tennis.einstellungen import setze_einstellung
 from tennis.extensions import db
-from tennis.models import Participation, Player, Verein
+from tennis.models import Participation, Player, Turnier, Verein
 
 KEINE = "<h2>Suchergebnis</h2><p>F&uuml;r Ihre Suchanfrage wurden keine Treffer gefunden!</p>"
 
@@ -60,8 +60,8 @@ def _max(chef, **mehr):
     return p
 
 
-def _suche(chef, p):
-    return chef.post(f"/nuliga/{p.id}").get_data(as_text=True)
+def _suche(chef, p, teil="treffer"):
+    return chef.post(f"/nuliga/{p.id}").get_json()[teil]
 
 
 # --- Trefferseite lesen ------------------------------------------------------------------------
@@ -105,8 +105,9 @@ def test_kein_eigener_user_agent(chef, monkeypatch):
 def test_stimmt_ueberein_auch_bei_anderer_schreibweise_des_vereins(chef, antwort):
     antwort.html = seite(MAX)
     p = _max(chef)
-    html = _suche(chef, p)
-    assert "Stimmt überein." in html and "LK 12,3" in html and 'name="verein"' not in html
+    html, zeile = _suche(chef, p), _suche(chef, p, "zeile")
+    assert "Stimmt überein." in html and "LK 12,3" in html and "data-nuliga-verein" not in html
+    assert "Gefunden: LK 12,3" in zeile and "data-nuliga-uebernehmen" in zeile
     db.session.refresh(p)
     assert (p.lk, p.lk_geprueft_am) == (None, None), "Nachschlagen speichert nichts"
 
@@ -117,25 +118,28 @@ def test_stimmt_ueberein_auch_bei_anderer_schreibweise_des_vereins(chef, antwort
     ({"lk": 9.5}, "Andere LK, bei uns steht 9,5"), ({"nuliga_id": "99900009"}, "Andere ID-Nummer, bei uns steht 99900009")])
 def test_abweichungen_werden_genannt(chef, antwort, bei_uns, satz):
     antwort.html = seite(MAX)
-    html = _suche(chef, _max(chef, **bei_uns))
+    p = _max(chef, **bei_uns)
+    html, zeile = _suche(chef, p), _suche(chef, p, "zeile")
     assert satz in html and "nicht alles stimmt überein" in html
+    assert "data-nuliga-ansehen" in zeile and "data-nuliga-uebernehmen" not in zeile
 
 
 def test_mehrere_treffer_waehlt_ein_mensch_ausser_die_id_ist_bekannt(chef, antwort):
     antwort.html = seite(MAX, ("Muster", "Max", 1999, "99900002", "TC Anders", "20,1"))
     p = _max(chef)
-    html = _suche(chef, p)
-    assert "2 Treffer" in html and html.count("data-uebernehmen") == 2
+    html, zeile = _suche(chef, p), _suche(chef, p, "zeile")
+    assert "2 Treffer" in html and html.count("data-nuliga-eintragen") == 2
+    assert "2 Treffer ansehen" in zeile and "data-nuliga-uebernehmen" not in zeile
     p.nuliga_id = "99900001"
     db.session.commit()
     html = _suche(chef, p)
-    assert html.count("data-uebernehmen") == 1 and "TC Anders" not in html
+    assert html.count("data-nuliga-eintragen") == 1 and "TC Anders" not in html
 
 
 def test_nicht_gefunden_laesst_sich_merken_und_behaelt_die_lk(chef, antwort):
     p = _max(chef, lk=15)
-    assert "Nicht gefunden" in _suche(chef, p)
-    assert "Gespeichert" in chef.post(f"/nuliga/{p.id}/uebernehmen").get_data(as_text=True)
+    assert "nicht gefunden" in _suche(chef, p) and "Als geprüft merken" in _suche(chef, p, "zeile")
+    assert chef.post(f"/nuliga/{p.id}/uebernehmen").location == "/players"
     db.session.refresh(p)
     assert (p.lk, p.nuliga_id, p.lk_geprueft_am) == (15, None, date.today())
 
@@ -146,42 +150,41 @@ def test_ausfall_wird_gemeldet_und_aendert_nichts(chef, antwort, fehler):
     p = _max(chef)
     r = chef.post(f"/nuliga/{p.id}")
     assert r.status_code == 502 and "antwortet gerade nicht" in r.get_data(as_text=True)
-    assert chef.get("/nuliga").status_code == chef.get("/players").status_code == 200
+    assert chef.get("/players").status_code == 200
     db.session.refresh(p)
     assert p.lk_geprueft_am is None
 
 
 # --- Übernehmen --------------------------------------------------------------------------------
 
-@pytest.mark.parametrize("mit_verein", [True, False])
-def test_uebernehmen_speichert_und_nutzt_unsere_schreibweise(chef, mit_verein):
-    db.session.add(Verein(name="TC GW Musterdorf", schluessel="tc gw musterdorf", geprueft=True))
-    p = _max(chef, club_name="SV Woanders")
-    daten = {"nuliga_id": "99900001", "lk": "12,3"} | ({"verein": "TC Grün-Weiß Musterdorf e.V."} if mit_verein else {})
-    chef.post(f"/nuliga/{p.id}/uebernehmen", data=daten)
+def test_uebernehmen_speichert_und_laesst_den_verein(chef):
+    p = _max(chef)
+    chef.post(f"/nuliga/{p.id}/uebernehmen", data={"nuliga_id": "99900001", "lk": "12,3", "verein": "TC Fremd"})
     db.session.refresh(p)
     assert (p.lk, p.nuliga_id, p.lk_geprueft_am) == (12.3, "99900001", date.today())
-    assert p.club_name == ("TC GW Musterdorf" if mit_verein else "SV Woanders")
+    assert p.club_name == "TC Grün-Weiss Musterdorf"
 
 
-@pytest.mark.parametrize("bekannt", [None, "99900009"])
-def test_treffer_ohne_id_nummer_speichert_die_lk(chef, antwort, bekannt):
+def test_verein_wird_in_unserer_schreibweise_angeboten(chef, antwort):
+    db.session.add(Verein(name="TC GW Musterdorf", schluessel="tc gw musterdorf", geprueft=True))
+    antwort.html = seite(MAX)
+    assert 'data-nuliga-verein="TC GW Musterdorf">' in _suche(chef, _max(chef, club_name="SV Woanders"))
+    assert 'data-nuliga-verein="TC GW Musterdorf" checked>' in _suche(chef, _max(chef, club_name=None))
+
+
+def test_treffer_ohne_id_nummer_speichert_die_lk(chef, antwort):
     antwort.html = seite(MAX[:3] + ("",) + MAX[4:])
-    p = _max(chef, nuliga_id=bekannt)
-    felder = dict(re.findall(r'type="hidden" name="(nuliga_id|lk)" value="([^"]*)"', _suche(chef, p)))
+    p = _max(chef)
+    felder = dict(re.findall(r'type="hidden" name="(nuliga_id|lk)" value="([^"]*)"', _suche(chef, p, "zeile")))
     chef.post(f"/nuliga/{p.id}/uebernehmen", data=felder)
     db.session.refresh(p)
-    assert (p.lk, p.nuliga_id, p.lk_geprueft_am) == (12.3, bekannt, date.today())
+    assert (p.lk, p.nuliga_id, p.lk_geprueft_am) == (12.3, None, date.today())
 
 
-def test_unbekannter_verein_wird_ungeprueft_angelegt(chef):
-    p = _max(chef, club_name=None)
-    chef.post(f"/nuliga/{p.id}/uebernehmen", data={"nuliga_id": "99900001", "lk": "", "verein": "TC Ganz Neu"})
-    db.session.refresh(p)
-    assert (p.lk, p.club_name, p.verein.geprueft) == (None, "TC Ganz Neu", False)
 
 
-@pytest.mark.parametrize("kaputt", [{"lk": "99"}, {"nuliga_id": "12a"}, {"nuliga_id": "1" * 21}, {"verein": "x" * 201}])
+
+@pytest.mark.parametrize("kaputt", [{"lk": "99"}, {"nuliga_id": "12a"}, {"nuliga_id": "1" * 21}])
 def test_kaputte_angaben_werden_abgelehnt(chef, kaputt):
     p = _max(chef)
     assert chef.post(f"/nuliga/{p.id}/uebernehmen", data={"nuliga_id": "1", "lk": "9,9", **kaputt}).status_code == 400
@@ -191,22 +194,26 @@ def test_kaputte_angaben_werden_abgelehnt(chef, kaputt):
 
 # --- Seite und Schalter ------------------------------------------------------------------------
 
-def test_liste_trennt_geprueft_und_ungeprueft_und_zeigt_nur_teilnehmer(chef):
+def test_spielerliste_kennzeichnet_gepruefte_und_zaehlt_nur_teilnehmer(chef):
     offen, fertig = _max(chef), _max(chef, first_name="Eva", lk_geprueft_am=date(2026, 5, 1))
     db.session.add(Player(first_name="Nicht", last_name="Dabei", zuletzt_dabei=date(2025, 1, 1)))
     db.session.commit()
-    vorn, hinten = chef.get("/nuliga").get_data(as_text=True).split("Schon geprüft (1)")
-    assert f'data-spieler="{offen.id}"' in vorn and f'data-spieler="{fertig.id}"' in hinten
-    assert "geprüft am 01.05.2026" in hinten and "Alle 17 ungeprüften" in vorn
+    html = chef.get("/players").get_data(as_text=True)
+    zeilen = {int(pid): zeile for pid, zeile in re.findall(r'<tr data-player-id="(\d+)"(.*?)</tr>', html, re.S)}
+    assert "data-ungeprueft" in zeilen[offen.id] and "geprüft am" not in zeilen[offen.id]
+    assert "data-ungeprueft" not in zeilen[fertig.id] and "geprüft am 01.05.2026" in zeilen[fertig.id]
+    assert "17 Spieler sind noch nicht geprüft" in html
 
 
 def test_standardmaessig_aus(auth_client, tournament, antwort):
     pid = Player.query.first().id
-    assert auth_client.get("/nuliga").status_code == auth_client.post(f"/nuliga/{pid}").status_code == 404
+    assert auth_client.post(f"/nuliga/{pid}").status_code == 404
     assert auth_client.post(f"/nuliga/{pid}/uebernehmen").status_code == 404 and not antwort.anfragen
-    assert 'href="/nuliga"' not in auth_client.get("/players").get_data(as_text=True)
+    html = auth_client.get("/players").get_data(as_text=True)
+    assert "nuliga.js" not in html and "LK und Verein bei nuLiga nachsehen" in html
     auth_client.post("/config", data={"tournament_name": "Test", "nuliga_enabled": "on"})
-    assert len(re.findall('href="/nuliga"', auth_client.get("/players").get_data(as_text=True))) == 2
+    html = auth_client.get("/players").get_data(as_text=True)
+    assert "nuliga.js" in html and "LK und Verein bei nuLiga nachsehen" not in html
 
 
 @pytest.mark.parametrize("name, erwartet", [("TC Blau-Weiß Dorf e.V.", "TC BW Dorf"), ("TC Fremd", "TC Fremd")])
@@ -214,3 +221,14 @@ def test_bekannter_name(app, name, erwartet):
     db.session.add(Verein(name="TC BW Dorf", schluessel="tc bw dorf"))
     db.session.commit()
     assert vereine.bekannter_name(name) == erwartet
+
+
+def test_im_archiv_wird_nicht_nachgeschlagen(chef, antwort):
+    p = _max(chef)
+    archiv = Turnier(archiviert_am=datetime(2025, 9, 1))
+    db.session.add(archiv)
+    db.session.commit()
+    with chef.session_transaction() as sitzung:
+        sitzung["archiv_id"] = archiv.id
+    assert chef.post(f"/nuliga/{p.id}").status_code != 200 and not antwort.anfragen
+    assert "nuliga.js" not in chef.get("/players").get_data(as_text=True)

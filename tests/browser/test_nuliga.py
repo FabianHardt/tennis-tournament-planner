@@ -25,7 +25,7 @@ def _daten(app):
 
 
 @pytest.mark.parametrize("breite", (375, 1280))
-def test_alle_nachschlagen_und_uebernehmen(page, monkeypatch, breite):
+def test_in_der_spielerliste_nachschlagen_und_uebernehmen(page, monkeypatch, breite):
     gesucht, ausfall = [], [True]
 
     def suche(vorname, nachname):
@@ -43,23 +43,58 @@ def test_alle_nachschlagen_und_uebernehmen(page, monkeypatch, breite):
         page.fill("[name=username]", ADMIN_USER)
         page.fill("[name=password]", ADMIN_PASS)
         page.click(".container button[type=submit]:not(#schrift-schalter)")
-        page.goto(url + "/nuliga")
-        anton, bernd = (page.locator("[data-spieler]", has_text=f"{n} Muster") for n in ("Anton", "Bernd"))
+        page.goto(url + "/players")
+        anton, bernd = (page.locator("tr[data-player-id]", has_text=f"{n} Muster") for n in ("Anton", "Bernd"))
+        offen, stand = page.locator("#nuligaOffen"), page.locator("#nuligaStand")
 
-        alle = page.get_by_role("button", name="Alle 2 ungeprüften nachschlagen")
+        alle = page.get_by_role("button", name="Alle bei nuLiga nachschlagen")
         alle.click()
-        expect(anton).to_contain_text("Stimmt überein")
-        expect(bernd).to_contain_text("antwortet gerade nicht", timeout=10_000)
-        expect(page.locator("#alle-stand")).to_contain_text("Abgebrochen bei 2 von 2")
+        expect(anton).to_contain_text("Gefunden: LK 12,3")
+        expect(stand).to_contain_text("Abgebrochen bei 2 von 2. nuLiga antwortet gerade nicht", timeout=10_000)
         alle.click()
-        expect(bernd).to_contain_text("2 Treffer")
-        expect(page.locator("#alle-stand")).to_contain_text("Fertig")
+        expect(bernd).to_contain_text("2 Treffer ansehen")
+        expect(stand).to_contain_text("Fertig")
         assert gesucht == ["Anton", "Bernd", "Bernd"]
         assert page.evaluate(MESSEN) == []
 
-        stadt = bernd.locator("form[data-uebernehmen]", has_text="TC Stadt")
+        bernd.get_by_role("button", name="Treffer für Bernd Muster ansehen").click()
+        dialog = page.locator("#editPlayerDialog")
+        assert page.evaluate(MESSEN) == []
+        stadt = dialog.locator(".nuliga-treffer", has_text="Anderer Verein")
         stadt.get_by_label("Verein TC Stadt übernehmen").check()
         stadt.get_by_role("button", name="Übernehmen").click()
-        expect(bernd).to_contain_text("Gespeichert. TC Stadt, LK 12,3")
-        page.reload()
-        expect(page.locator("#ungeprueft [data-spieler]")).to_have_count(1)
+        expect(dialog).to_contain_text("Bitte noch speichern")
+        expect(dialog.get_by_label("Heute bei nuLiga geprüft")).to_be_checked()
+        dialog.get_by_role("button", name="Speichern").click()
+        expect(dialog).to_be_hidden()
+        for text in ("TC Stadt", "12,3", "geprüft"):
+            expect(bernd).to_contain_text(text)
+        expect(offen).to_have_text("1 Spieler ist noch nicht geprüft.")
+
+        expect(anton).to_contain_text("Gefunden: LK 12,3")
+        anton.get_by_role("button", name="LK von Anton Muster übernehmen").click()
+        expect(offen).to_have_text("Alle Spieler sind geprüft.")
+        expect(alle).to_be_hidden()
+        assert page.evaluate(MESSEN) == []
+        anton.get_by_role("button", name="Ändern").click()
+        expect(dialog.get_by_label("Leistungsklasse (LK)")).to_have_value("12,3")
+        expect(dialog.locator("#nuligaErgebnis")).to_be_empty()
+
+
+def test_fehler_beim_speichern_bleibt_im_dialog(page, monkeypatch):
+    monkeypatch.setattr(nuliga, "suche", lambda vorname, nachname: [])
+    with befuellter_server(_daten) as (url, _):
+        page.goto(url + "/login")
+        page.fill("[name=username]", ADMIN_USER)
+        page.fill("[name=password]", ADMIN_PASS)
+        page.click(".container button[type=submit]:not(#schrift-schalter)")
+        page.goto(url + "/players")
+        page.locator("tr", has_text="Anton Muster").get_by_role("button", name="Ändern").click()
+        dialog = page.locator("#editPlayerDialog")
+        dialog.get_by_role("button", name="Bei nuLiga nachschlagen").click()
+        expect(dialog).to_contain_text("„Anton Muster“ nicht gefunden")
+        dialog.get_by_label("Leistungsklasse (LK)").fill("99")
+        dialog.get_by_role("button", name="Speichern").click()
+        expect(dialog.locator("#nuligaErgebnis")).to_contain_text("Ungültige LK")
+        dialog.get_by_role("button", name="Abbrechen").click()
+        expect(page.locator("tr", has_text="Anton Muster")).to_contain_text("Nicht gefunden")

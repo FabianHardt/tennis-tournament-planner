@@ -79,20 +79,29 @@ Die Leistungsklasse (LK) sieht nur die Turnierleitung. Sie steht in der Spielerl
 
 ### Automatisch nachschlagen
 
-Ist in der [Konfiguration](konfiguration.md) **LK und Verein bei nuLiga nachschlagen** eingeschaltet, sucht die App
-unter **Teilnehmer → nuLiga** selbst nach den Namen:
+Ist in der [Konfiguration](konfiguration.md) **LK und Verein bei nuLiga nachschlagen** eingeschaltet, sucht die App selbst.
 
-1. **Nachschlagen** sucht einen Spieler, **Alle … ungeprüften nachschlagen** nacheinander alle, die noch nicht
-   geprüft sind. Das dauert etwa drei Sekunden je Spieler. Lass die Seite so lange offen.
+**Einen Spieler:**
+
+1. In der Zeile des Spielers auf **Ändern** klicken, dann auf **Bei nuLiga nachschlagen**.
 2. Die App zeigt die Treffer und nennt darunter, was nicht zu den gespeicherten Angaben passt.
-3. **Übernehmen** speichert LK, ID-Nummer und das heutige Prüfdatum. Den Verein übernimmt die App nur,
-   wenn sein Haken gesetzt ist.
+3. **Übernehmen** trägt LK und ID-Nummer ein und setzt den Haken **Heute bei nuLiga geprüft**. Den Verein trägt die App
+   nur ein, wenn sein Haken gesetzt ist.
+4. **Speichern** klicken. Vorher ist nichts gespeichert.
+
+**Alle nacheinander:** **Alle bei nuLiga nachschlagen** über den Listen sucht alle, die noch nicht geprüft sind. Das dauert
+etwa drei Sekunden je Spieler. Das Ergebnis steht beim Spieler in der Spalte **LK**:
+
+- **Gefunden:** Es gibt genau einen Treffer und alles passt. **Übernehmen** speichert LK und ID-Nummer sofort.
+- **Treffer ansehen:** Es gibt mehrere Treffer oder etwas weicht ab. Der Button öffnet „Spieler ändern“ mit den Treffern.
+- **Nicht gefunden:** nuLiga findet nur genau gleich geschriebene Namen. Stimmt die Schreibweise, hat der Spieler
+  vermutlich keine LK. **Als geprüft merken** hält das fest.
+
+Lass die Seite offen, bis du fertig bist. Nach dem Neuladen sind Treffer weg, die du noch nicht übernommen hast.
 
 - **Mehrere Treffer:** Vergleiche Jahrgang und Verein und übernimm den richtigen. Die App entscheidet das nie selbst.
   Ist die ID-Nummer schon gespeichert, zeigt sie nur diesen Treffer.
-- **Nicht gefunden:** nuLiga findet nur genau gleich geschriebene Namen. Stimmt die Schreibweise, hat der Spieler
-  vermutlich keine LK. **Als geprüft merken** hält das fest.
-- **nuLiga antwortet nicht:** Versuch es später noch einmal. Alles andere in der App läuft normal weiter.
+- **nuLiga antwortet nicht:** Versuch es später noch einmal. Ein neuer Klick macht dort weiter, wo die App abgebrochen hat.
 
 ## Doppelte Spieler zusammenführen
 

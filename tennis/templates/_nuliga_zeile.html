@@ -1,0 +1,18 @@
+{% if treffer|length == 1 and not treffer[0].abweichungen %}
+{% set t = treffer[0].t %}
+<span>Gefunden: {{ 'LK ' ~ t.lk_text if t.lk_text else 'ohne LK' }}</span>
+<form method="post" action="{{ url_for('nuliga.uebernehmen', pid=p.id) }}" data-nuliga-uebernehmen>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="nuliga_id" value="{{ t.nuliga_id }}">
+  <input type="hidden" name="lk" value="{{ t.lk_text }}">
+  <button type="submit" aria-label="LK von {{ p.name }} übernehmen">Übernehmen</button>
+</form>
+{% elif treffer %}
+<button type="button" class="secondary" data-nuliga-ansehen aria-label="Treffer für {{ p.name }} ansehen">{{ treffer|length ~ ' Treffer' if treffer|length > 1 else 'Treffer' }} ansehen</button>
+{% else %}
+<span>Nicht gefunden</span>
+<form method="post" action="{{ url_for('nuliga.uebernehmen', pid=p.id) }}" data-nuliga-uebernehmen>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <button type="submit" class="secondary" aria-label="{{ p.name }} als geprüft merken">Als geprüft merken</button>
+</form>
+{% endif %}
