@@ -6,7 +6,7 @@ from datetime import datetime, timedelta
 import json
 from itertools import permutations
 from tennis.anzeige import texte
-from tennis.planung import endrunde, finalschluss, folgerunde, paarungstausch, rueckzug, spieltermine, terminpruefung, verteilung, vorgaben
+from tennis.planung import endrunde, ergebnisverlust, finalschluss, folgerunde, paarungstausch, rueckzug, spieltermine, terminpruefung, verteilung, vorgaben
 from tennis.routes.termine import aendere_termin
 from tennis.wertung import endstand, ergebnisse, phasen, tabellen
 from tennis.zugriff import braucht, darf, oeffentlich
@@ -930,11 +930,31 @@ def _offene_text(offen):
     return "noch offene Gruppenspiele: " + ", ".join(f"{name} ({n})" for name, n in offen)
 
 
+def frage_vor_verlust(spiele, titel, umfang, knopf, zurueck):
+    """Seite zum Bestätigen, wenn mit `spiele` Ergebnisse oder laufende Spiele gelöscht würden, sonst None."""
+    verlust = ergebnisverlust.Verlust(spiele)
+    bestaetigt = request.form.get("bestaetigt")
+    if not verlust.noetig or bestaetigt == verlust.kennung:
+        return None
+    felder = [(name, wert) for name, wert in request.form.items(multi=True) if name not in ("csrf_token", "bestaetigt")]
+    return render_template("spiele_loeschen.html", verlust=verlust, titel=titel, umfang=umfang, knopf=knopf,
+                           zurueck=zurueck, felder=felder, erneut=bool(bestaetigt))
+
+
+def _frage_vor_neuer_endrunde(division_id, titel):
+    return frage_vor_verlust(
+        _endrundenspiele(division_id), titel,
+        "Alle Spiele der Endrunde, Trostrunde und um die Plätze werden gelöscht und aus den Gruppentabellen "
+        "neu angelegt.", "Endrunde löschen und neu anlegen", url_for("ko.ko_view"))
+
+
 @ko_bp.route("/ko/generate", methods=["POST"])
 @braucht("spielplan", "Nur die Turnierleitung darf das KO-Tableau erzeugen.", "ko.ko_view")
 def ko_generate():
     """KO-Tableau der aktiven Kategorie neu anlegen (Einzelschritt)."""
     division_id = get_active_division_id()
+    if seite := _frage_vor_neuer_endrunde(division_id, "KO-Spiele neu erzeugen"):
+        return seite
     meldung, offen = _erzeuge_ko_tableau(division_id)
     offene_gruppenspiele = phasen.offene_gruppenspiele([division_id])
     if offene_gruppenspiele:
@@ -992,7 +1012,8 @@ def ko_start():
     deren Teilnehmer noch nicht feststehen –, dann übernehmen die schon existierenden
     Spiele ihren Termin. Die Einzelschritte bleiben unter "Erweitert" erhalten.
 
-    Mit `vorschau` zeigt die Seite das Ergebnis und nimmt danach alles zurück.
+    Mit `vorschau` zeigt die Seite das Ergebnis und nimmt danach alles zurück. Bei allen Kategorien
+    bleiben die außen vor, in deren Endrunde schon gespielt wird.
     """
     vorschau = "vorschau" in request.form
     gleichmaessig = request.form.get("gleichmaessig") == "on"
@@ -1009,6 +1030,18 @@ def ko_start():
         return redirect(url_for("ko.ko_view"))
 
     teile, warnungen = [], []
+    gespielt = ergebnisverlust.Verlust(m for did in division_ids for m in _endrundenspiele(did))
+    if alle and gespielt.noetig:
+        division_ids = [did for did in division_ids if not ergebnisverlust.Verlust(_endrundenspiele(did)).noetig]
+        hinweis = f"ausgelassen, weil die Endrunde dort schon läuft: {gespielt}"
+        if not division_ids:
+            flash(f"Nichts geändert, alle Kategorien {hinweis}.", "warning")
+            return redirect(url_for("ko.ko_view"))
+        warnungen.append(hinweis)
+    elif vorschau and gespielt.noetig:
+        warnungen.append(f"Beim Starten gehen verloren: {gespielt}")
+    elif seite := _frage_vor_neuer_endrunde(division_ids[0], "KO-Phase neu starten"):
+        return seite
     offene_gruppenspiele = phasen.offene_gruppenspiele(division_ids)
     if offene_gruppenspiele:
         warnungen.append(f"{_offene_text(offene_gruppenspiele)} – die Paarungen beruhen auf "
@@ -1034,7 +1067,7 @@ def ko_start():
         elif alle:
             slots, uebersprungen = endrunde.reserve_ko_slots_all_divisions(
                 start_dt, duration, courts, pause_min=pause,
-                mit_platzierung=mit_platzierung)
+                mit_platzierung=mit_platzierung, division_ids=division_ids)
             if uebersprungen:
                 warnungen.append(f"ohne Tableau übersprungen: {_mit_grund(uebersprungen)}")
         else:
@@ -1103,7 +1136,7 @@ def ko_start():
             "endrunde_vorschau.html", tage=tage, anzahl_plaetze=len(courts), warnungen=warnungen, konflikte=meldung,
             felder=[(k, v) for k, v in request.form.items() if k not in ("csrf_token", "vorschau")])
 
-    umfang = "Alle Kategorien" if alle else "KO-Phase"
+    umfang = "Alle Kategorien" if alle and not gespielt.noetig else "KO-Phase"
     meldung = f"{umfang} gestartet: " + ", ".join(teile) + "."
     if warnungen:
         flash(f"{meldung} Hinweis: {'; '.join(warnungen)}.", "warning")

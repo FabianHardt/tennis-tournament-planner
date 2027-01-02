@@ -66,6 +66,7 @@
     <label>
       <input type="checkbox" name="alle_kategorien"> Für alle Kategorien statt nur diese
     </label>
+    <p class="muted">Kategorien, in deren Endrunde schon gespielt wird, bleiben dabei unverändert.</p>
     <button type="submit" name="vorschau" value="1" class="secondary">Vorschau</button>
     <button type="submit"
             onclick='return confirm((this.form.alle_kategorien.checked ? {{ ((ueberall|string ~ "\n\n") if offen_alle else "")|tojson }} : {{ nur_hier|tojson }}) + {{ frage|tojson }});'>
@@ -81,7 +82,8 @@
     <h3>Nur Paarungen erzeugen</h3>
     <p class="muted">
       Legt das Tableau aus den aktuellen Gruppentabellen neu an, ohne zu terminieren.
-      Bereits vergebene Termine bleiben je Runde erhalten.
+      Bereits vergebene Termine bleiben je Runde erhalten. Stehen schon Ergebnisse in der
+      Endrunde, fragt die App vorher nach.
     </p>
     <button type="submit" class="secondary">KO-Spiele erzeugen</button>
   </form>

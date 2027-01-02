@@ -63,13 +63,20 @@ def ziehe_zurueck(team):
     return werte_kampflos(team.division_id)
 
 
+def _ging_an_gegner(m, team, arten=("walkover", "retirement")):
+    """Ob das Spiel seit dem Rückzug von `team` ohne Sätze an den Gegner ging."""
+    gegner = "team2" if m.team1_id == team.id else "team1"
+    return bool(m.result_type in [f"{art}_{gegner}" for art in arten]
+                and m.result_entered_at and m.result_entered_at >= team.zurueckgezogen_am)
+
+
+def kampflos_durch_rueckzug(m):
+    return (m.result_type or "").startswith("walkover") and any(
+        t and t.zurueckgezogen_am and _ging_an_gegner(m, t, ("walkover",)) for t in (m.team1, m.team2))
+
+
 def _durch_rueckzug(team):
-    """Spiele, die seit dem Rückzug ohne Sätze an den Gegner gingen."""
-    for m in spiele(team):
-        gegner = "team2" if m.team1_id == team.id else "team1"
-        if (m.result_type in (f"walkover_{gegner}", f"retirement_{gegner}")
-                and m.result_entered_at and m.result_entered_at >= team.zurueckgezogen_am):
-            yield m
+    return (m for m in spiele(team) if _ging_an_gegner(m, team))
 
 
 def nimm_zurueck(team):

@@ -72,8 +72,10 @@ Die App spielt dafür alle Ausgänge der offenen Gruppenspiele durch. Unter „M
 - Ohne Gruppen-Zuordnung entsteht kein Spielplan – es erscheint die Warnung, dass
   mindestens 2 Teams pro Gruppe nötig sind.
 - **Zurücksetzen** und **Spielplan erzeugen** löschen alle Spiele der aktiven Kategorie,
-  auch die Endrunde, samt Ergebnissen und Zeiten. Vorher fragt die App nach und nennt die
-  Zahl der betroffenen Ergebnisse.
+  auch die Endrunde, samt Ergebnissen und Zeiten. **Alle Kategorien auslosen & gemeinsam planen**
+  löscht die Spiele aller Kategorien. Stehen schon Ergebnisse fest oder läuft ein Spiel, nennt die App
+  vorher je Kategorie, was verloren geht, und löscht erst nach der Bestätigung. Zurücknehmen lässt
+  sich das nicht.
 - Bei ungerader Teamzahl in einer Gruppe entsteht pro Runde ein Freilos (das entsprechende
   Spiel fällt weg).
 
