@@ -86,7 +86,9 @@ Ist in der [Konfiguration](konfiguration.md) **LK und Verein bei nuLiga nachschl
 **Einen Spieler:**
 
 1. In der Zeile des Spielers auf **Ändern** klicken, dann auf **Bei nuLiga nachschlagen**.
-2. Die App zeigt die Treffer und nennt darunter, was nicht zu den gespeicherten Angaben passt.
+2. Gibt es genau einen Treffer und passen Jahrgang, Verein und eine schon gespeicherte ID-Nummer, speichert die App LK
+   und ID-Nummer sofort. Eine andere LK wird dabei ersetzt, denn nuLiga ist aktueller. Sonst zeigt sie die Treffer und
+   nennt darunter, was nicht passt.
 3. **Übernehmen** trägt LK und ID-Nummer ein und setzt den Haken **Heute bei nuLiga geprüft**. Den Verein trägt die App
    nur ein, wenn sein Haken gesetzt ist.
 4. **Speichern** klicken. Vorher ist nichts gespeichert.
@@ -94,7 +96,8 @@ Ist in der [Konfiguration](konfiguration.md) **LK und Verein bei nuLiga nachschl
 **Alle nacheinander:** **Alle bei nuLiga nachschlagen** über den Listen sucht alle, die nicht geprüft sind oder deren Prüfung abgelaufen ist. Das dauert
 etwa drei Sekunden je Spieler. Das Ergebnis steht beim Spieler in der Spalte **LK**:
 
-- **Gefunden:** Es gibt genau einen Treffer und alles passt. **Übernehmen** speichert LK und ID-Nummer sofort.
+- **LK übernommen:** Es gibt genau einen Treffer und alles andere passt. Die LK ist schon gespeichert, dahinter steht die
+  bisherige, falls sie anders war.
 - **Treffer ansehen:** Es gibt mehrere Treffer oder etwas weicht ab. Der Button öffnet „Spieler ändern“ mit den Treffern.
 - **Nicht gefunden:** nuLiga findet nur genau gleich geschriebene Namen. Stimmt die Schreibweise, hat der Spieler
   vermutlich keine LK. **Als geprüft merken** hält das fest.
