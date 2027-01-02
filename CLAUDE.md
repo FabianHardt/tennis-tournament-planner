@@ -166,7 +166,7 @@ Pfade in diesem Abschnitt gelten ab `tennis/`, Importe immer absolut (`from tenn
 - `anzeige/` — `texte.py` (Namen, Zeiten, Ergebnisse als Text), `uebersicht.py` (Spielliste, „Heute“), `plaetze.py` (wer welchen Platz sieht), `tafel.py` (Folien der Anzeigetafel und ihre Reihenfolge), `gestaltung.py` (QR-Code)
 - `export/` — PDF- und Bildausgabe (`aushang_pdf.py`, `siegerehrung_pdf.py`, `urkunden_pdf.py`, `export_render.py`, gemeinsame Hilfen in `pdf_utils.py`)
 - `utils.py` — nur Übriges wie `eigenes_ziel()`; Neues in das passende Paket legen. Aufrufe über das Modul (`from tennis.wertung import tabellen`), Importkreise vermeiden: `planung` → `wertung` → `anzeige.texte`
-- `einstellungen.py` — einziger Zugriff auf die Einstellungen aus `/config` (`einstellung()`, `modus_aktiv()`, `spielzeiten()`)
+- `einstellungen.py` — einziger Zugriff auf die Einstellungen aus `/config` (`einstellung()`, `modus_aktiv()`, `spielzeiten()`); lädt je Anfrage alle auf einmal und merkt sie in `request.environ`. Schreiben über `Setting.__table__` sieht der Merker nicht
 - `zugriff.py` — Rollen und Rechte (`@braucht`, `@oeffentlich`, `darf()`), siehe „Berechtigungen“; Zeitraum, in dem Besucher Namen sehen
 - `anmeldungen.py` — `Anmeldung` und Team abgleichen; wer Teams anlegt oder umbesetzt, ruft `verknuepfe(team)` auf
 - `division_utils.py` — division resolution from session, `ensure_default_division()`

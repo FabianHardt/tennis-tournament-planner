@@ -19,9 +19,9 @@ def get_group_standings(division_id=None):
     groups = Group.query.filter(Group.division_id == division_id).order_by(Group.id).all()
     group_tables = {}
     gesamt = tabellen.compute_standings(division_id=division_id) if groups else []
+    gruppe_von = {t.id: t.group_id for t in Team.query.filter(Team.group_id.in_([g.id for g in groups]))}
     for group in groups:
-        team_ids = {t.id for t in Team.query.filter_by(group_id=group.id)}
-        group_tables[group.name] = [row for row in gesamt if row.team_id in team_ids]
+        group_tables[group.name] = [row for row in gesamt if gruppe_von.get(row.team_id) == group.id]
     return group_tables
 
 def _freilosfeld(group_tables, ko_per_group):
@@ -631,14 +631,16 @@ def ko_reassign():
 # ändern, wenn die Endrunde schon ausgelost ist. Von Hand geänderte Paarungen sind keine
 # Abweichung, deshalb wird mit der gemerkten Grundlage verglichen, nicht mit den Spielen.
 
-def _laut_tabelle(division):
+def _laut_tabelle(division, gruppen=None):
     """(erste KO-Runde, erste Trostrunde), wie sie sich jetzt aus der Tabelle ergeben."""
-    gruppen, breite = get_group_standings(division.id), division.ko_per_group or 2
+    gruppen = get_group_standings(division.id) if gruppen is None else gruppen
+    breite = division.ko_per_group or 2
     return generate_ko_matches(gruppen, breite), trost_paarungen(gruppen, breite)
 
 
-def _freilose_der_kategorie(division):
-    return _freilose_laut_tabelle(get_group_standings(division.id), division.ko_per_group or 2)
+def _freilose_der_kategorie(division, gruppen=None):
+    gruppen = get_group_standings(division.id) if gruppen is None else gruppen
+    return _freilose_laut_tabelle(gruppen, division.ko_per_group or 2)
 
 
 def _als_grundlage(ko, trost, freilose=None):
@@ -654,7 +656,9 @@ def _als_grundlage(ko, trost, freilose=None):
 def _merke_grundlage(division_id):
     division = db.session.get(Division, division_id)
     if division:
-        division.ko_grundlage = _als_grundlage(*_laut_tabelle(division), _freilose_der_kategorie(division))
+        gruppen = get_group_standings(division.id)
+        division.ko_grundlage = _als_grundlage(*_laut_tabelle(division, gruppen),
+                                               _freilose_der_kategorie(division, gruppen))
 
 
 def _endrundenspiele(division_id):
@@ -711,15 +715,19 @@ def _aenderungen(spiele, ko, trost):
     return geaendert, gesperrt
 
 
-def tabellenabweichung(division):
-    """Was an der Auslosung nicht mehr zur Gruppentabelle passt, sonst None."""
+def tabellenabweichung(division, gruppen=None):
+    """Was an der Auslosung nicht mehr zur Gruppentabelle passt, sonst None.
+
+    `gruppen` erspart die Tabellen, wenn der Aufrufer sie schon gerechnet hat.
+    """
     if division is None:
         return None
     spiele = _endrundenspiele(division.id)
     if not spiele:
         return None
-    ko, trost = _laut_tabelle(division)
-    freilose = _freilose_der_kategorie(division)
+    gruppen = get_group_standings(division.id) if gruppen is None else gruppen
+    ko, trost = _laut_tabelle(division, gruppen)
+    freilose = _freilose_der_kategorie(division, gruppen)
     stand = _als_grundlage(ko, trost, freilose)
     if stand == division.ko_grundlage:
         return None
@@ -1740,7 +1748,7 @@ def ko_view():
     ).order_by(Match.round_no, Match.id).all()
     ko_count = len(db_ko_matches)
     darf_abgleichen = darf("spielplan") and not angesehenes_archiv()
-    abweichung = tabellenabweichung(division) if darf_abgleichen else None
+    abweichung = tabellenabweichung(division, group_tables) if darf_abgleichen else None
 
     # Manuelle Anpassung des Tableaus (erste Runde, solange keine Ergebnisse)
     reassign_matches, reassign_editable = get_first_round_ko_matches(division_id)
