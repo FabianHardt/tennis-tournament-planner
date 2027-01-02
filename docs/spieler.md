@@ -77,6 +77,23 @@ Die Leistungsklasse (LK) sieht nur die Turnierleitung. Sie steht in der Spielerl
   Verband. Das Feld bleibt dann leer, den Haken kannst du trotzdem setzen.
 - **Später geändert:** Ändern sich LK, ID-Nummer oder Verein ohne neuen Haken, gilt der Spieler wieder als nicht geprüft.
 
+### Automatisch nachschlagen
+
+Ist in der [Konfiguration](konfiguration.md) **LK und Verein bei nuLiga nachschlagen** eingeschaltet, sucht die App
+unter **Teilnehmer → nuLiga** selbst nach den Namen:
+
+1. **Nachschlagen** sucht einen Spieler, **Alle … ungeprüften nachschlagen** nacheinander alle, die noch nicht
+   geprüft sind. Das dauert etwa drei Sekunden je Spieler. Lass die Seite so lange offen.
+2. Die App zeigt die Treffer und nennt darunter, was nicht zu den gespeicherten Angaben passt.
+3. **Übernehmen** speichert LK, ID-Nummer und das heutige Prüfdatum. Den Verein übernimmt die App nur,
+   wenn sein Haken gesetzt ist.
+
+- **Mehrere Treffer:** Vergleiche Jahrgang und Verein und übernimm den richtigen. Die App entscheidet das nie selbst.
+  Ist die ID-Nummer schon gespeichert, zeigt sie nur diesen Treffer.
+- **Nicht gefunden:** nuLiga findet nur genau gleich geschriebene Namen. Stimmt die Schreibweise, hat der Spieler
+  vermutlich keine LK. **Als geprüft merken** hält das fest.
+- **nuLiga antwortet nicht:** Versuch es später noch einmal. Alles andere in der App läuft normal weiter.
+
 ## Doppelte Spieler zusammenführen
 
 Steht jemand vermutlich zweimal in der Spielerliste, zum Beispiel nach zwei Selbstanmeldungen, sieht die Turnierleitung

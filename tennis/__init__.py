@@ -99,7 +99,9 @@ def create_app(test_config=None):
     from tennis.models import angesehenes_archiv
 
     app.jinja_env.globals["darf"] = zugriff.darf
+    from tennis import nuliga
     app.jinja_env.globals["ruhmeshalle_an"] = ruhmeshalle.eingeschaltet
+    app.jinja_env.globals["nuliga_an"] = nuliga.eingeschaltet
     app.jinja_env.globals["app_version"] = os.environ.get("APP_VERSION", "entwicklung")
     app.jinja_env.globals["durchsage"] = durchsage.aktuelle
     app.jinja_env.filters["wochentag"] = lambda zeitpunkt: texte.WOCHENTAGE[zeitpunkt.weekday()]
@@ -215,6 +217,7 @@ def create_app(test_config=None):
     from tennis.routes.platzvergabe import platzvergabe_bp
     from tennis.routes.verschieben import verschieben_bp
     from tennis.routes.aenderungen import aenderungen_bp
+    from tennis.routes.nuliga import nuliga_bp
     from tennis.routes.vereine import vereine_bp
 
     app.register_blueprint(anmeldungen_bp)
@@ -240,6 +243,7 @@ def create_app(test_config=None):
     app.register_blueprint(verschieben_bp)
     app.register_blueprint(aenderungen_bp)
     app.register_blueprint(vereine_bp)
+    app.register_blueprint(nuliga_bp)
 
     app.before_request(zugriff.sperre_ohne_angabe)
     app.before_request(turniere.waehle_ansicht)

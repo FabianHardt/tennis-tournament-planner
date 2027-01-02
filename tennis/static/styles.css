@@ -1753,6 +1753,9 @@ td button { white-space: nowrap; }
 .kasten > ul, .kasten > ol { padding-left: 22px; }
 .kasten > ol { margin-bottom: 14px; }
 .kasten .archiv-knoepfe { display: flex; flex-wrap: wrap; gap: 10px; }
+.kasten [data-uebernehmen] { margin-bottom: 20px; padding-top: 14px; border-top: 1px solid var(--linie); }
+.kasten [data-uebernehmen] ul { margin: 0 0 14px; padding-left: 22px; }
+.kasten [data-uebernehmen] label { margin-bottom: 14px; }
 .hinweis form { margin: 14px 0 0; }
 .hinweis .aktionen { margin: 0; }
 .hinweis li + li { margin-top: 10px; }

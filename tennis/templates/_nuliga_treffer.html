@@ -1,0 +1,22 @@
+{% if not treffer %}
+<p><strong>Nicht gefunden.</strong> Viele Hobbyspieler haben keine LK, andere spielen in einem anderen Verband. nuLiga findet nur den genau gleich geschriebenen Namen.</p>
+<form method="post" action="{{ url_for('nuliga.uebernehmen', pid=p.id) }}" data-uebernehmen>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <button type="submit" class="secondary">Als geprüft merken</button>
+</form>
+{% else %}
+<p><strong>{% if treffer|length > 1 %}{{ treffer|length }} Treffer. Bitte den richtigen übernehmen.{% elif treffer[0][1] %}Gefunden, aber nicht alles stimmt überein.{% else %}Stimmt überein.{% endif %}</strong></p>
+{% for t, abweichungen, anderer_verein in treffer %}
+<form method="post" action="{{ url_for('nuliga.uebernehmen', pid=p.id) }}" data-uebernehmen>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="nuliga_id" value="{{ t.nuliga_id }}">
+  <input type="hidden" name="lk" value="{{ t.lk_text }}">
+  <p>{{ [t.name, 'Jahrgang ' ~ t.jahrgang if t.jahrgang, t.verein, 'LK ' ~ t.lk_text if t.lk_text else 'ohne LK', 'ID-Nummer ' ~ t.nuliga_id]|select|join(', ') }}</p>
+  {% if abweichungen %}<ul>{% for satz in abweichungen %}<li>{{ satz }}</li>{% endfor %}</ul>{% endif %}
+  {% if anderer_verein %}
+  <label><input type="checkbox" name="verein" value="{{ t.verein }}"{% if not p.club_name %} checked{% endif %}> Verein {{ t.verein }} übernehmen</label>
+  {% endif %}
+  <button type="submit">Übernehmen</button>
+</form>
+{% endfor %}
+{% endif %}

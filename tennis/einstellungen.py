@@ -6,7 +6,7 @@ from tennis.extensions import db
 from tennis.models import Setting
 
 #: Schalter ohne gespeicherten Wert gelten als an – bis auf diese.
-STANDARD_AUS = {"freizeit_enabled", "self_registration_enabled", "ruhmeshalle_enabled"}
+STANDARD_AUS = {"freizeit_enabled", "self_registration_enabled", "ruhmeshalle_enabled", "nuliga_enabled"}
 
 
 def einstellung(key, default=""):

@@ -1,0 +1,40 @@
+{% extends "layout.html" %}
+{% set kategorie_leiste = false %}
+{% block title %}Bei nuLiga nachschlagen{% endblock %}
+{% block buehne %}
+<h1>Bei nuLiga nachschlagen</h1>
+<p class="buehne-unter">LK und Verein der Spieler prüfen</p>
+{% endblock %}
+
+{% macro karte(p) %}
+<div class="kasten" data-spieler="{{ p.id }}">
+  <h2 class="section-title">{{ p.name }}</h2>
+  <p>{{ [p.club_name or 'Kein Verein', 'Jahrgang ' ~ p.birth_year if p.birth_year, 'LK ' ~ p.lk_text if p.lk_text, 'geprüft am ' ~ p.lk_geprueft_am.strftime('%d.%m.%Y') if p.lk_geprueft_am]|select|join(', ') }}</p>
+  <div data-ergebnis role="status"></div>
+  <form method="post" action="{{ url_for('nuliga.nachschlagen', pid=p.id) }}" data-suche>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit" class="secondary" aria-label="{{ p.name }} nachschlagen">Nachschlagen</button>
+  </form>
+</div>
+{% endmacro %}
+
+{% block content %}
+<p>Die App sucht den Namen in der LK-Rangliste des Tennisverbands Mittelrhein. Gespeichert wird erst, wenn du einen Treffer übernimmst.</p>
+{% if offen %}
+<div class="aktionen">
+  <button type="button" id="alle-nachschlagen">Alle {{ offen|length }} ungeprüften nachschlagen</button>
+  <span id="alle-stand" role="status"></span>
+</div>
+<div id="ungeprueft">{% for p in offen %}{{ karte(p) }}{% endfor %}</div>
+{% else %}
+<p>Alle Spieler sind geprüft.</p>
+{% endif %}
+{% if geprueft %}
+<details class="section-box">
+  <summary class="section-title">Schon geprüft ({{ geprueft|length }})</summary>
+  <div class="inhalt">{% for p in geprueft %}{{ karte(p) }}{% endfor %}</div>
+</details>
+{% endif %}
+<a href="{{ url_for('players.players') }}" class="ziel">Zur Spielerliste</a>
+<script src="{{ url_for('static', filename='nuliga.js') }}" defer></script>
+{% endblock %}

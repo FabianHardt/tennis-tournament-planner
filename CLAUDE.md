@@ -118,6 +118,7 @@ Pfade in diesem Abschnitt gelten ab `tennis/`, Importe immer absolut (`from tenn
 - `auth` — login/logout, player self-registration with age validation
 - `anmeldungen` — telefonische Anmeldungen aufnehmen, ändern, abmelden (Logik in `anmeldungen.py`)
 - `players` — CRUD for players; manages `Participation` records (player ↔ division links)
+- `nuliga` — LK, ID-Nummer und Verein bei nuLiga nachschlagen und Treffer übernehmen (Logik in `nuliga.py`, standardmäßig aus)
 - `vereine` — Vereine prüfen, ändern, zusammenführen und löschen (Logik in `vereine.py`)
 - `teams` — create/delete teams (2–3 players), auto-draw (random pairing), reset; „Spieler ersetzen“ auch bei stehendem Spielplan (`anmeldungen.ersetze()`, das Team bleibt dasselbe)
 - `groups` — assign teams to groups/pools within a division
@@ -144,6 +145,8 @@ Pfade in diesem Abschnitt gelten ab `tennis/`, Importe immer absolut (`from tenn
 **Doppelte Spieler**: `duplikate.py` findet und führt zusammen, nur nach Bestätigung. Verweise auf `players.id` ziehen über die Metadaten von selbst mit. Darf es eine Zeile je Spieler nur einmal geben (Unique-Bedingung), gehört sie in `_loese_ueberschneidungen()`. Als verschieden markierte Paare stehen in der Einstellung `verschiedene_spieler`.
 
 **Vereine**: Spieler verweisen mit `verein_id` auf `Verein`. `player.club_name` liest den Namen; wird er gesetzt, sucht oder legt `Verein.mit_namen()` den Verein an, ohne Treffer ungeprüft. Eingabefelder bekommen `data-verein` und binden `_vereinssuche.html` ein; öffentliche Seiten schlagen nur geprüfte vor (`vereine.vorschlaege()`). Der Startbestand steht in der Migration `d1a6c94b7e20`.
+
+**nuLiga**: `nuliga.py` schlägt LK, ID-Nummer und Verein auf der öffentlichen TVM-LK-Rangliste nach (`rankingListLKSearch`), denn eine Schnittstelle gibt es nicht; `lies()` parst die Trefferseite mit `HTMLParser`. **Keinen eigenen `User-Agent` setzen.** Ohne echte Tabelle und ohne „keine Treffer“ im Text meldet `lies()` `NichtErreichbar` (eine Wartungsseite wird nicht zu „kein Treffer“). Die Routen sind per `nuliga_enabled` abschaltbar (Standard aus) und antworten sonst mit 404. Tests fragen nuLiga nie wirklich ab (`conftest.py` sperrt `nuliga.urlopen`). `Player.lk_geprueft_am` erlischt, wenn sich LK, ID-Nummer oder Verein ohne neue Prüfung ändern.
 
 **Änderungsprotokoll**: `protokoll.py` schreibt in der Session mit, was sich in einer Anfrage an Ergebnissen, Terminen, Paarungen und Aufstellungen ändert; Routen rufen nichts auf. Alles aus einer Anfrage ist ein Vorgang. `Modell.query.delete()` wird erfasst, `Modell.query.update()` und `Modell.__table__` nicht: Protokollierte Felder deshalb am Objekt setzen. Neue Felder an Spielen in `GRUPPEN` eintragen (ein Test prüft das). Es speichert nur Nummern, nie Namen; `anzeige/aenderungen.py` setzt sie ein, `planung/ruecknahme.py` prüft und nimmt zurück. Mit dem Archivieren wird es gelöscht.
 

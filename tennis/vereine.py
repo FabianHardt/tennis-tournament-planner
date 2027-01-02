@@ -47,6 +47,15 @@ def _vergleichsform(name):
     return worte(" ".join(KURZFORMEN.get(w, w) for w in re.findall(r"\w+", text)))
 
 
+def gleich(a, b):
+    return _vergleichsform(a) == _vergleichsform(b)
+
+
+def bekannter_name(name):
+    """Unsere Schreibweise dieses Vereins, geprüfte zuerst; unverändert, wenn wir ihn nicht kennen."""
+    return next((v.name for v in sorted(alle(), key=lambda v: not v.geprueft) if gleich(v.name, name)), name)
+
+
 def aehnlichster(verein, kandidaten):
     """Der Verein, der vermutlich gemeint ist, sonst None."""
     gesucht = _vergleichsform(verein.name)

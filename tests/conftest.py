@@ -15,7 +15,7 @@ from functools import partial
 
 import pytest
 from tennis.anzeige import uebersicht
-from tennis import create_app, models, zugriff
+from tennis import create_app, models, nuliga, zugriff
 from tennis.extensions import db as _db
 from tennis.models import User, Division, Player, Team, Group, Match, Setting
 from tennis.routes import main
@@ -80,6 +80,14 @@ def mittag(monkeypatch):
     monkeypatch.setattr(uebersicht, "datetime", Uhr)
     monkeypatch.setattr(main, "datetime", Uhr)
     return zeit
+
+
+@pytest.fixture(autouse=True)
+def nuliga_nie_wirklich_abfragen(monkeypatch):
+    """Kein Test fragt nuLiga wirklich ab; wer es doch tut, fällt auf."""
+    def gesperrt(*_args, **_kwargs):
+        raise AssertionError("Tests fragen nuLiga nicht ab.")
+    monkeypatch.setattr(nuliga, "urlopen", gesperrt)
 
 
 @pytest.fixture(autouse=True)
