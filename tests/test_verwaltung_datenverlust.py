@@ -189,14 +189,13 @@ def test_kategorie_mit_resten_loeschbar(auth_client, tournament, fremdschluessel
 
 # --- Rückfrage vor dem Löschen aller Spiele ---
 
-def test_zuruecksetzen_und_erzeugen_fragen_mit_zahl_nach(auth_client, tournament):
-    _spiel(tournament, "A1", "A2", round_no=1, satz1score1=6, satz1score2=1)
+def test_ohne_ergebnisse_fragt_der_browser_mit_zahl_nach(auth_client, tournament):
+    _spiel(tournament, "A1", "A2", round_no=1)
     _spiel(tournament, "A3", "A4", round_no=1)
-    _spiel(tournament, "A1", "B1", round_no=102, is_ko=True, satz1score1=6, satz1score2=1)
     html = auth_client.get("/schedule").get_data(as_text=True)
     for route in ("/schedule/generate", "/schedule/reset"):
         tag = re.search(rf"<form[^>]*{route}\"[^>]*>", html)[0]
-        assert "confirm(" in tag and "3 Spiele" in tag and "2 " in tag
+        assert "confirm(" in tag and "2 Spiele" in tag
 
 
 def test_ohne_spiele_keine_rueckfrage(auth_client, tournament):

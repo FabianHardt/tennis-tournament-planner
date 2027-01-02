@@ -60,13 +60,13 @@
 
 {% if darf("spielplan") %}
 <div class="aktionen">
-    {% set loesch_warnung = "Das löscht alle " ~ spiele_gesamt ~ " Spiele dieser Kategorie, auch die Endrunde. " ~ (spiele_mit_ergebnis ~ " eingetragene Ergebnisse gehen verloren." if spiele_mit_ergebnis else "Ergebnisse sind noch keine eingetragen.") %}
+    {% set loesch_warnung = "Das löscht alle " ~ spiele_gesamt ~ " Spiele dieser Kategorie, auch die Endrunde. Ergebnisse sind noch keine eingetragen." %}
     <a href="{{ url_for('verschieben.formular') }}" role="button" class="secondary">Viele Spiele verschieben</a>
-    <form method="post" action="{{ url_for('schedule.schedule_generate') }}"{% if spiele_gesamt %} onsubmit='return confirm({{ ("Spielplan neu erzeugen?\n\n" ~ loesch_warnung) | tojson }});'{% endif %}>
+    <form method="post" action="{{ url_for('schedule.schedule_generate') }}"{% if fragt_browser %} onsubmit='return confirm({{ ("Spielplan neu erzeugen?\n\n" ~ loesch_warnung) | tojson }});'{% endif %}>
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <button type="submit">Spielplan erzeugen (Jeder-gegen-Jeden)</button>
     </form>
-    <form method="post" action="{{ url_for('schedule.schedule_reset') }}"{% if spiele_gesamt %} onsubmit='return confirm({{ ("Spielplan zurücksetzen?\n\n" ~ loesch_warnung) | tojson }});'{% endif %}>
+    <form method="post" action="{{ url_for('schedule.schedule_reset') }}"{% if fragt_browser %} onsubmit='return confirm({{ ("Spielplan zurücksetzen?\n\n" ~ loesch_warnung) | tojson }});'{% endif %}>
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <button type="submit">Zurücksetzen</button>
     </form>
@@ -97,7 +97,7 @@
     </div>
     <div class="aktionen">
       <button type="submit">Zeitplan setzen (nur diese Kategorie)</button>
-      <button type="submit" formaction="{{ url_for('schedule.schedule_plan_all') }}" onclick="return confirm('Spielplan für ALLE Kategorien neu auslosen und gemeinsam auf die Plätze verteilen?\n\nBereits eingetragene Ergebnisse gehen dabei verloren. Gruppen- und Teameinteilung bleiben unverändert.');">Alle Kategorien auslosen &amp; gemeinsam planen</button>
+      <button type="submit" formaction="{{ url_for('schedule.schedule_plan_all') }}"{% if fragt_browser_alle %} onclick="return confirm('Spielplan für ALLE Kategorien neu auslosen und gemeinsam auf die Plätze verteilen?\n\nGruppen- und Teameinteilung bleiben unverändert.');"{% endif %}>Alle Kategorien auslosen &amp; gemeinsam planen</button>
     </div>
     <small class="muted ganz">Der Gesamtlauf verteilt alle Kategorien gleichmäßig über dieselben Plätze, sodass sie etwa zeitgleich fertig werden.</small>
   </form>

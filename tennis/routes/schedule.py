@@ -15,13 +15,13 @@ from reportlab.pdfgen import canvas
 from tennis.export import stil
 from tennis.export.pdf_utils import NumberedCanvas
 from tennis.anzeige import gestaltung, plaetze, tafel, texte, uebersicht
-from tennis.planung import endrunde, folgerunde, rueckzug, spieltermine, vorgaben
+from tennis.planung import endrunde, ergebnisverlust, folgerunde, rueckzug, spieltermine, vorgaben
 from tennis.routes import ko
 from tennis.routes.groups import live_auslosungen
 from tennis.routes.termine import aendere_termin
 from tennis.wertung import ergebnisse, phasen, tabellen, weiterkommen
 from tennis import turniere, utils
-from tennis.zugriff import braucht, oeffentlich
+from tennis.zugriff import braucht, darf, oeffentlich
 
 schedule_bp = Blueprint("schedule", __name__)
 
@@ -642,19 +642,29 @@ def schedule():
         ohne_termin=[m for m in matches if not m.start_time],
         jetzt=datetime.now(),
         plaetze_vergeben=uebersicht.plaetze_vergeben(datetime.now()),
+        # Gehen Ergebnisse verloren, fragt der Server nach, sonst reicht die Rückfrage im Browser.
+        fragt_browser=bool(alle_spiele) and not ergebnisverlust.Verlust(alle_spiele).noetig,
+        fragt_browser_alle=darf("spielplan") and not ergebnisverlust.Verlust(Match.query.all()).noetig,
         spiele_gesamt=len(alle_spiele),
-        spiele_mit_ergebnis=sum(1 for m in alle_spiele if m.is_completed),
         **spielzeiten(),
         # Plätze/Dauer/Pause aus der Konfiguration – das Formular belegt sich damit vor,
         # statt sie bei jedem Lauf neu abzufragen.
         **vorgaben.get_planungs_defaults(),
     )
 
+def _frage_vor_loeschen(division_id, titel, knopf):
+    return ko.frage_vor_verlust(
+        Match.query.filter_by(division_id=division_id), titel,
+        "Alle Spiele dieser Kategorie werden gelöscht, auch die Endrunde.", knopf, url_for("schedule.schedule"))
+
+
 # --- Schedule Reset ---
 @schedule_bp.route("/schedule/reset", methods=["POST"])
 @braucht("spielplan", "Nur die Turnierleitung kann den Spielplan ändern.", "schedule.schedule")
 def schedule_reset():
     division_id = get_active_division_id()
+    if seite := _frage_vor_loeschen(division_id, "Spielplan zurücksetzen", "Löschen und zurücksetzen"):
+        return seite
     Match.query.filter(Match.division_id == division_id).delete()
     db.session.commit()
     flash("Spielplan wurde zurückgesetzt.", "success")
@@ -691,8 +701,11 @@ def _generate_round_robin(division_id):
 @schedule_bp.route("/schedule/generate", methods=["POST"])
 @braucht("spielplan", "Nur die Turnierleitung kann den Spielplan ändern.", "schedule.schedule")
 def schedule_generate():
+    division_id = get_active_division_id()
+    if seite := _frage_vor_loeschen(division_id, "Spielplan neu erzeugen", "Löschen und neu erzeugen"):
+        return seite
     try:
-        if _generate_round_robin(get_active_division_id()):
+        if _generate_round_robin(division_id):
             db.session.commit()
             flash("Spielplan (Jeder-gegen-Jeden) wurde erstellt.", "success")
         else:
@@ -755,16 +768,11 @@ def schedule_plan_all():
         flash(str(e), "warning")
         return redirect(url_for("schedule.schedule"))
 
-    # Der Spielplan wird neu ausgelost – bereits eingetragene Ergebnisse gingen
-    # dabei verloren. Das passiert nur auf ausdrückliche Bestätigung.
-    gespielt = sum(1 for m in Match.query.all() if m.is_completed)
-    if gespielt and request.form.get("force") != "1":
-        flash(
-            f"Es sind bereits {gespielt} Ergebnis(se) eingetragen. Ein neuer Gesamt-Spielplan "
-            f"würde sie löschen – die Aktion wurde abgebrochen.",
-            "warning",
-        )
-        return redirect(url_for("schedule.schedule"))
+    if seite := ko.frage_vor_verlust(
+            Match.query, "Alle Kategorien neu auslosen",
+            "Alle Spiele aller Kategorien werden gelöscht, auch die Endrunde. Danach entsteht ein neuer Spielplan.",
+            "Löschen und neu auslosen", url_for("schedule.schedule")):
+        return seite
 
     try:
         divisionen = get_divisions()

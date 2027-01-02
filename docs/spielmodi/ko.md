@@ -233,7 +233,9 @@ einzeln oder komplett löschbar.
   passen sie weiter — ändert sich aber die Gruppenanzahl (und damit die erste Runde), sollte
   man neu reservieren.
 - Erneutes **KO-Phase starten** oder **KO-Spiele erzeugen** löscht die bestehende KO-Phase und legt sie anhand der
-  aktuellen Gruppentabellen neu an – bereits eingetragene KO-Ergebnisse gehen verloren.
+  aktuellen Gruppentabellen neu an. Stehen dort schon Ergebnisse oder läuft ein Spiel, nennt die App vorher, was
+  verloren geht, und löscht erst nach der Bestätigung. Zurücknehmen lässt sich das nicht. Mit **Für alle Kategorien**
+  bleiben solche Kategorien unverändert, und die Meldung nennt sie.
 - Nächste Runden erscheinen erst, wenn **alle** Spiele der Vorrunde ein eindeutiges (nicht
   unentschiedenes) Ergebnis haben. Ändert sich danach ein Sieger, passt die App sie an, siehe
   [Sieger nachträglich ändern](../ergebnisse.md#sieger-nachtraglich-andern).

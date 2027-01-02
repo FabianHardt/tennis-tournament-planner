@@ -11,6 +11,7 @@ from tennis.extensions import db
 from tennis.models import (Aenderung, Division, FreizeitMatch, KoSlot, Match, Participation, Player, PlayerAvailability,
                            SwissMatch, Team, User)
 from tests.test_endrunde_verteilung import SA, _start, turnier  # noqa: F401
+from tests.test_ergebnisverlust import bestaetige
 from tests.test_ko_tabellenabgleich import _gleiche_ab, _letztes_ergebnis, _tausche_gegner, ausgelost  # noqa: F401
 from tests.test_termine_tauschen import TAG, plan, um  # noqa: F401
 from tests.test_terminpruefung import _setze
@@ -88,7 +89,7 @@ def test_terminwechsel_und_filter_nach_spiel(plan, auth_client):  # noqa: F811
 
 def test_loeschen_haelt_namen_und_ergebnis_fest(plan, auth_client):  # noqa: F811
     _ergebnis(auth_client, plan["a12"], 6, 3, 6, 4)
-    auth_client.post("/schedule/reset")
+    bestaetige(auth_client, "/schedule/reset")
     assert _titel()[0] == "5 Spiele gelöscht"
     html = auth_client.get("/aenderungen").get_data(as_text=True)
     assert "Alpha vs. Bravo (Test)" in html and "Ergebnis: 6:3 / 6:4" in html

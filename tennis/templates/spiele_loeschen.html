@@ -1,0 +1,26 @@
+{% extends "layout.html" %}
+{% set kategorie_leiste = false %}
+{% block title %}{{ titel }}{% endblock %}
+{% block buehne %}
+<h1>{{ titel }}?</h1>
+<p class="buehne-unter">Noch ist nichts gelöscht</p>
+{% endblock %}
+{% block content %}
+<div class="an">
+  {% if erneut %}
+  <div class="hinweis" role="alert">Inzwischen hat sich etwas geändert. Bitte noch einmal prüfen.</div>
+  {% endif %}
+  <div class="hinweis" role="alert"><strong>Das geht dabei verloren:</strong>
+    <ul>{% for name, text in verlust.kategorien %}<li>{{ name }}: {{ text }}</li>{% endfor %}</ul>
+  </div>
+  <p>{{ umfang }} Das lässt sich nicht zurücknehmen.</p>
+  <form method="post" class="schlicht">
+    {% for name, wert in felder %}<input type="hidden" name="{{ name }}" value="{{ wert }}">
+    {% endfor %}
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="bestaetigt" value="{{ verlust.kennung }}">
+    <button type="submit" class="danger an-gross">{{ knopf }}</button>
+  </form>
+  <a href="{{ zurueck }}" role="button" class="secondary an-gross">Abbrechen</a>
+</div>
+{% endblock %}

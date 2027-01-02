@@ -4,6 +4,7 @@ from collections import defaultdict
 from tennis.extensions import db as _db
 from tennis.models import Match, Team
 from tests.conftest import plaetze
+from tests.test_ergebnisverlust import _kennung
 from tests.test_schedule_cross_division import _reset_division_cache, _zweite_division
 
 FORM = {"start_date": "2026-07-24", "start_time": "10:00", "duration": 60}
@@ -70,7 +71,8 @@ def test_bestehende_ergebnisse_werden_nicht_wortlos_geloescht(auth_client, app, 
         match_id, vorher = m.id, Match.query.count()
 
     rv = _plan_all(auth_client)
-    assert "bereits" in rv.get_data(as_text=True)
+    seite = rv.get_data(as_text=True)
+    assert "1 Ergebnis" in seite
 
     with app.app_context():
         # Ergebnis und Spielplan unverändert
@@ -78,7 +80,7 @@ def test_bestehende_ergebnisse_werden_nicht_wortlos_geloescht(auth_client, app, 
         assert Match.query.get(match_id).satz1score1 == 6
 
     # Mit ausdrücklicher Bestätigung wird neu ausgelost
-    _plan_all(auth_client, force="1")
+    _plan_all(auth_client, bestaetigt=_kennung(seite))
     with app.app_context():
         assert Match.query.count() == vorher
         assert Match.query.filter(Match.satz1score1.isnot(None)).count() == 0

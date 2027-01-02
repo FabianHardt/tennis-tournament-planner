@@ -16,6 +16,7 @@ from tennis.routes.swiss import swiss_pairings
 from tennis.wertung import phasen, tabellen, weiterkommen
 from tests.conftest import plaetze
 from tests.test_drei_gruppen import drei_gruppen  # noqa: F401
+from tests.test_ergebnisverlust import bestaetige
 
 REIHENFOLGE = ("A1", "A2", "A3", "A4"), ("B1", "B2", "B3", "B4")
 
@@ -193,7 +194,7 @@ def test_aussichten_rechnen_ohne_das_team(turnier, auth_client):
 def test_neuer_spielplan_wertet_wieder_kampflos(turnier, auth_client):
     _gruppenspiele(turnier)
     _zurueck(auth_client, turnier["A1"])
-    _post(auth_client, "/schedule/generate")
+    bestaetige(auth_client, "/schedule/generate")
     eigene = rueckzug.spiele(turnier["A1"])
     assert len(eigene) == 3 and all(m.result_type.startswith("walkover") for m in eigene)
     assert sum(not m.is_completed for m in Match.query) == 9

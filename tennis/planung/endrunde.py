@@ -615,8 +615,8 @@ def reserve_ko_slots(division_id, start_dt, duration_min, courts, pause_min=0,
 
 
 def reserve_ko_slots_all_divisions(start_dt, duration_min, courts, pause_min=0,
-                                   mit_platzierung=False, max_wellen=50):
-    """KO-Termine *aller* Kategorien in einem gemeinsamen Lauf reservieren.
+                                   mit_platzierung=False, max_wellen=50, division_ids=None):
+    """KO-Termine *aller* Kategorien in einem gemeinsamen Lauf reservieren, auf Wunsch nur für `division_ids`.
 
     Die Runden werden global synchronisiert: erst die Viertelfinals aller Kategorien,
     dann alle Halbfinals usw. Innerhalb einer Welle werden die Kategorien verschränkt,
@@ -631,6 +631,8 @@ def reserve_ko_slots_all_divisions(start_dt, duration_min, courts, pause_min=0,
     je_kategorie = []
     uebersprungen = []
     for division in get_divisions():
+        if division_ids is not None and division.id not in division_ids:
+            continue
         try:
             plan = _ko_plan_oder_fehler(division, mit_platzierung)
         except ValueError:
