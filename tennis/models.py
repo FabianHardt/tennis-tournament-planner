@@ -6,7 +6,10 @@ from flask_login import UserMixin
 from sqlalchemy import event
 from werkzeug.security import generate_password_hash, check_password_hash
 from tennis.extensions import db
-from datetime import date, datetime, time
+from datetime import date, datetime, time, timedelta
+
+#: So lange zählt eine Prüfung bei nuLiga, ein halbes Jahr.
+LK_PRUEFUNG_GILT = timedelta(days=183)
 
 
 def geschlecht_aus(form, feld="gender"):
@@ -229,6 +232,10 @@ class Player(db.Model):
         if verein is not self.verein:
             self.lk_geprueft_am = None
         self.verein = verein
+
+    @property
+    def lk_pruefung_gilt(self):
+        return self.lk_geprueft_am is not None and date.today() - self.lk_geprueft_am <= LK_PRUEFUNG_GILT
 
     @property
     def lk_text(self):

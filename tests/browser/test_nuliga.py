@@ -82,6 +82,8 @@ def test_in_der_spielerliste_nachschlagen_und_uebernehmen(page, monkeypatch, bre
         assert maengel() == []
         anton.get_by_role("button", name="Ändern").click()
         expect(dialog.get_by_label("Leistungsklasse (LK)")).to_have_value("12,3")
+        expect(dialog.get_by_label("Vorname")).to_have_value("Anton")
+        expect(dialog.get_by_label("Nachname")).to_have_value("Muster")
         expect(dialog.locator("#nuligaErgebnis")).to_be_empty()
 
 

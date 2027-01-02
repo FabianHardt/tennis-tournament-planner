@@ -1,7 +1,7 @@
 """LK und Verein bei nuLiga nachschlagen: Seite lesen, vergleichen, übernehmen. Alle Namen sind erfunden."""
 import io
 import re
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from types import SimpleNamespace
 from urllib.parse import parse_qs
 
@@ -124,6 +124,14 @@ def test_abweichungen_werden_genannt(chef, antwort, bei_uns, satz):
     assert "data-nuliga-ansehen" in zeile and "data-nuliga-uebernehmen" not in zeile
 
 
+def test_treffer_ohne_jahrgang_passt_nur_mit_bekannter_id_nummer():
+    treffer = nuliga.Treffer("Max Muster", None, "99900001", "", 12.3)
+    p = Player(first_name="Max", last_name="Muster", birth_year=1970)
+    assert nuliga.abweichungen(p, treffer) == ["nuLiga nennt keinen Jahrgang. Bitte prüfen, ob es dieselbe Person ist."]
+    p.nuliga_id = "99900001"
+    assert nuliga.abweichungen(p, treffer) == []
+
+
 def test_mehrere_treffer_waehlt_ein_mensch_ausser_die_id_ist_bekannt(chef, antwort):
     antwort.html = seite(MAX, ("Muster", "Max", 1999, "99900002", "TC Anders", "20,1"))
     p = _max(chef)
@@ -195,14 +203,18 @@ def test_kaputte_angaben_werden_abgelehnt(chef, kaputt):
 # --- Seite und Schalter ------------------------------------------------------------------------
 
 def test_spielerliste_kennzeichnet_gepruefte_und_zaehlt_nur_teilnehmer(chef):
-    offen, fertig = _max(chef), _max(chef, first_name="Eva", lk_geprueft_am=date(2026, 5, 1))
+    neulich, frueher = date.today() - timedelta(days=30), date.today() - timedelta(days=200)
+    offen, fertig = _max(chef), _max(chef, first_name="Eva", lk_geprueft_am=neulich)
+    abgelaufen = _max(chef, first_name="Ute", lk=9.5, lk_geprueft_am=frueher)
     db.session.add(Player(first_name="Nicht", last_name="Dabei", zuletzt_dabei=date(2025, 1, 1)))
     db.session.commit()
     html = chef.get("/players").get_data(as_text=True)
     zeilen = {int(pid): zeile for pid, zeile in re.findall(r'<tr data-player-id="(\d+)"(.*?)</tr>', html, re.S)}
     assert "data-ungeprueft" in zeilen[offen.id] and "geprüft am" not in zeilen[offen.id]
-    assert "data-ungeprueft" not in zeilen[fertig.id] and "geprüft am 01.05.2026" in zeilen[fertig.id]
-    assert "17 Spieler sind noch nicht geprüft" in html
+    assert "data-ungeprueft" not in zeilen[fertig.id] and f"geprüft am {neulich:%d.%m.%Y}" in zeilen[fertig.id]
+    assert "data-ungeprueft" in zeilen[abgelaufen.id] and "9,5" in zeilen[abgelaufen.id]
+    assert "Prüfung abgelaufen" in zeilen[abgelaufen.id] and "Prüfung abgelaufen" not in zeilen[fertig.id]
+    assert "18 Spieler sind noch nicht geprüft" in html
 
 
 def test_standardmaessig_aus(auth_client, tournament, antwort):

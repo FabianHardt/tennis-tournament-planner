@@ -58,7 +58,7 @@ lehnt die App eine zweite Kategorie ab und nennt die vorhandene. Das gilt unter 
 
 ## Spieler bearbeiten oder löschen
 
-- **Bearbeiten:** Der Button **Ändern** öffnet „Spieler ändern" (Name, Verein,
+- **Bearbeiten:** Der Button **Ändern** öffnet „Spieler ändern" (Vorname, Nachname, Verein,
   Handynummer, Geburtsjahr, Geschlecht, Leistungsklasse, ID-Nummer bei nuLiga). Mit **Speichern** übernehmen.
 - **Löschen:** Der Button **Löschen**, nach Bestätigung. Verbleiben in einem Team dadurch
   weniger als zwei Spieler, wird das ganze Team (samt Spielen) mitgelöscht.
@@ -76,6 +76,8 @@ Die Leistungsklasse (LK) sieht nur die Turnierleitung. Sie steht in der Spielerl
 - **Nicht gefunden?** Das ist kein Fehler. Viele Hobbyspieler haben keine LK, andere spielen in einem anderen
   Verband. Das Feld bleibt dann leer, den Haken kannst du trotzdem setzen.
 - **Später geändert:** Ändern sich LK, ID-Nummer oder Verein ohne neuen Haken, gilt der Spieler wieder als nicht geprüft.
+- **Nach einem halben Jahr:** Die Prüfung läuft ab, denn die LK ändert sich laufend. In der Spalte **LK** steht dann
+  **Prüfung abgelaufen**. LK und ID-Nummer bleiben gespeichert, bis du neu prüfst.
 
 ### Automatisch nachschlagen
 
@@ -89,7 +91,7 @@ Ist in der [Konfiguration](konfiguration.md) **LK und Verein bei nuLiga nachschl
    nur ein, wenn sein Haken gesetzt ist.
 4. **Speichern** klicken. Vorher ist nichts gespeichert.
 
-**Alle nacheinander:** **Alle bei nuLiga nachschlagen** über den Listen sucht alle, die noch nicht geprüft sind. Das dauert
+**Alle nacheinander:** **Alle bei nuLiga nachschlagen** über den Listen sucht alle, die nicht geprüft sind oder deren Prüfung abgelaufen ist. Das dauert
 etwa drei Sekunden je Spieler. Das Ergebnis steht beim Spieler in der Spalte **LK**:
 
 - **Gefunden:** Es gibt genau einen Treffer und alles passt. **Übernehmen** speichert LK und ID-Nummer sofort.

@@ -193,7 +193,7 @@ def players():
     return render_template(
         "players.html",
         ungeprueft={p.id for p in all_players
-                    if p.id in dabei and p.first_name and p.last_name and not p.lk_geprueft_am},
+                    if p.id in dabei and p.first_name and p.last_name and not p.lk_pruefung_gilt},
         grouped_data=grouped_data,
         pool_players=pool_players,
         fruehere_spieler=[p for p in all_players if p.id in frueher and p.last_name != datenpflege.ENTFERNT],
@@ -406,13 +406,13 @@ def verschiedene_personen(a, b):
 @braucht("teilnehmer", "Nur die Turnierleitung kann Spieler verwalten.", "main.index")
 def edit_player(pid):
     player = Player.query.get_or_404(pid)
-    new_name = request.form.get("name")
+    first_name, last_name = (" ".join(request.form.get(feld, "").split()) for feld in ("first_name", "last_name"))
     new_club = request.form.get("club_name")
     new_phone = request.form.get("mobile_phone")
     new_gender = geschlecht_aus(request.form)
 
-    if not new_name:
-        flash("Name darf nicht leer sein.", "error")
+    if not first_name:
+        flash("Bitte einen Vornamen angeben.", "error")
         return redirect(url_for("players.players"))
     try:
         geburtsjahr = geburtsjahr_aus(request.form)
@@ -430,18 +430,6 @@ def edit_player(pid):
         flash("Ungültige ID-Nummer. Sie besteht nur aus Ziffern.", "error")
         return redirect(url_for("players.players"))
 
-    # Split name: letztes Wort ist last_name, alles andere ist first_name
-    name_parts = new_name.strip().split() if new_name else []
-    if len(name_parts) == 0:
-        flash("Bitte geben Sie einen Namen ein.", "error")
-        return redirect(url_for("players.players"))
-    elif len(name_parts) == 1:
-        first_name = name_parts[0]
-        last_name = ""
-    else:
-        last_name = name_parts[-1]
-        first_name = " ".join(name_parts[:-1])
-    
     if geburtsjahr:
         is_valid, error_message = validate_minimum_age(geburtsjahr)
         if not is_valid:
