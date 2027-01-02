@@ -61,7 +61,7 @@ def _gewertete_partien():
     divisionen = {d.id: d for d in Division.query.all()}
     partien = []
     for modell in (Match, SwissMatch):
-        for m in modell.query.all():
+        for m in uebersicht.mit_teams(modell).all():
             if (getattr(m, "result_type", None) or "normal") != "normal":
                 continue
             division = divisionen.get(m.division_id)

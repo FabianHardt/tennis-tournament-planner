@@ -2,14 +2,56 @@
 import json
 from datetime import datetime, timedelta
 
+from flask import has_request_context, request
+from sqlalchemy import event
+
 from tennis.extensions import db
-from tennis.models import Setting
+from tennis.models import Setting, angesehenes_archiv
 
 #: Schalter ohne gespeicherten Wert gelten als an – bis auf diese.
 STANDARD_AUS = {"freizeit_enabled", "self_registration_enabled", "ruhmeshalle_enabled", "nuliga_enabled"}
 
 
+_MERKER = "tennis.einstellungen"
+
+
+def _geladene():
+    """Alle Einstellungen des angesehenen Turniers, je Anfrage einmal geladen; None ohne Anfrage."""
+    if not has_request_context():
+        return None
+    # Nicht in `g`: das überlebt in Tests mehrere Anfragen, weil die conftest einen App-Context offen hält.
+    je_turnier = request.environ.setdefault(_MERKER, {})
+    archiv = angesehenes_archiv()
+    nummer = archiv.id if archiv else None
+    if nummer not in je_turnier:
+        je_turnier[nummer] = {s.key: s.value for s in Setting.query}
+    return je_turnier[nummer]
+
+
+def _vergiss(*_):
+    if has_request_context():
+        request.environ.pop(_MERKER, None)
+
+
+@event.listens_for(db.session, "after_flush")
+def _vergiss_nach_aenderung(sitzung, _kontext):
+    if any(isinstance(o, Setting) for o in (*sitzung.new, *sitzung.dirty, *sitzung.deleted)):
+        _vergiss()
+
+
+@event.listens_for(db.session, "do_orm_execute")
+def _vergiss_nach_sammelaenderung(abfrage):
+    if (abfrage.is_update or abfrage.is_delete) and abfrage.bind_mapper and abfrage.bind_mapper.class_ is Setting:
+        _vergiss()
+
+
+event.listen(db.session, "after_rollback", _vergiss)
+
+
 def einstellung(key, default=""):
+    geladene = _geladene()
+    if geladene is not None:
+        return geladene.get(key, default)
     s = Setting.query.filter_by(key=key).first()
     return s.value if s else default
 
@@ -21,6 +63,8 @@ def setze_einstellung(key, value):
         s.value = value
     else:
         db.session.add(Setting(key=key, value=value))
+    # Gilt sofort, auch wenn bis zum nächsten Lesen nichts gespeichert wird.
+    _vergiss()
 
 
 def modus_aktiv(key):

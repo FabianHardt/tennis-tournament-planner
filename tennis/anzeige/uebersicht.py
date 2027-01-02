@@ -13,13 +13,16 @@ from tennis.anzeige.texte import (
 )
 from tennis.division_utils import get_divisions
 from tennis.einstellungen import modus_aktiv
-from tennis.models import FreizeitMatch, KoSlot, Match, SwissMatch
+from sqlalchemy.orm import selectinload
+
+from tennis.models import FreizeitMatch, KoSlot, Match, SwissMatch, Team
 from tennis.wertung.ergebnisse import determine_winner
 from tennis.wertung.phasen import (
     _erster_platzierungsrang,
     ist_trostgruppe,
     ko_anzeige_name,
     NACH_GRUPPENPHASE_AB,
+    trost_feldgroesse,
     trostrunde_anzeige_name,
 )
 
@@ -165,6 +168,13 @@ def heute_uebersicht(jetzt=None, ticker_limit=4, sicht=None):
     }
 
 
+def mit_teams(modell):
+    """Abfrage, die Teams samt Gruppe und erstem Spieler mitlädt statt je Spiel einzeln."""
+    return modell.query.options(*(
+        selectinload(seite).options(selectinload(Team.group), selectinload(Team.player1))
+        for seite in (modell.team1, modell.team2)))
+
+
 def collect_schedule_entries():
     """Alle Spiele aller Kategorien chronologisch, für den Spielleiter-Ablaufplan.
 
@@ -178,9 +188,17 @@ def collect_schedule_entries():
     def _division(division_id):
         return divisionen.get(division_id)
 
+    ab_rang, feldgroesse = {}, {}
+
+    def _trostname(m):
+        if m.division_id not in ab_rang:
+            ab_rang[m.division_id] = _erster_platzierungsrang(m.division_id)
+            feldgroesse[m.division_id] = trost_feldgroesse(m.division_id)
+        return trostrunde_anzeige_name(m, ab_rang[m.division_id], feldgroesse[m.division_id])
+
     entries = []
 
-    for m in Match.query.all():
+    for m in mit_teams(Match).all():
         division = _division(m.division_id)
         if m.is_ko:
             kind, label = "KO", ko_anzeige_name(m.round_no, m.round_label)
@@ -193,7 +211,7 @@ def collect_schedule_entries():
             # hießen im Ablaufplan "Gruppe A, Runde 201" – nach einer Gruppenrunde, die
             # es nicht gibt, benannt nach der Gruppe, aus der ein Team mal kam.
             kind = "Platzierung"
-            label = trostrunde_anzeige_name(m, _erster_platzierungsrang(m.division_id))
+            label = _trostname(m)
         else:
             gruppe = m.team1.group.name if m.team1 and m.team1.group else None
             kind = "Gruppe"
@@ -211,7 +229,7 @@ def collect_schedule_entries():
     # Oberfläche nirgends auftauchen und nie gespielt werden.
     if modus_aktiv("swiss_enabled"):
         # Freilose brauchen keinen Termin und gehören deshalb nicht in den Ablaufplan.
-        for m in SwissMatch.query.filter(SwissMatch.team2_id.isnot(None)).all():
+        for m in mit_teams(SwissMatch).filter(SwissMatch.team2_id.isnot(None)).all():
             division = _division(m.division_id)
             entries.append({
                 "start_time": m.start_time, "court": m.platz, "division": division,
