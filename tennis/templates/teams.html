@@ -115,15 +115,21 @@
       <td class="nur-desktop">{{ loop.index }}</td>
       <td>
         {% if not is_singles and darf("teilnehmer") %}
-        <form method="post" action="{{ url_for('teams.rename_team', tid=t.id) }}">
-          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-          <input type="text" name="team_name" maxlength="200" value="{{ t.name }}" required>
-          <button type="submit" class="secondary">Speichern</button>
-        </form>
+        <strong class="team-name">{{ t.name }}</strong>
         {% else %}
         {{ tname(t) }}
         {% endif %}
         {% if t.zurueckgezogen_am %}<span class="merker">zurückgezogen</span>{% endif %}
+        {% if not is_singles and darf("teilnehmer") %}
+        <details>
+          <summary>Umbenennen</summary>
+          <form method="post" action="{{ url_for('teams.rename_team', tid=t.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="text" name="team_name" maxlength="200" value="{{ t.name }}" aria-label="Neuer Name für {{ t.name }}" required>
+            <button type="submit" class="secondary">Speichern</button>
+          </form>
+        </details>
+        {% endif %}
       </td>
       {% if not is_singles %}
       <td>
@@ -135,7 +141,7 @@
         <form method="post" action="{{ url_for('teams.update_team_members', tid=t.id) }}">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           {% for slot, current, cands in [(1, t.player1, cands1), (2, t.player2, cands2), (3, t.player3, cands3)] %}
-          <select name="player{{ slot }}">
+          <select name="player{{ slot }}" aria-label="Spieler {{ slot }}">
             {% if slot == 3 %}<option value="" {% if not current %}selected{% endif %}>– kein 3. Spieler –</option>{% endif %}
             {% if current %}
               <option value="{{ current.id }}" selected>{{ current.name }}{% if current.get_age(jahr) %} ({{ current.get_age(jahr) }}){% endif %}</option>
